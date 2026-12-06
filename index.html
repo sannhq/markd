@@ -6373,6 +6373,40 @@ html[data-dark][data-tex="acrylic"] .surface-card:not(#shelf-view *):not(#shelf-
     radial-gradient(60% 55% at 92% 24%,color-mix(in srgb,var(--mx-a) 50%,var(--mx-b)) 0,transparent 100%),
     radial-gradient(80% 70% at 66% 104%,var(--mx-b) 0,transparent 100%),
     radial-gradient(50% 46% at 0% 74%,var(--mx-c) 0,transparent 100%)}
+
+/* ===== One consistent texture: every card uses the Stats mesh/acrylic (palette-driven, text follows the palette) ===== */
+:root:root:root .surface-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .streak-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .challenge-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .loan-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .rj-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .review-post-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .review-composer-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .isb-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .see-all-row-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .sa-tile.card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .mp-card:not(.mp-dk):not(#shelf-view *):not(#shelf-modal *),:root:root:root .mp-quote:not(#shelf-view *):not(#shelf-modal *),:root:root:root .mp-empty-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .rh-tile:not(#shelf-view *):not(#shelf-modal *),:root:root:root .rh-now:not(#shelf-view *):not(#shelf-modal *),:root:root:root .vx-v:not(#shelf-view *):not(#shelf-modal *),:root:root:root .ov-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .rp-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .b9-bd:not(#shelf-view *):not(#shelf-modal *),:root:root:root .bk-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .tc-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .meta-panel-card:not(#shelf-view *):not(#shelf-modal *),:root:root:root .lib-gtile:not(#shelf-view *):not(#shelf-modal *),:root:root:root .lib-acard:not(#shelf-view *):not(#shelf-modal *),:root:root:root .al-sc:not(#shelf-view *):not(#shelf-modal *),:root:root:root .hf-item:not(#shelf-view *):not(#shelf-modal *),:root:root:root .dt-cp:not(#shelf-view *):not(#shelf-modal *),:root:root:root .rq-slide:not(#shelf-view *):not(#shelf-modal *),:root:root:root .b9-eq:not(#shelf-view *):not(#shelf-modal *),:root:root:root .b9-alc:not(#shelf-view *):not(#shelf-modal *){--choco-deep:var(--rc-hero-fg);--choco-deep-rgb:var(--rc-hero-fg-rgb);--choco-muted:color-mix(in srgb,var(--rc-hero-fg) 82%,var(--rc-hero-a));--choco-mid:color-mix(in srgb,var(--rc-hero-fg) 82%,var(--rc-hero-a));--cream-bg:var(--rc-hero-a);--cream-bg-rgb:var(--rc-hero-a-rgb);--cream-surface:color-mix(in srgb,var(--rc-hero-fg) 13%,var(--rc-hero-a));--cream-card:color-mix(in srgb,var(--rc-hero-fg) 9%,var(--rc-hero-a));--terracotta:var(--rc-pop,var(--gold-accent));--shadow-rgb:0,0,0;--border-soft:rgba(var(--rc-hero-fg-rgb),.14);
+  --mesh-base:color-mix(in srgb,var(--rc-hero-a,#26140D) 72%,#000);--mesh-a:color-mix(in srgb,var(--gold-accent,#E58FA6) 52%,var(--mesh-base));--mesh-b:color-mix(in srgb,var(--sage-accent,#5B755E) 48%,var(--mesh-base));--mesh-c:color-mix(in srgb,var(--rc-pop,#C9A24B) 40%,var(--mesh-base));--mesh-dot:rgba(var(--rc-hero-fg-rgb,250,244,235),.12);
+  color:var(--rc-hero-fg);background-color:var(--mesh-base);border-color:rgba(var(--rc-hero-fg-rgb),.12);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 -.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"),radial-gradient(circle at 50% 50%,var(--mesh-dot) 0 .55px,transparent .9px),radial-gradient(circle at 50% 50%,var(--mesh-dot) 0 .55px,transparent .9px),radial-gradient(48% 52% at 16% 8%,var(--mesh-a) 0,transparent 100%),radial-gradient(38% 34% at 2% 52%,var(--mesh-c) 0,transparent 100%),radial-gradient(62% 56% at 96% 100%,var(--mesh-b) 0,transparent 100%),radial-gradient(40% 40% at 100% 4%,color-mix(in srgb,var(--mesh-a) 55%,transparent) 0,transparent 100%);
+  background-size:180px 180px,4px 4px,4px 4px,auto,auto,auto,auto;background-position:0 0,0 0,2px 2px,0 0,0 0,0 0,0 0;background-repeat:repeat,repeat,repeat,no-repeat,no-repeat,no-repeat,no-repeat;
+  box-shadow:0 10px 26px -8px rgba(0,0,0,.34),inset 0 0 0 1px rgba(var(--rc-hero-fg-rgb),.06)}
+html[data-tex="acrylic"]:root:root .surface-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .streak-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .challenge-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .loan-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .rj-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .review-post-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .review-composer-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .isb-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .see-all-row-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .sa-tile.card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .mp-card:not(.mp-dk):not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .mp-quote:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .mp-empty-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .rh-tile:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .rh-now:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .vx-v:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .ov-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .rp-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .b9-bd:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .bk-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .tc-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .meta-panel-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .lib-gtile:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .lib-acard:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .al-sc:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .hf-item:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .dt-cp:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .rq-slide:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .b9-eq:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"]:root:root .b9-alc:not(#shelf-view *):not(#shelf-modal *){--mesh-dot:transparent;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 -.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"),radial-gradient(75% 70% at 14% 6%,var(--mesh-a) 0,transparent 100%),radial-gradient(60% 55% at 92% 24%,color-mix(in srgb,var(--mesh-a) 50%,var(--mesh-b)) 0,transparent 100%),radial-gradient(80% 70% at 66% 104%,var(--mesh-b) 0,transparent 100%),radial-gradient(50% 46% at 0% 74%,var(--mesh-c) 0,transparent 100%);background-size:180px 180px,auto,auto,auto,auto;background-position:0 0,0 0,0 0,0 0,0 0;background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat}
+html .mp-plan:not(#shelf-view *):not(#shelf-modal *){background-image:none!important;background-color:color-mix(in srgb,var(--cream-card) 72%,transparent)!important}
+html[data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal *){background-image:none!important;background-color:color-mix(in srgb,var(--cream-card) 72%,transparent)!important}
+html[data-dark] .mp-plan:not(#shelf-view *):not(#shelf-modal *){background-image:none!important;background-color:color-mix(in srgb,var(--cream-card) 72%,transparent)!important}
+html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal *){background-image:none!important;background-color:color-mix(in srgb,var(--cream-card) 72%,transparent)!important}
+/* Cloud Sync pass card stays flat */
+.cb-cap{display:none}.cb-cv i{background-position:center}
+/* Reader title pill: title only */
+.mp-ach>div{display:flex;align-items:center;min-height:38px}
+.mp-ach b{font:400 18px/1.1 var(--font-display);letter-spacing:0}
+.mp-ach-chev{margin-left:auto}
+.at-sh{background:rgba(var(--at-fg-rgb),.12)}
+
+/* Reader title: badge + name centred, pill hugs its content */
+.mp-ach-row{justify-content:center}
+.mp-ach{flex:0 1 auto;justify-content:center;gap:6px;padding:0 18px 0 9px}
+.mp-ach>div{flex:0 1 auto;justify-content:center;text-align:center}
+.mp-ach-chev{display:none}
+/* Calendars sit on a mesh: cells go light so they contrast with it (both themes) */
+:root .surface-card .cal-day:not(.is-empty),:root .mp-card .mp-cal-cell:not(.is-empty):not(.read){--cl:color-mix(in srgb,var(--rc-hero-fg) 90%,var(--rc-hero-a));background:var(--cl);color:var(--rc-hero-a)}
+:root .surface-card .cal-day.cal-heat.heat-l1{background:color-mix(in srgb,var(--rc-pop,var(--terracotta)) 26%,var(--cl))}
+:root .surface-card .cal-day.cal-heat.heat-l2{background:color-mix(in srgb,var(--rc-pop,var(--terracotta)) 50%,var(--cl))}
+:root .surface-card .cal-day.cal-heat.heat-l3{background:color-mix(in srgb,var(--rc-pop,var(--terracotta)) 76%,var(--cl));color:var(--rc-hero-a)}
+:root .surface-card .cal-day.cal-heat.heat-l4{background:var(--rc-pop,var(--terracotta));color:var(--rc-hero-a)}
+:root .surface-card .cal-day.is-today{outline-color:var(--rc-hero-fg)}
+:root .mp-card .mp-cal-cell:not(.read) i{color:color-mix(in srgb,var(--rc-hero-a) 70%,transparent)}
 </style>
 </head>
 
@@ -19019,7 +19053,7 @@ ZW 716 AF Zimbabwe`;
     }
     function wmCardHtml(sc) {
       const D = wmData(sc); WM.last = D;
-      const sh = atShareBtn(D.list.length ? `My literary passport on Markd.: ${D.list.length} countr${D.list.length === 1 ? "y" : "ies"} across ${D.explored} continent${D.explored === 1 ? "" : "s"}` : "My literary passport on Markd.");
+      const sh = "";
       const head = `<div class="at-hd"><div><div class="at-eb">Literary</div><div class="at-h">${WM.mode === "map" ? "World Map" : "Passport"}</div></div>${sh}</div>`;
       if (!sc.length) return head + `<p class="at-mut" style="margin-top:14px">Finish a book${mpP.year === "all" ? "" : " in " + mpP.year} and set where it comes from to fill your passport.</p>`;
       const n = D.list.length;
@@ -19301,16 +19335,17 @@ ZW 716 AF Zimbabwe`;
     }
 
     // ---------- Tab bodies ----------
+
     function mpCoverBarsHtml(all) {
       const Y = +mpP.year, now = new Date(), cur = Y === now.getFullYear(), MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       const per = Array.from({ length: 12 }, () => []);
       all.filter((e) => e.d.getFullYear() === Y).sort((a, b) => a.d - b.d).forEach((e) => per[e.d.getMonth()].push(e.b));
       const total = per.reduce((n, a) => n + a.length, 0); if (!total) return "";
       const mx = Math.max(...per.map((a) => a.length)), nz = mpNice(Math.max(mx, 5)), axis = nz.max, tb = mpP.goals.yb || 0, bi = per.findIndex((a) => a.length === mx);
-      const rows = per.map((bs, i) => `<div class="cb-row" data-mp="bar" data-v="finished:${i}" role="button" tabindex="0" aria-label="${MP_MONTHS_FULL[i]}: ${bs.length} books"><span class="cb-m">${MN[i]}</span><div class="cb-track">${bs.length ? `<div class="cb-bar" style="width:${(bs.length / axis) * 100}%"><i class="cb-cap"></i><div class="cb-cv">${bs.slice(0, Math.max(1, Math.min(bs.length, Math.floor((bs.length / axis) * 20)))).map((b) => `<i style="${renderCoverStyle(b)};background-size:cover;background-position:center top"></i>`).join("")}</div></div>` : ""}</div></div>`).join("");
+      const rows = per.map((bs, i) => `<div class="cb-row" data-mp="bar" data-v="finished:${i}" role="button" tabindex="0" aria-label="${MP_MONTHS_FULL[i]}: ${bs.length} books"><span class="cb-m">${MN[i]}</span><div class="cb-track">${bs.length ? `<div class="cb-bar" style="width:${(bs.length / axis) * 100}%"><div class="cb-cv">${bs.slice(0, Math.max(1, Math.min(bs.length, Math.floor((bs.length / axis) * 20)))).map((b) => `<i style="${renderCoverStyle(b)};background-size:cover;background-position:center"></i>`).join("")}</div></div>` : ""}</div></div>`).join("");
       const ticks = Array.from({ length: axis / nz.step + 1 }, (_, k) => k * nz.step).map((v) => `<span style="left:${(v / axis) * 100}%">${v}</span>`).join("");
       const msg = cur && tb ? (total > tb ? `You've blown through your ${Y} reading goal. Update your reading goal to stay motivated!` : total === tb ? `You hit your ${Y} reading goal. Nicely done!` : `${tb - total} more book${tb - total === 1 ? "" : "s"} to reach your ${Y} reading goal. Keep going!`) : `${MP_MONTHS_FULL[bi]} was your biggest month with ${mx} book${mx === 1 ? "" : "s"}.`;
-      return `<div class="cb-top"><div><div class="cb-h">Finished</div><div class="cb-num">${total}</div><div class="cb-sub"><b>${total === 1 ? "book" : "books"}</b> ${cur ? "so far this year" : "in " + Y} <button type="button" class="cb-i" data-mp="cb-info" aria-label="About this chart">i</button></div></div><button type="button" class="cb-share" data-mp="tab" data-v="recap" aria-label="Open Recap"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg></button></div>
+      return `<div class="cb-top"><div><div class="cb-h">Finished</div><div class="cb-num">${total}</div><div class="cb-sub"><b>${total === 1 ? "book" : "books"}</b> ${cur ? "so far this year" : "in " + Y} <button type="button" class="cb-i" data-mp="cb-info" aria-label="About this chart">i</button></div></div></div>
         <div class="cb-rows">${rows}</div><div class="cb-axis"><div>${ticks}</div></div>
         <div class="cb-ins"><div class="cb-ih"><svg viewBox="0 0 24 24"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 14l.9 2.6 2.6.9-2.6.9L18 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg>Reader insight</div><p>${msg}</p></div>`;
     }
@@ -19323,7 +19358,7 @@ ZW 716 AF Zimbabwe`;
     const atBg = (b) => (b.coverUrl ? `background-image:url('${b.coverUrl}')` : `background:${b.gradient || "#5a3a2a"}`);
     const atShareIc = `<svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>`;
     const atStar = `<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg>`;
-    const atShareBtn = (t) => `<button type="button" class="at-sh" data-mp="at-share" data-v="${shEsc(t)}" aria-label="Share">${atShareIc}</button>`;
+    const atShareBtn = () => "";
     function atUniqueBooks(sc) { const m = new Map(); sc.forEach((e) => { if (!m.has(e.b.id)) m.set(e.b.id, e); }); return [...m.values()]; }
     const AT_DIMS = [
       { id: "pace", q: "How fast do you read?", A: { k: "S", n: "Sprint Reader", d: "You rip through books, usually done in a week or less, then straight on to the next." }, B: { k: "L", n: "Slow Savorer", d: "You take your time, stretching a book over weeks and letting it sink in." }, rule: "Sprint if a typical book takes you 7 days or less (or you finish 4+ books per active month when start dates are missing)." },
@@ -20508,7 +20543,7 @@ ZW 716 AF Zimbabwe`;
       const av = saved ? `<img src="${saved}" alt="" referrerpolicy="no-referrer">` : shEsc(nm.charAt(0).toUpperCase());
       const rays = `<svg class="at-rays" viewBox="0 0 400 70" preserveAspectRatio="none"><g stroke="currentColor" stroke-width="1" fill="none" stroke-linecap="round"><path d="M0 34 C 70 22, 120 40, 160 34"/><path d="M240 34 C 280 40, 330 22, 400 34"/><path d="M20 44 C 80 34, 125 48, 158 40" opacity=".5"/><path d="M242 40 C 275 48, 320 34, 380 44" opacity=".5"/></g></svg>`;
       const info = `<button type="button" class="at-i" data-mp="aura-info" aria-label="What does my reader code mean?"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.2" r="1.3"/><path d="M12 11.2v6.2"/></svg></button>`;
-      return `<div class="at-aura">${rays}<div class="at-av">${av}</div><span class="at-badge">YOUR READER AURA</span><div class="at-title">${shEsc(a.title)}</div><div class="at-sub">${shEsc(a.sub)}</div><div class="at-cw"><div class="at-code" style="margin:0">${a.code}</div>${info}</div><p class="at-para">${shEsc(a.para)}</p><button type="button" class="at-act" data-mp="at-share" data-v="${shEsc("My Markd. Reader Aura: " + a.title + " · " + a.code.replace(/ /g, ""))}">${atShareIc}Share Aura Card</button></div>`;
+      return `<div class="at-aura">${rays}<div class="at-av">${av}</div><span class="at-badge">YOUR READER AURA</span><div class="at-title">${shEsc(a.title)}</div><div class="at-sub">${shEsc(a.sub)}</div><div class="at-cw"><div class="at-code" style="margin:0">${a.code}</div>${info}</div><p class="at-para">${shEsc(a.para)}</p></div>`;
     }
     function atAuraModal() {
       const a = atAuraData; if (!a) return;
@@ -20775,7 +20810,7 @@ ZW 716 AF Zimbabwe`;
         <div class="mp-name-row">${nameHtml}</div><p class="mp-sub">Since ${since}</p>
         <div class="mp-ach-row">
           <div class="mp-bst" title="Best streak"><b>${st.best}</b><span>Best days</span></div>
-          <div class="mp-ach" data-mp="title-open" role="button" tabindex="0" aria-label="Your reader title: ${shEsc(arch)}"><span class="ic">${T.medal({ s: 30 })}</span><div><b>${shEsc(arch)}</b><span>${achSub}</span></div><svg class="mp-ach-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div>
+          <div class="mp-ach" data-mp="title-open" role="button" tabindex="0" aria-label="Your reader title: ${shEsc(arch)}"><span class="ic">${T.medal({ s: 30 })}</span><div><b>${shEsc(arch)}</b></div><svg class="mp-ach-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div>
           <div class="mp-streak" title="Current streak">${MP_FLAME(st.cur > 0)}<b>${st.cur}</b></div>
         </div>
         <div class="mp-trio"><div data-mp="trio" data-v="fin" role="button" tabindex="0"><b>${read}</b><span>Finished</span></div><div data-mp="trio" data-v="cur" role="button" tabindex="0"><b>${cur}</b><span>Reading</span></div><div data-mp="trio" data-v="tbr" role="button" tabindex="0"><b>${tbr}</b><span>Want to Read</span></div></div>`;
@@ -22738,7 +22773,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
     function b9TitleOpen() {
       const T = b9Title();
       { const ic = mpq("#mp-tw-ic"); ic.className = "mp-tw-ic b9m-ic bkm"; ic.style.cssText = ""; ic.innerHTML = T.medal({ s: 120, x: 1 }); b9Drag(ic); } mpq("#mp-tw-t").textContent = T.name;
-      mpq("#mp-tw-tag").textContent = T.auto ? "Auto-assigned" : "Picked by you";
+      mpq("#mp-tw-tag").textContent = (T.auto ? "Auto-assigned" : "Picked by you") + (() => { try { const en = mpEntries(), g = mpTop(en.flatMap((e) => e.b.genres || []), 1)[0]; return ` · ${en.length} book${en.length === 1 ? "" : "s"} read${g ? " · " + g[0] : ""}`; } catch (e) { return ""; } })();
       mpq("#mp-tw-d").textContent = T.how;
       mpq("#mp-title-sheet").classList.add("open");
     }
@@ -23077,7 +23112,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
     }
     function umCommit(nw, dups, mode) {
       const snap = snapshotLibrary(), ids = new Set(booksData.map((b) => b.id)); let merged = 0;
-      nw.forEach((b, i) => { delete b._raw; delete b._s0; delete b._yr; while (ids.has(b.id)) b.id = Date.now() * 100 + Math.floor(Math.random() * 1e6) + i; ids.add(b.id); b.shelves = b.shelves || []; b.tropes = b.tropes || []; b.quotes = b.quotes || []; b.shelves.forEach((s) => { if (!userShelves.includes(s)) userShelves.push(s); }); b.tropes.forEach((t) => { if (!availableTropes.includes(t)) availableTropes.push(t); }); try { bkNormalizeBook(b); } catch (e) { console.warn("bkNormalizeBook failed:", e); } try { const sk = [], pb = (b.editionInfo || {}).publisher; if (!(b.tropes || []).length) sk.push("tropes"); if (!pb || pb === "—") sk.push("publisher"); if (sk.length) b.tidySkip = Array.from(new Set([...(b.tidySkip || []), ...sk])); if (b.status === "Finished" && ((+b.rating > 0) || (b.readLogs || []).some((x) => +x.rating > 0))) b.studioSeen = Array.from(new Set([...(b.studioSeen || []), "reflect:full"])); } catch (e) {} });
+      nw.forEach((b, i) => { delete b._raw; delete b._s0; delete b._yr; while (ids.has(b.id)) b.id = Date.now() * 100 + Math.floor(Math.random() * 1e6) + i; ids.add(b.id); b.shelves = b.shelves || []; b.tropes = b.tropes || []; b.quotes = b.quotes || []; b.shelves.forEach((s) => { if (!userShelves.includes(s)) userShelves.push(s); }); b.tropes.forEach((t) => { if (!availableTropes.includes(t)) availableTropes.push(t); }); try { bkNormalizeBook(b); } catch (e) { console.warn("bkNormalizeBook failed:", e); } });
       dups.forEach(([o, n]) => { delete n._raw; delete n._s0; delete n._yr; });
       if (mode === "merge") dups.forEach(([o, n]) => { imMerge(o, n); merged++; });
       try { for (let i = nw.length; i > 0; i -= 100) { booksData.unshift(...nw.slice(Math.max(0, i - 100), i)); persistLibraryState(); } } catch (e) { if (e && (e.name === "QuotaExceededError" || e.code === 22)) { restoreSnapshot(snap); showToast("Storage is full. Export a backup or free up space, then try again."); return { snap, merged: 0, failed: true }; } throw e; }
@@ -23407,13 +23442,14 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
       };
       const NAME = { tidy: "Tidy Up", reflect: "Reflect" };
       const fdef = (kind, k) => FIELDS[kind].find((x) => x.k === k);
-      const queue = (kind, k) => { const f = k === "full" ? FULL[kind] : fdef(kind, k).test; return booksData.filter((b) => { try { return f(b) && !(b.studioSeen || []).includes(kind + ":" + k); } catch (e) { return false; } }); };
+      const queue = (kind, k) => { const f = k === "full" ? FULL[kind] : fdef(kind, k).test; return booksData.filter((b) => { try { return (f(b) || (b.studioForce && (kind !== "reflect" || isFin(b)))) && !(b.studioSeen || []).includes(kind + ":" + k); } catch (e) { return false; } }); };
       const studioMark = (b, r) => {
         try {
           if (r.kind === "tidy" && (r.field === "full" || r.field === "cover" || r.field === "tags")) {
             const m = tdMissing(b), add = r.field === "full" ? m : r.field === "cover" ? m.filter((x) => x === "cover") : m.filter((x) => x === "genres" || x === "tropes");
             if (add.length) b.tidySkip = Array.from(new Set([...(b.tidySkip || []), ...add]));
           } else b.studioSeen = Array.from(new Set([...(b.studioSeen || []), r.kind + ":" + r.field]));
+          if (b.studioForce) b.studioSeen = Array.from(new Set([...(b.studioSeen || []), r.kind + ":" + r.field]));
         } catch (e) {}
       };
       const counts = () => ({ tidy: queue("tidy", "full").length, reflect: queue("reflect", "full").length });
@@ -24787,6 +24823,11 @@ body.stg-open .toast{z-index:9500}
         const M = stgMaps(), nw = [], dups = [], seen = new Set();
         sel.forEach((it) => { const b = stgFinal(it), i = imIsbn(b), k = imKey(b), ex = (i && M.byI.get(i)) || M.byK.get(k); if (ex) dups.push([ex, b]); else { const sk = i || k; if (seen.has(sk)) return; seen.add(sk); nw.push(b); } });
         if (!nw.length && !dups.length) { showToast("Nothing to import."); return; }
+        if (nw.length) {
+          let pick = "inc";
+          try { pick = await imxModal(`<div style="font-weight:800;font-size:16px">Check these in Tidy Up &amp; Reflect?</div><div style="margin:8px 0;line-height:1.55">${nw.length} new book${nw.length === 1 ? "" : "s"}. Books with missing info always show up. You can also queue the complete ones so you can review them.</div>`, [["Only incomplete", 1, "inc"], ["All books", 1, "all"]]); } catch (e) {}
+          if (pick === "all") nw.forEach((b) => { b.studioForce = true; });
+        }
         const r = umCommit(nw, dups, "merge"), taken = new Set(sel); if (r.failed) return;
         STG.items = STG.items.filter((it) => !taken.has(it));
         stgDraftSave(STG.items); stgClose();
