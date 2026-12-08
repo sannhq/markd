@@ -7785,6 +7785,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       pill.dataset.mode = mode;
       const pop = document.getElementById("sync-pop");
       if (pop && pop.classList.contains("open")) syncPopRender();
+      try { mkRemMeta(); } catch (_) {}
     }
     function syncPopRender() {
       const pill = document.getElementById("sync-status-pill"), pop = document.getElementById("sync-pop");
@@ -15016,11 +15017,44 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         return;
       }
       resetInMemoryLibraryToCleanState();
-      try { const g = await guestLoad(); if (g) applyHydratedLibraryPayload(g); } catch (er) { console.warn("local library load failed:", er); }
+      let demoLib = false;
+      try { const g = await guestLoad(); if (g && mkIsDemoLib(g)) demoLib = true; else if (g) applyHydratedLibraryPayload(g); } catch (er) { console.warn("local library load failed:", er); }
       const name = localStorage.getItem("markd_c_user_name");
       if (name && lsGet("markd_c_onboarded") === "1") enterApp(name);
       else { mkSplashEnd(); OB.name = name || ""; obStart(); }
       driveInit();
+      if (demoLib) setTimeout(mkDemoPrompt, 1200);
+    }
+    // The public demo used to share this app's database, so a browser can end up holding the demo's sample books.
+    // Real books get Date.now() ids; the demo's sample books are numbered 7001 and up.
+    function mkIsDemoLib(g) {
+      const b = g && Array.isArray(g.booksData) ? g.booksData : [];
+      if (b.length < 8) return false;
+      const hit = b.filter((x) => x && Number.isInteger(x.id) && x.id >= 7001 && x.id <= 7199).length;
+      return hit >= 8 && hit / b.length >= 0.6;
+    }
+    async function mkDemoPrompt() {
+      const nb = document.getElementById("md-confirm-no");
+      for (let i = 0; i < 20; i++) {
+        const canRestore = driveConnected();
+        const p = mdConfirm("Sample data found", "This browser is holding the sample library from the Markd. demo, so your own books aren't showing. " + (canRestore ? "Restore your library from Google Drive, or remove the sample data and start clean." : "Remove it to start clean."), canRestore ? "Restore from Drive" : "Remove sample data", "Not now", false, canRestore ? "Remove sample data" : "");
+        if (nb) nb.hidden = true;   // a choice is needed: syncing an empty library could overwrite your Drive backup
+        const r = await p;
+        if (nb) nb.hidden = false;
+        if (canRestore && r === true) {
+          const before = Number(lsGet(K_DWHEN) || 0);
+          await driveRestore(false);
+          if (Number(lsGet(K_DWHEN) || 0) !== before) return;   // restored, the app is reloading
+          continue;
+        }
+        if (r === false) continue;
+        const ok = await mdConfirm("Remove sample data?", "This deletes the demo's sample books from this browser." + (canRestore ? " Your Google Drive backup isn't touched, so you can restore it later in Settings → Cloud Sync." : ""), "Remove", "Back", true);
+        if (!ok) continue;
+        await guestClear();
+        try { [renderCurrentlyReadingCarousel, renderBookCalendar, renderWeeklyStreak, renderAnnualChallenges, renderLibraryLoans].forEach((f) => f()); } catch (_) {}
+        showToast("Sample data removed.");
+        return;
+      }
     }
 
     // ----- License guard: expiry is re-checked while the app is open / resumed, and re-verified with the server every few days -----
@@ -15279,7 +15313,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         }
         const saved = await driveUpload(f);
         lsSet(K_DLAST, String(new Date(saved.modifiedTime).getTime()));
-        lsSet(K_DWHEN, String(Date.now())); lsSet(K_DDIRTY, "0");
+        lsSet(K_DWHEN, String(Date.now())); lsSet(K_DDIRTY, "0"); lsSet("markd_drive_rem_skips", "0"); lsSet("markd_drive_rem_until", "0");
         if (!silent) showToast("Synced to Google Drive.");
       } catch (err) {
         console.error("Drive sync error:", err);
@@ -15358,7 +15392,221 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       else if (a === "drive-sync") driveSyncNow();
       else if (a === "drive-restore") driveRestore(false);
       else if (a === "drive-disconnect") driveDisconnect();
+      else if (a === "drive-rem") mkRemCycle();
+      else if (a === "drive-refresh") mkRefreshNow();
     }
+
+    // ===== Sync reminder + auto refresh =====
+    // Reminder state lives under markd_drive_* so it is never copied into the Drive backup.
+    const K_RDAYS = "markd_drive_rem_days", K_RSNZ = "markd_drive_rem_until", K_RSKIPS = "markd_drive_rem_skips", K_RNOTIF = "markd_drive_rem_notif", K_RSINCE = "markd_drive_rem_since", K_RNEVER = "markd_drive_rem_never";
+    const MK_REM_OPTS = [1, 3, 7, 0], MK_REM_FIRST_H = 6, MK_REM_NEXT_H = 24;
+    function mkRemDays() { const v = lsGet(K_RDAYS); const n = v === null ? 3 : Number(v); return MK_REM_OPTS.indexOf(n) >= 0 ? n : 3; }
+    function mkRemLabel(d) { return d === 0 ? "Off" : d === 1 ? "1 day" : d + " days"; }
+    function mkRemCycle() {
+      const d = mkRemDays(), n = MK_REM_OPTS[(MK_REM_OPTS.indexOf(d) + 1) % MK_REM_OPTS.length];
+      lsSet(K_RDAYS, String(n)); lsSet(K_RSNZ, "0"); lsSet(K_RSKIPS, "0");
+      try { if (n && typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().then(mkRemMeta); } catch (_) {}
+      mkRemMeta();
+      showToast(n ? "Sync reminder: after " + mkRemLabel(n) + " without syncing." : "Sync reminder is off.");
+      driveCloudRerender();
+    }
+    function mkRemAgo(ms) {
+      const m = Math.floor(ms / 60000), h = Math.floor(ms / 3600000), d = Math.floor(ms / 86400000);
+      return d >= 2 ? d + " days" : h >= 1 ? h + (h === 1 ? " hour" : " hours") : Math.max(1, m) + " min";
+    }
+    // Returns null when nothing is due, otherwise the copy for the popup / notification.
+    function mkRemState() {
+      const days = mkRemDays(); if (!days) return null;
+      if (!booksData || !booksData.length) return null;
+      const now = Date.now();
+      if (now < Number(lsGet(K_RSNZ) || 0)) return null;
+      const since = Number(lsGet(K_RSINCE) || 0);
+      if (!since) { lsSet(K_RSINCE, String(now)); return null; }
+      if (driveConnected()) {
+        if (lsGet(K_DDIRTY) !== "1" || drv.busy) return null;
+        const when = Number(lsGet(K_DWHEN) || 0), ref = when || since;
+        if (now - ref < days * 864e5) return null;
+        const ago = when ? "Last sync was " + mkRemAgo(now - when) + " ago." : "This device hasn't synced yet.";
+        return { kind: "sync", title: "Time to sync", msg: ago + " Your latest changes aren't backed up to Google Drive yet. If you skip, I'll remind you again in " + MK_REM_FIRST_H + " hours.", yes: "Sync now", no: "In " + MK_REM_FIRST_H + " hours", alt: "Tomorrow", nTitle: "Time to sync your library", nBody: ago + " Open Markd. to back up your changes." };
+      }
+      if (lsGet(K_RNEVER) === "1" || now - since < days * 864e5) return null;
+      return { kind: "connect", title: "Back up your library?", msg: "Your books are only saved on this device. Connect Google Drive so you don't lose them if you switch phones or clear the app.", yes: "Connect Drive", no: "Remind me later", alt: "Don't remind me", nTitle: "Your library isn't backed up", nBody: "Connect Google Drive in Markd. to keep your books safe." };
+    }
+    function mkRemSnooze(h, count) {
+      lsSet(K_RSNZ, String(Date.now() + h * 36e5));
+      if (count) lsSet(K_RSKIPS, String((Number(lsGet(K_RSKIPS) || 0)) + 1));
+      try { if (typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().then(mkRemMeta); } catch (_) {}
+      mkRemMeta();
+    }
+    // Only interrupt when you're on Home and nothing else is open.
+    function mkCalm() {
+      if (document.visibilityState !== "visible" || currentScreenName !== "home") return false;
+      const hv = document.getElementById("home-view"); if (!hv || hv.style.display !== "flex") return false;
+      const sp = document.getElementById("mk-splash"); if (sp && sp.offsetParent !== null && getComputedStyle(sp).display !== "none" && getComputedStyle(sp).opacity !== "0") return false;
+      const mc = document.getElementById("md-confirm"); if (mc && mc.classList.contains("open")) return false;
+      const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+      if (document.querySelector("#sync-pop.open, #rd-sheet.open, #bk-ov.open")) return false;
+      return true;
+    }
+    let mkPromptBusy = false;
+    async function mkRemPrompt() {
+      if (mkPromptBusy || !mkCalm()) return;
+      if (mkUpd.ready && Date.now() >= (mkUpd.snoozeUntil || 0)) { mkPromptBusy = true; try { await mkUpdPrompt(); } finally { mkPromptBusy = false; } return; }
+      const st = mkRemState(); if (!st) return;
+      mkPromptBusy = true;
+      try {
+        const r = await mdConfirm(st.title, st.msg, st.yes, st.no, false, st.alt);
+        if (r === true) {
+          if (st.kind === "sync") {
+            lsSet(K_RSKIPS, "0");
+            await driveSyncNow();
+            if (lsGet(K_DDIRTY) === "1") mkRemSnooze(1, false);   // didn't go through: try again in an hour, not right away
+          } else { mkRemSnooze(1, false); await driveConnect(); }
+        } else if (r === "alt") {
+          if (st.kind === "connect") { lsSet(K_RNEVER, "1"); showToast("OK. You can still connect it in Settings → Cloud Sync."); }
+          else { mkRemSnooze(MK_REM_NEXT_H, true); showToast("I'll remind you again tomorrow."); }
+        } else {
+          const nxt = Number(lsGet(K_RSKIPS) || 0) >= 1 ? MK_REM_NEXT_H : MK_REM_FIRST_H;
+          mkRemSnooze(nxt, true);
+          showToast("I'll remind you again in " + (nxt >= 24 ? "a day" : nxt + " hours") + ".");
+        }
+      } finally { mkPromptBusy = false; }
+    }
+    // Hand the service worker what it needs to remind you while the app is closed (Android installed PWA, Periodic Sync).
+    function mkRemPlan() {
+      const days = mkRemDays(); if (!days || !booksData || !booksData.length) return { on: false };
+      let since = Number(lsGet(K_RSINCE) || 0); if (!since) { since = Date.now(); lsSet(K_RSINCE, String(since)); }
+      const snz = Number(lsGet(K_RSNZ) || 0);
+      if (driveConnected()) {
+        if (lsGet(K_DDIRTY) !== "1") return { on: false };
+        const when = Number(lsGet(K_DWHEN) || 0);
+        return { on: true, dueAt: Math.max((when || since) + days * 864e5, snz), title: "Time to sync your library", body: "It's been a while since your last sync. Open Markd. to back up your changes." };
+      }
+      if (lsGet(K_RNEVER) === "1") return { on: false };
+      return { on: true, dueAt: Math.max(since + days * 864e5, snz), title: "Your library isn't backed up", body: "Connect Google Drive in Markd. to keep your books safe." };
+    }
+    let mkMetaT = null;
+    function mkRemMeta() { clearTimeout(mkMetaT); mkMetaT = setTimeout(mkRemMetaNow, 1500); }
+    async function mkRemMetaNow() {
+      try {
+        const plan = mkRemPlan();
+        const c = await caches.open("markd-meta"); await c.put("/__syncrem", new Response(JSON.stringify(plan)));
+        const reg = rmReg || (navigator.serviceWorker && await navigator.serviceWorker.getRegistration());
+        if (reg && reg.periodicSync) {
+          if (plan.on && typeof Notification !== "undefined" && Notification.permission === "granted") await reg.periodicSync.register("markd-sync-reminder", { minInterval: MK_REM_FIRST_H * 36e5 });
+          else await reg.periodicSync.unregister("markd-sync-reminder");
+        }
+      } catch (_) {}
+    }
+    // Notification when the app is out of view but still alive (cannot fire if the phone has closed the app).
+    function mkRemNotify() {
+      if (document.visibilityState === "visible") return;
+      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+      const st = mkRemState(); if (!st) return;
+      if (Date.now() - Number(lsGet(K_RNOTIF) || 0) < MK_REM_FIRST_H * 36e5) return;
+      lsSet(K_RNOTIF, String(Date.now()));
+      try { sendMarkdNotification({ title: st.nTitle, body: st.nBody, tag: "markd-sync-reminder" }); } catch (_) {}
+    }
+
+    // ----- App updates: check in the background, apply when it's safe -----
+    const mkUpd = { reg: null, ready: false, asked: false, reloading: false, wired: false };
+    function mkUpdReady() { mkUpd.ready = true; setTimeout(mkRemPrompt, 600); }
+    function mkUpdWire(reg) {
+      if (!reg || mkUpd.wired) return; mkUpd.wired = true; mkUpd.reg = reg;
+      const watch = (w) => { if (w) w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) mkUpdReady(); }); };
+      if (reg.waiting && navigator.serviceWorker.controller) mkUpdReady();
+      reg.addEventListener("updatefound", () => watch(reg.installing));
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (mkUpd.reloading) return;
+        if (mkUpd.asked) { mkUpd.reloading = true; location.reload(); } else mkUpdReady();
+      });
+      const check = () => { if (navigator.onLine !== false) reg.update().catch(() => {}); };
+      setTimeout(check, 8000); setInterval(check, 30 * 60 * 1000);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+    }
+    async function mkUpdApply() {
+      if (mkUpd.reloading) return;
+      try { await guestFlushNow(); } catch (_) {}
+      mkUpd.asked = true;
+      const w = mkUpd.reg && mkUpd.reg.waiting;
+      if (w) { try { w.postMessage({ type: "SKIP_WAITING" }); } catch (_) {} setTimeout(() => { if (!mkUpd.reloading) { mkUpd.reloading = true; location.reload(); } }, 1500); }
+      else { mkUpd.reloading = true; location.reload(); }
+    }
+    async function mkUpdPrompt() {
+      const ok = await mdConfirm("Update ready", "A new version of Markd. is ready. Refresh to use it. Your books and progress stay as they are.", "Refresh now", "Later");
+      if (ok) mkUpdApply();
+      else { mkUpd.ready = true; mkUpd.snoozeUntil = Date.now() + 2 * 36e5; }
+    }
+    // Out of view on Home with an update waiting: swap to the new version quietly so it is there when you come back.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        try { rmSync(); } catch (_) {}
+        mkRemMetaNow();
+        mkRemNotify();
+        if (mkUpd.ready && currentScreenName === "home" && !mkUpd.reloading) mkUpdApply();
+      } else setTimeout(mkRemPrompt, 1200);
+    });
+    setTimeout(mkRemPrompt, 5000);
+    setInterval(() => { if (document.visibilityState === "visible") mkRemPrompt(); else mkRemNotify(); }, 60000);
+    // New app version = the hosted page changed. sw.js doesn't cache the app, so ask the server directly (no cache).
+    const mkVer = { base: null, busy: false };
+    async function mkVerCheck() {
+      if (mkVer.busy || navigator.onLine === false) return;
+      mkVer.busy = true;
+      try {
+        const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" });
+        if (!r.ok) return;
+        const v = (r.headers.get("etag") || "") + "|" + (r.headers.get("last-modified") || "") + "|" + (r.headers.get("content-length") || "");
+        if (v === "||") return;
+        if (mkVer.base === null) mkVer.base = v; else if (v !== mkVer.base) mkUpdReady();
+      } catch (_) {} finally { mkVer.busy = false; }
+    }
+    setTimeout(mkVerCheck, 3000); setInterval(mkVerCheck, 30 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") mkVerCheck(); });
+
+    // ----- Refresh now (pull down on Home, or Settings → Cloud Sync → Refresh app) -----
+    const mkRef = { busy: false };
+    async function mkRefreshNow() {
+      if (mkRef.busy) return; mkRef.busy = true;
+      try {
+        try { await guestFlushNow(); } catch (_) {}
+        if (mkUpd.reg) { try { await mkUpd.reg.update(); } catch (_) {} }
+        await mkVerCheck();
+        if (mkUpd.reg) await new Promise((r) => setTimeout(r, 800));
+        if (mkUpd.ready) { await mkUpdApply(); return; }
+        if (driveConnected() && lsGet(K_DDIRTY) === "1" && driveTokenOk() && !drv.busy) await driveSyncNow({ silent: true });
+        [renderCurrentlyReadingCarousel, renderBookCalendar, renderWeeklyStreak, renderAnnualChallenges, renderLibraryLoans].forEach((f) => { try { f(); } catch (er) { console.warn("refresh render failed:", er); } });
+        const waiting = driveConnected() && lsGet(K_DDIRTY) === "1";
+        showToast(waiting ? "Refreshed. Changes are still waiting to sync." : "Refreshed. You're up to date.");
+      } finally { mkRef.busy = false; driveCloudRerender(); }
+    }
+    (function () {
+      const hv = document.getElementById("home-view"); if (!hv) return;
+      const ind = document.createElement("div"); ind.id = "mk-ptr"; ind.innerHTML = "<i></i><span>Pull to refresh</span>"; document.body.appendChild(ind);
+      const txt = ind.querySelector("span"), TH = 56;
+      let y0 = 0, x0 = 0, p = 0, on = false;
+      const draw = (v) => { ind.style.opacity = v > 4 ? String(Math.min(1, v / 40)) : "0"; ind.style.transform = "translate(-50%," + (v - 70) + "px)"; txt.textContent = v >= TH ? "Release to refresh" : "Pull to refresh"; };
+      const blocked = () => !mkCalm() || mkRef.busy || document.querySelector("#plus-launcher-backdrop.open, #bottom-sheet.is-expanded");
+      hv.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1 || hv.scrollTop > 0 || blocked()) return;
+        const t = e.touches[0]; if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
+        y0 = t.clientY; x0 = t.clientX; p = 0; on = true; ind.classList.remove("go");
+      }, { passive: true });
+      hv.addEventListener("touchmove", (e) => {
+        if (!on) return;
+        const t = e.touches[0], dy = t.clientY - y0, dx = t.clientX - x0;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) { on = false; ind.classList.add("go"); draw(0); return; }
+        if (hv.scrollTop > 0 || dy <= 0) { p = 0; draw(0); return; }
+        p = Math.min(dy * 0.55, 84); draw(p);
+      }, { passive: true });
+      const end = async () => {
+        if (!on) return; on = false; ind.classList.add("go");
+        if (p >= TH) { draw(48); ind.classList.add("spin"); txt.textContent = "Refreshing…"; try { await mkRefreshNow(); } finally { ind.classList.remove("spin"); draw(0); } }
+        else draw(0);
+        p = 0;
+      };
+      hv.addEventListener("touchend", end, { passive: true }); hv.addEventListener("touchcancel", end, { passive: true });
+    })();
     // ----- Send Feedback (mailto, nothing is sent automatically) -----
     const MK_FB_TO = "workwithhsann@gmail.com", MK_FB_MAX = 1200;
     const MK_FB = { type: "bug", text: "", tech: true };
@@ -15479,6 +15727,10 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         <div class="mp-glass">
           ${on ? row("drive-sync", "Sync Now", "Back up this device to Google Drive") + row("drive-restore", "Restore from Drive", "Replace this device's data with your backup") + row("drive-disconnect", "Disconnect", "Stop syncing with Google Drive")
                : row("drive-connect", "Connect Google Drive", "Allow Markd. to use its private app folder")}
+        </div>
+        <div class="mp-glass" style="margin-top:12px">
+          ${row("drive-rem", "Sync reminder: " + mkRemLabel(mkRemDays()), mkRemDays() ? "Reminds you after " + mkRemLabel(mkRemDays()) + " without syncing. Tap to change." : "Tap to turn reminders back on.")}
+          ${row("drive-refresh", "Refresh app", "Check for a new version and reload your data")}
         </div>
         <div style="margin-top:14px">${mkPlanCardHtml()}</div>`;
     }
@@ -22367,7 +22619,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
     function rmSet(r) { try { localStorage.setItem("markd_c_reminder_v1", JSON.stringify(r)); } catch (e) {} rmSync(r); }
     function rmSync(r) {
       r = r || rmGet();
-      try { const p = { on: r.on, time: r.time, skip: r.skip, last: r.last, lastRead: stkCompute().todayRead ? mpDay(new Date()) : "" }; caches.open("markd-meta").then((c) => c.put("/__reminder", new Response(JSON.stringify(p)))); } catch (e) {}
+      try { let cp = { title: "", body: "" }; try { cp = mdDailyCopy(); } catch (_) {} const p = { on: r.on, time: r.time, skip: r.skip, last: r.last, lastRead: stkCompute().todayRead ? mpDay(new Date()) : "", title: cp.title, body: cp.body }; caches.open("markd-meta").then((c) => c.put("/__reminder", new Response(JSON.stringify(p)))); } catch (e) {}
       try { if (r.on && rmReg && rmReg.periodicSync) rmReg.periodicSync.register("markd-reminder", { minInterval: 3600000 }); } catch (e) {}
     }
     // ---- Notification engine: banner pop-ups, copy bank, loan timers ----
@@ -22518,19 +22770,26 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
     } catch (e) {}
     setTimeout(checkLoanTimers, 4000); setInterval(checkLoanTimers, 30 * 60 * 1000);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(checkLoanTimers, 600); });
-    function rmTick() {
+    let rmTickBusy = false;
+    async function rmTick() {
+      if (rmTickBusy) return;
       const r = rmGet(); if (!r.on || typeof Notification === "undefined" || Notification.permission !== "granted") return;
       const n = new Date(), tk = mpDay(n); if (r.last === tk) return;
       const [h, m] = r.time.split(":").map(Number), due = new Date(n.getFullYear(), n.getMonth(), n.getDate(), h, m); if (n < due) return;
-      r.last = tk; rmSet(r); if (r.skip && stkCompute().todayRead) return;
-      if (document.visibilityState === "visible" && n - due > 120000) { showToast("Time to read. " + rmBody()); return; }
-      rmNotify();
+      rmTickBusy = true;
+      try {
+        // the service worker may already have sent today's reminder while the app was closed
+        try { const c = await caches.open("markd-meta"), x = await c.match("/__reminder_sent"); if (x && (await x.text()) === tk) { r.last = tk; rmSet(r); return; } } catch (e) {}
+        r.last = tk; rmSet(r); if (r.skip && stkCompute().todayRead) return;
+        if (document.visibilityState === "visible" && n - due > 120000) { showToast("Time to read. " + rmBody()); return; }
+        rmNotify();
+      } finally { rmTickBusy = false; }
     }
     async function rmPush() {
       if (!MARKD_VAPID_PUBLIC_KEY || !rmReg || !rmReg.pushManager) return;
       try { const k = MARKD_VAPID_PUBLIC_KEY, u = Uint8Array.from(atob((k + "=".repeat((4 - k.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)); const sub = await rmReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u }); localStorage.setItem("markd_c_push_sub", JSON.stringify(sub)); } catch (e) {}
     }
-    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").then((r) => { rmReg = r; rmSync(); }).catch(() => {});
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").then((r) => { rmReg = r; rmSync(); try { mkUpdWire(r); } catch (e) {} }).catch(() => {});
     setInterval(rmTick, 30000); document.addEventListener("visibilitychange", rmTick);
     mpq("#mp-set-body").addEventListener("click", async (e) => {
       const el = e.target.closest("[data-rm]"); if (!el) return;
@@ -29376,6 +29635,19 @@ div.al-bk{cursor:default}
 .sh-item.mkdrag{will-change:transform;filter:none!important;transition:none!important;touch-action:none}
 .sh-item.mkdrag svg,.sh-item.mkdrag img{filter:none!important}
 #sh-trash{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+</style>
+<style id="mk-dark-card-text">
+/* Dark Mesh/Acrylic cards: text tokens that were not remapped stayed dark on a dark card */
+html .surface-card:not(#shelf-view *):not(#shelf-modal *),html .streak-card:not(#shelf-view *):not(#shelf-modal *),html .challenge-card:not(#shelf-view *):not(#shelf-modal *),html .loan-card:not(#shelf-view *):not(#shelf-modal *),html .rj-card:not(#shelf-view *):not(#shelf-modal *),html .review-post-card:not(#shelf-view *):not(#shelf-modal *),html .review-composer-card:not(#shelf-view *):not(#shelf-modal *),html .isb-card:not(#shelf-view *):not(#shelf-modal *),html .see-all-row-card:not(#shelf-view *):not(#shelf-modal *),html .sa-tile.card:not(#shelf-view *):not(#shelf-modal *),html .mp-card:not(.mp-dk):not(#shelf-view *):not(#shelf-modal *),html .mp-quote:not(#shelf-view *):not(#shelf-modal *),html .mp-empty-card:not(#shelf-view *):not(#shelf-modal *),html .rh-tile:not(#shelf-view *):not(#shelf-modal *),html .rh-now:not(#shelf-view *):not(#shelf-modal *),html .vx-v:not(#shelf-view *):not(#shelf-modal *),html .ov-card:not(#shelf-view *):not(#shelf-modal *),html .rp-card:not(#shelf-view *):not(#shelf-modal *),html .b9-bd:not(#shelf-view *):not(#shelf-modal *),html .bk-card:not(#shelf-view *):not(#shelf-modal *),html .tc-card:not(#shelf-view *):not(#shelf-modal *),html .meta-panel-card:not(#shelf-view *):not(#shelf-modal *),html .lib-gtile:not(#shelf-view *):not(#shelf-modal *),html .lib-acard:not(#shelf-view *):not(#shelf-modal *),html .al-sc:not(#shelf-view *):not(#shelf-modal *),html .hf-item:not(#shelf-view *):not(#shelf-modal *),html .dt-cp:not(#shelf-view *):not(#shelf-modal *),html .rq-slide:not(#shelf-view *):not(#shelf-modal *),html .b9-eq:not(#shelf-view *):not(#shelf-modal *),html .b9-alc:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .surface-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .streak-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .challenge-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .loan-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .rj-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .review-post-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .review-composer-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .isb-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .see-all-row-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .sa-tile.card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .mp-card:not(.mp-dk):not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .mp-quote:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .mp-empty-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .rh-tile:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .rh-now:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .vx-v:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .ov-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .rp-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .b9-bd:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .bk-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .tc-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .meta-panel-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .lib-gtile:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .lib-acard:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .al-sc:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .hf-item:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .dt-cp:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .rq-slide:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .b9-eq:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .b9-alc:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .surface-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .streak-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .challenge-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .loan-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .rj-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .review-post-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .review-composer-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .isb-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .see-all-row-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .sa-tile.card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .mp-card:not(.mp-dk):not(#shelf-view *):not(#shelf-modal *),html[data-dark] .mp-quote:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .mp-empty-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .rh-tile:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .rh-now:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .vx-v:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .ov-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .rp-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .b9-bd:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .bk-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .tc-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .meta-panel-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .lib-gtile:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .lib-acard:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .al-sc:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .hf-item:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .dt-cp:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .rq-slide:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .b9-eq:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .b9-alc:not(#shelf-view *):not(#shelf-modal *){--choco-dark:var(--rc-hero-fg)!important;--choco-muted:color-mix(in srgb,var(--rc-hero-fg) 88%,var(--rc-hero-a))!important;--choco-mid:color-mix(in srgb,var(--rc-hero-fg) 88%,var(--rc-hero-a))!important}
+/* Streak card writes its text, rings and legend with --cream-bg, which the card remaps to its own dark base */
+html .streak-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .streak-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .streak-card:not(#shelf-view *):not(#shelf-modal *){--cream-bg:var(--rc-hero-fg)!important;--cream-bg-rgb:var(--rc-hero-fg-rgb)!important}
+html .bd-chip:not(.is-more){color:var(--choco-deep)}
+/* Pull to refresh */
+#mk-ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:8000;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--cream-card);color:var(--choco-deep);border:1px solid var(--border-soft);box-shadow:0 8px 22px rgba(var(--shadow-rgb),.18);font:700 12px var(--font-body);pointer-events:none;opacity:0;transform:translate(-50%,-70px)}
+#mk-ptr.go{transition:transform .2s ease,opacity .2s ease}
+#mk-ptr i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;flex:none}
+#mk-ptr.spin i{animation:mkPtrSpin .8s linear infinite}
+@keyframes mkPtrSpin{to{transform:rotate(360deg)}}
 </style>
 </body>
 </html>
