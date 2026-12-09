@@ -126,8 +126,6 @@
 .brw-start{width:100%;min-height:30px;margin-top:3px;border:0;border-radius:999px;background:var(--terracotta);color:#fff;font:800 10px var(--font-body);letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
 
 </style>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3938,6 +3936,20 @@
     .at-yr div span{width:100%;border-radius:6px 6px 3px 3px;background:rgba(var(--at-fg-rgb),.22)}
     .at-yr div.pk span{background:var(--at-pop)}
     .at-yr div.pk{color:var(--at-pop)}
+    .ns-row{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 12px;border-radius:14px;border:0;background:rgba(var(--at-fg-rgb),.07);color:var(--at-fg);text-align:left;font:inherit;cursor:pointer}
+    .ns-t{flex:1;min-width:0}
+    .ns-t b{display:block;font:600 13.5px var(--font-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ns-t small{display:block;font:500 10.5px var(--font-body);color:rgba(var(--at-fg-rgb),.6);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+    .ns-row em{font:600 13px var(--font-body);font-style:normal;color:var(--at-pop);white-space:nowrap}
+    .ns-v{display:block;font:600 10px var(--font-body);font-style:normal;color:rgba(var(--at-fg-rgb),.75)}
+    .ns-sub{font:600 12px/1.5 var(--font-body);color:rgba(var(--at-fg-rgb),.7);margin:14px 0 0}
+    .ns-lb{font:600 13px var(--font-body);opacity:.75;margin-top:16px}
+    .at-fr small{font:500 11px var(--font-body);color:rgba(var(--at-fg-rgb),.55)}
+    .ns-cmp{display:grid;grid-template-columns:1.25fr .9fr .9fr .95fr;gap:6px;align-items:center;padding:11px 0;border-top:1px solid rgba(var(--at-fg-rgb),.12);font:600 13px var(--font-body)}
+    .ns-cmp.h{border-top:0;padding:14px 0 6px;font:600 10.5px var(--font-body);text-transform:uppercase;letter-spacing:.06em;color:rgba(var(--at-fg-rgb),.6)}
+    .ns-cmp span:not(:first-child){text-align:right}
+    .ns-cmp .c{color:var(--at-pop)}
+    .ns-cmp .d{font-size:12px;color:rgba(var(--at-fg-rgb),.75)}
     .at-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
     .at-tile{padding:14px;border-radius:16px;background:rgba(var(--at-fg-rgb),.07)}
     .at-tile b{display:block;font:400 32px/1 var(--font-display);color:var(--at-fg)}
@@ -4815,10 +4827,40 @@ button.stk-chip{cursor:pointer}
 .fgp-circle{width:64px;height:64px;border-radius:50%;background:var(--cream-card,#FAF4EB);color:var(--choco-deep);border:1.5px solid rgba(255,253,249,.55);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 28px rgba(20,10,5,.4)}
 .fgp-label{font-size:13.5px;font-weight:700;line-height:1.2}
 .fgp-help{font-size:11px;line-height:1.3;color:rgba(255,253,249,.8);font-weight:500;max-width:120px;white-space:normal}
+/* three quick actions side by side: shrink so they fit narrow phones */
+.quick-action-sheet-backdrop .floating-glass-pills-stack{gap:6px}.quick-action-sheet-backdrop .floating-glass-pill-btn{width:min(112px,29vw)}.quick-action-sheet-backdrop .fgp-help{max-width:100px}
 /* + berputar jadi x pas launcher kebuka */
 .dock-item-btn.is-center-plus svg{transition:transform .22s cubic-bezier(.22,1,.36,1)}
 body.plus-open .dock-item-btn.is-center-plus svg{transform:rotate(45deg)}
 @media (prefers-reduced-motion:reduce){.dock-item-btn.is-center-plus svg,.floating-glass-pill-btn{transition:none!important}.floating-glass-pills-stack{animation:none!important}}
+</style>
+<style id="launcher5-css">
+/* + launcher: 5 round actions (Log · Add · Timer · Tidy Up · Reflect). Studio moved here from the Library header. */
+#lib-studio-btn{display:none!important}
+#plus-launcher-backdrop .floating-glass-pills-stack{flex-direction:row;align-items:flex-start;justify-content:space-between;gap:0;width:100%;max-width:420px;padding:0 16px;animation:none}
+#plus-launcher-backdrop .floating-glass-pill-btn{all:unset;box-sizing:border-box;flex:1 1 0;min-width:0;max-width:68px;display:flex;flex-direction:column;align-items:center;text-align:center;cursor:pointer;color:#FAF6F4;font-family:inherit;-webkit-tap-highlight-color:transparent}
+#plus-launcher-backdrop .floating-glass-pill-btn:active{transform:none}
+#plus-launcher-backdrop .floating-glass-pill-btn:focus-visible .fgp-circle{outline:3px solid #FAF6F4;outline-offset:3px}
+#plus-launcher-backdrop .fgp-circle{position:relative;width:48px;height:48px;border-radius:9999px;background:#FAF6F4;color:#4A3241;border:1px solid rgba(74,50,65,.10);box-shadow:0 8px 20px rgba(45,31,39,.14);display:flex;align-items:center;justify-content:center;transition:transform .12s ease,background-color .12s ease}
+#plus-launcher-backdrop .floating-glass-pill-btn:active .fgp-circle{transform:scale(.92);background:#EFE6E2}
+#plus-launcher-backdrop .fgp-label{margin-top:6px;font-size:10.5px;font-weight:600;line-height:1.2;color:#FAF6F4;text-shadow:0 1px 4px rgba(0,0,0,.45);white-space:nowrap}
+#plus-launcher-backdrop .fgp-help{display:none}
+#plus-launcher-backdrop .fgp-badge{position:absolute;top:-3px;right:-4px;box-sizing:border-box;min-width:16px;height:16px;padding:0 5px;border-radius:9999px;background:#4A3241;color:#FAF6F4;border:1.5px solid #FAF6F4;font-size:9px;font-weight:700;line-height:13px;text-align:center;font-variant-numeric:tabular-nums}
+#plus-launcher-backdrop .fgp-badge[hidden]{display:none}
+/* open: bottom-up spring, stagger from the middle outward */
+@keyframes fgpIn{from{opacity:0;transform:translateY(16px) scale(.7)}to{opacity:1;transform:none}}
+@keyframes fgpOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(16px) scale(.85)}}
+@keyframes fgpBdIn{from{opacity:0}to{opacity:1}}
+@keyframes fgpBdOut{from{opacity:1}to{opacity:0}}
+#plus-launcher-backdrop.open{animation:fgpBdIn .16s ease-out}
+#plus-launcher-backdrop.open .floating-glass-pill-btn{animation:fgpIn .26s cubic-bezier(.34,1.45,.64,1) both}
+#plus-launcher-backdrop.open .floating-glass-pill-btn:nth-child(3){animation-delay:0s}
+#plus-launcher-backdrop.open .floating-glass-pill-btn:nth-child(2),#plus-launcher-backdrop.open .floating-glass-pill-btn:nth-child(4){animation-delay:.022s}
+#plus-launcher-backdrop.open .floating-glass-pill-btn:nth-child(1),#plus-launcher-backdrop.open .floating-glass-pill-btn:nth-child(5){animation-delay:.044s}
+/* close: everything drops together, no stagger */
+#plus-launcher-backdrop.closing{display:flex;pointer-events:none;animation:fgpBdOut .16s ease-in forwards}
+#plus-launcher-backdrop.closing .floating-glass-pill-btn{animation:fgpOut .16s ease-in both}
+@media (prefers-reduced-motion:reduce){#plus-launcher-backdrop,#plus-launcher-backdrop .floating-glass-pill-btn{animation:none!important}}
 </style>
 <style>
 /* Reading Goals: bottom sheet + full page */
@@ -6635,19 +6677,31 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     </div>
 
     <!-- ==========================================
-         + LAUNCHER BACKDROP (2 FLOATING LIQUID GLASS PILLS)
+         + LAUNCHER BACKDROP (5 ROUND QUICK ACTIONS: Log · Add · Timer · Tidy Up · Reflect)
          ========================================== -->
     <div class="quick-action-sheet-backdrop" id="plus-launcher-backdrop">
       <div class="floating-glass-pills-stack" role="menu" aria-label="Quick actions">
         <button type="button" class="floating-glass-pill-btn" id="btn-launch-log-session" role="menuitem">
-          <span class="fgp-circle" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></span>
-          <span class="fgp-label">Log Session</span>
+          <span class="fgp-circle" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></span>
+          <span class="fgp-label">Log</span>
           <small class="fgp-help" id="launch-log-help">Update pages &amp; status</small>
         </button>
+        <button type="button" class="floating-glass-pill-btn" id="btn-launch-timer" role="menuitem">
+          <span class="fgp-circle" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg></span>
+          <span class="fgp-label">Timer</span>
+          <small class="fgp-help" id="launch-timer-help">Time your reading</small>
+        </button>
         <button type="button" class="floating-glass-pill-btn" id="btn-launch-add-book" role="menuitem">
-          <span class="fgp-circle" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M13 7.5v6M10 10.5h6"/></svg></span>
-          <span class="fgp-label">Add Book</span>
-          <small class="fgp-help">Save a new title</small>
+          <span class="fgp-circle" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M13 7.5v6M10 10.5h6"/></svg></span>
+          <span class="fgp-label">Add</span>
+        </button>
+        <button type="button" class="floating-glass-pill-btn" id="btn-launch-tidy" role="menuitem">
+          <span class="fgp-circle" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg><span class="fgp-badge" id="launch-tidy-ct" hidden></span></span>
+          <span class="fgp-label">Tidy Up</span>
+        </button>
+        <button type="button" class="floating-glass-pill-btn" id="btn-launch-reflect" role="menuitem">
+          <span class="fgp-circle" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/></svg><span class="fgp-badge" id="launch-reflect-ct" hidden></span></span>
+          <span class="fgp-label">Review</span>
         </button>
       </div>
     </div>
@@ -6934,6 +6988,24 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
             </div>
           </div>
 
+          <div class="surface-card af2-card" id="add-dates-card">
+            <span class="meta-panel-label" id="add-dates-title">Reading Dates</span>
+            <div id="add-start-wrap" style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px">
+              <div>
+                <span id="add-start-label" style="font-size: 11px; font-weight: 600; color: var(--choco-muted); display: block; margin-bottom: 4px;">Started on</span>
+                <input type="date" class="modal-input" id="add-book-start-date" value="" style="margin-bottom: 0;" />
+              </div>
+              <div id="add-end-wrap" hidden>
+                <span id="add-end-label" style="font-size: 11px; font-weight: 600; color: var(--choco-muted); display: block; margin-bottom: 4px;">Finished on</span>
+                <input type="date" class="modal-input" id="add-book-end-date" value="" style="margin-bottom: 0;" />
+                <div id="add-end-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+                  <button type="button" data-ago="0">Today</button><button type="button" data-ago="1">Yesterday</button><button type="button" data-ago="7">Last week</button>
+                </div>
+              </div>
+            </div>
+            <small class="af2-hint" id="add-date-hint" style="margin-top:8px;display:block"></small>
+          </div>
+
           <div class="surface-card af2-card">
             <div class="af2-total-h">
               <span class="meta-panel-label" id="add-total-unit-label">Total Pages</span>
@@ -6960,7 +7032,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
 
           <details class="more-details" id="add-more-details">
             <summary>
-              <span><b>Synopsis &amp; edition</b><small>Synopsis, series, start date, publisher, year, language, ISBN</small></span>
+              <span><b>Synopsis &amp; edition</b><small>Synopsis, series, publisher, year, language, ISBN</small></span>
               <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
             </summary>
             <div class="more-details-body">
@@ -6972,10 +7044,6 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
                   <input type="number" class="modal-input" id="add-book-series-num" placeholder="Book #" min="0" step="0.5" style="margin-bottom: 0;" />
                 </div>
                 <datalist id="add-series-list"></datalist>
-                <div id="add-start-wrap">
-                  <span id="add-start-label" style="font-size: 11px; font-weight: 600; color: var(--choco-muted); display: block; margin-bottom: 4px;">Started on</span>
-                  <input type="date" class="modal-input" id="add-book-start-date" value="" style="margin-bottom: 0;" />
-                </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                   <input type="text" class="modal-input" id="add-book-publisher" placeholder="Publisher" style="margin-bottom: 0;" />
                   <input type="text" class="modal-input" id="add-book-year" placeholder="Year (e.g. 2026)" style="margin-bottom: 0;" />
@@ -8739,13 +8807,14 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       const oldIso = bkEntryIso(e), ov = document.createElement("div");
       ov.style.cssText = "position:fixed;inset:0;z-index:99999;display:grid;place-items:end center;background:rgba(0,0,0,.4);padding:16px";
       const bt = "flex:1;padding:11px;border-radius:999px;font:700 13px var(--font-body);cursor:pointer;";
-      ov.innerHTML = `<div style="width:100%;max-width:420px;background:var(--cream-card);border:1px solid var(--border-soft);border-radius:22px;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 20px 50px rgba(0,0,0,.35)"><h3 style="margin:0 0 4px;font:700 16px var(--font-body);color:var(--choco-deep)">Edit date</h3><p style="margin:0 0 12px;font-size:12px;color:var(--choco-muted)">Logged late? Pick the day you actually finished.</p><input type="date" class="modal-input" value="${oldIso || markdTodayIso()}" max="${markdTodayIso()}" style="margin-bottom:12px"><div style="display:flex;gap:8px"><button type="button" data-x="c" style="${bt}border:1px solid var(--border-soft);background:none;color:var(--choco-deep)">Cancel</button><button type="button" data-x="s" style="${bt}border:0;background:var(--terracotta);color:#fff">Save date</button></div></div>`;
+      ov.innerHTML = `<div style="width:100%;max-width:420px;background:var(--cream-card);border:1px solid var(--border-soft);border-radius:22px;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 20px 50px rgba(0,0,0,.35)"><h3 style="margin:0 0 4px;font:700 16px var(--font-body);color:var(--choco-deep)">Edit date</h3><p style="margin:0 0 12px;font-size:12px;color:var(--choco-muted)">Logged late? Pick the day you actually finished.</p><input type="date" class="modal-input" value="${oldIso || markdTodayIso()}" max="${markdTodayIso()}" ${e.startDate ? `min="${e.startDate}"` : ""} style="margin-bottom:6px"><small data-e style="display:block;min-height:16px;margin-bottom:8px;color:var(--terracotta);font-size:12px"></small><div style="display:flex;gap:8px"><button type="button" data-x="c" style="${bt}border:1px solid var(--border-soft);background:none;color:var(--choco-deep)">Cancel</button><button type="button" data-x="s" style="${bt}border:0;background:var(--terracotta);color:#fff">Save date</button></div></div>`;
       document.body.appendChild(ov);
       ov.addEventListener("click", (ev) => {
         const b = ev.target.closest("[data-x]");
         if (ev.target !== ov && !b) return;
         if (b && b.dataset.x === "s") {
           const nv = ov.querySelector("input").value; if (!nv) return;
+          if (e.startDate && nv < e.startDate) { ov.querySelector("[data-e]").textContent = "Finish date can't be before the start date (" + bkDisp(e.startDate) + ")."; return; }
           if (nv !== oldIso) {
             const L = calendarLogs[oldIso], i = L ? L.findIndex((x) => x.bookId === book.id && x.status === "Finished") : -1;
             if (i >= 0) { const en = L.splice(i, 1)[0]; if (!L.length) delete calendarLogs[oldIso]; (calendarLogs[nv] = calendarLogs[nv] || []).unshift(en); }
@@ -8791,8 +8860,48 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     function undoSnap(snap) { restoreSnapshot(snap); refreshShelfViews(); }
 
     // ===== Single Source of Truth: readLogs + recalculateStats() =====
-    function bkDisp(iso) { return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); }
+    // toLocaleDateString builds a new formatter on every call (very slow with thousands of books): reuse one formatter + remember results
+    const BK_DISP_FMT = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }), BK_DISP_MEMO = new Map();
+    function bkDisp(iso) {
+      let r = BK_DISP_MEMO.get(iso);
+      if (r === undefined) { r = BK_DISP_FMT.format(new Date(iso + "T00:00:00")); if (BK_DISP_MEMO.size > 20000) BK_DISP_MEMO.clear(); BK_DISP_MEMO.set(iso, r); }
+      return r;
+    }
     function bkPct(c, t) { t = +t; return t > 0 ? Math.min(100, Math.max(0, Math.round(((+c || 0) / t) * 100))) : 0; }
+    // Overlay pilih satu tanggal (dipakai: tanggal selesai bulk, tanggal mulai buku lama). Resolve ke "YYYY-MM-DD" atau null kalau batal.
+    function bkPickDate(o) {
+      return new Promise((res) => {
+        const ov = document.createElement("div"), today = markdTodayIso(), max = o.max && o.max < today ? o.max : today;
+        ov.style.cssText = "position:fixed;inset:0;z-index:99999;display:grid;place-items:end center;background:rgba(0,0,0,.4);padding:16px";
+        const bt = "flex:1;padding:11px;border-radius:999px;font:700 13px var(--font-body);cursor:pointer;";
+        ov.innerHTML = `<div style="width:100%;max-width:420px;background:var(--cream-card);border:1px solid var(--border-soft);border-radius:22px;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 20px 50px rgba(0,0,0,.35)"><h3 style="margin:0 0 4px;font:700 16px var(--font-body);color:var(--choco-deep)">${o.title}</h3><p style="margin:0 0 12px;font-size:12px;color:var(--choco-muted)">${o.sub || ""}</p><input type="date" class="modal-input" value="${o.value || ""}" ${o.min ? `min="${o.min}"` : ""} max="${max}" style="margin-bottom:6px"><small data-e style="display:block;min-height:16px;margin-bottom:8px;color:var(--terracotta);font-size:12px"></small><div style="display:flex;gap:8px"><button type="button" data-x="c" style="${bt}border:1px solid var(--border-soft);background:none;color:var(--choco-deep)">Cancel</button><button type="button" data-x="s" style="${bt}border:0;background:var(--terracotta);color:#fff">${o.save || "Save"}</button></div></div>`;
+        document.body.appendChild(ov);
+        const inp = ov.querySelector("input"), err = ov.querySelector("[data-e]");
+        ov.addEventListener("click", (ev) => {
+          const b = ev.target.closest("[data-x]"); if (ev.target !== ov && !b) return;
+          if (b && b.dataset.x === "s") {
+            const v = inp.value;
+            if (!v) { err.textContent = "Pick a date first."; return; }
+            if (o.min && v < o.min) { err.textContent = o.minMsg || "That date is too early."; return; }
+            if (v > max) { err.textContent = o.maxMsg || "That date is too late."; return; }
+            ov.remove(); res(v); return;
+          }
+          ov.remove(); res(null);
+        });
+      });
+    }
+    // Buku Finished lama yang belum punya tanggal mulai: tombol "Add date" di Library timeline
+    async function bdAddStartDate(id) {
+      const b = booksData.find((x) => String(x.id) === String(id)); if (!b) return;
+      const logs = (b.readLogs || []).slice().sort((x, y) => (x.finishedDate || "").localeCompare(y.finishedDate || "")), first = logs[0];
+      if (!first) return;
+      const v = await bkPickDate({ title: "When did you start?", sub: "Used for how long this book took you. Skip it if you don't remember.", max: first.finishedDate || markdTodayIso(), maxMsg: "Start date can't be after the finish date.", save: "Save date" });
+      if (!v) return;
+      const snap = snapshotLibrary();
+      first.startDate = v; b.startedDate = bkDisp(v); b.updatedAt = Math.floor(Date.now() / 1000);
+      bkRefresh(); showToastUndo("Start date saved", () => { undoSnap(snap); bkRefresh(); });
+    }
+    document.addEventListener("click", (ev) => { const t = ev.target.closest && ev.target.closest("[data-bd-addstart]"); if (t) { ev.preventDefault(); bdAddStartDate(t.dataset.bdAddstart); } });
     function bkMakeLog(b, o) {
       o = o || {}; const iso = o.finishedDate || markdTodayIso(), n = (b.readLogs || []).length, title = o.title || (n === 0 ? "First Read" : `Reread #${n + 1}`);
       const e = { id: o.id || Date.now() + Math.floor(Math.random() * 1e6), at: Date.now(), finishedDate: iso, date: bkDisp(iso), title, label: title, pagesRead: o.pagesRead != null ? o.pagesRead : (+b.pages || +b.currentPage || 0), rating: o.rating || null, feelings: o.feelings || [], reviewText: "" };
@@ -8859,14 +8968,26 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       if (set.has(activeBookId)) activeBookId = null;
     }
     // Shared status change (single + bulk)
-    function applyStatus(b, st, resetPages) {
+    function applyStatus(b, st, resetPages, finIso) {
       const now = Math.floor(Date.now() / 1000);
       if (st === "Finished") {
         if (b.status === "Finished") return;
+        const prev = b.status, hadLogs = (b.readLogs || []).length > 0;
         b.status = "Finished"; b.currentPage = +b.pages || b.currentPage || 0;
-        bkAddLog(b, { rating: b.rating || null });
+        const lg = bkAddLog(b, { rating: b.rating || null, finishedDate: finIso || undefined });
+        // Start dicatat kalau memang diketahui: read ulang pakai rereadStart (diset saat Read Again), read pertama pakai b.startedDate.
+        // Dari Want to Read / Wishlist belum pernah mulai, jadi nggak ada start (bisa diisi dari book detail atau Edit > Reading dates).
+        if (prev === "Currently Reading" || prev === "On Hold" || prev === "DNF") {
+          let si = b.rereadStart || "";
+          if (!si && !hadLogs) { try { si = bkEntryIso({ date: b.startedDate }) || ""; } catch (_) {} }
+          if (si && si <= (lg.finishedDate || markdTodayIso())) lg.startDate = si;
+        }
+        delete b.rereadStart;
       } else {
-        if (st === "Currently Reading" && b.status === "Finished") b.currentPage = 0;
+        if (st === "Currently Reading" && b.status === "Finished") { b.currentPage = 0; b.rereadStart = markdTodayIso(); }   // Read Again: mulai read baru hari ini
+        // Baru mulai baca dari Want to Read / Wishlist: tanggal mulai = hari ini, bukan tanggal buku ditambahin
+        if (st === "Currently Reading" && (b.status === "Want to Read (WTR)" || b.status === "Wishlist")) b.startedDate = bkDisp(markdTodayIso());
+        if (st === "Want to Read (WTR)" || st === "Wishlist") delete b.rereadStart;
         b.status = st;
         if (resetPages) b.currentPage = 0;
       }
@@ -9077,8 +9198,16 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       if (status === "Want to Read (WTR)" && books.some((b) => b.currentPage > 0)) {
         reset = await mdConfirm("Reset progress too?", "Some of these books have reading progress. Reset it back to 0% as well?", "Reset to 0%", "Keep progress");
       }
+      let finIso;
+      if (status === "Finished") {
+        const todo = books.filter((b) => b.status !== "Finished");
+        if (todo.length) {
+          finIso = await bkPickDate({ title: "When did you finish?", sub: `Applies to the ${todo.length} book${todo.length === 1 ? "" : "s"} that ${todo.length === 1 ? "isn't" : "aren't"} Finished yet. Today if you just finished.`, value: markdTodayIso(), save: "Mark as Finished" });
+          if (!finIso) return;
+        }
+      }
       const snap = snapshotLibrary();
-      books.forEach((b) => applyStatus(b, status, reset));
+      books.forEach((b) => applyStatus(b, status, reset, finIso));
       selExit();
       afterBooksChanged();
       showToastUndo(`${books.length} book${books.length === 1 ? "" : "s"} moved to ${statusLabel(status)}`, () => undoSnap(snap));
@@ -9775,7 +9904,8 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         return;
       }
 
-      carousel.innerHTML = activeBooks.map((book) => {
+      const CR_MAX = 20, crShown = activeBooks.length > CR_MAX ? activeBooks.slice(0, CR_MAX) : activeBooks; // cap: hundreds of "Reading" books would otherwise build thousands of DOM nodes on Home
+      carousel.innerHTML = crShown.map((book) => {
         const pct = bkPct(book.currentPage, book.pages);
         return `
           <div class="book-card-item${book.status === "On Hold" ? " is-paused" : ""}" data-book-id="${book.id}">
@@ -9801,7 +9931,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       }).join("") + `
         <div class="see-all-card" id="carousel-see-all-card">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
-          <span>See All</span>
+          <span>See All</span>${activeBooks.length > crShown.length ? `<span>+${activeBooks.length - crShown.length}</span>` : ""}
         </div>
       `;
 
@@ -9926,7 +10056,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       { const md = document.getElementById("add-more-details"); if (md) md.open = false; }
       document.getElementById("add-book-pages").value = "300";
       document.getElementById("add-book-current-page").value = "0";
-      { const sd = document.getElementById("add-book-start-date"); sd.max = markdTodayIso(); sd.value = markdTodayIso(); }
+      { const sd = document.getElementById("add-book-start-date"), ed = document.getElementById("add-book-end-date"); delete sd.dataset.touched; sd.max = markdTodayIso(); sd.value = markdTodayIso(); if (ed) { ed.max = markdTodayIso(); ed.min = ""; ed.value = markdTodayIso(); } }
       document.getElementById("add-book-language").value = "English";
       document.getElementById("add-preview-title").textContent = "Untitled";
 
@@ -10449,13 +10579,61 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       renderAddBookSingleSelectRows();
     });
 
-    // Tanggal di form ini = tanggal mulai, tapi buat Finished dipakai sebagai tanggal selesai; buat WTR/Wishlist nggak relevan
-    function addSyncStartLabel() {
-      const st = addBookSelectedStatus, wrap = document.getElementById("add-start-wrap");
-      if (!wrap) return;
-      document.getElementById("add-start-label").textContent = st === "Finished" ? "Finished on" : st === "DNF" ? "Started on (stopped later)" : "Started on";
-      wrap.style.display = (st === "Want to Read (WTR)" || st === "Wishlist") ? "none" : "";
+    // Tanggal di form ini: Started on (semua status kecuali WTR/Wishlist) + Finished on (khusus Finished).
+    // Buat Finished, Started opsional (kosong = nggak masuk hitungan durasi baca); Finished default hari ini.
+    function addDateHint(msg, bad) {
+      const h = document.getElementById("add-date-hint"); if (!h) return;
+      h.textContent = msg || ""; h.style.color = bad ? "var(--terracotta)" : ""; h.hidden = !msg;
     }
+    const addIsEnded = () => addBookSelectedStatus === "Finished" || addBookSelectedStatus === "DNF";   // status yang punya tanggal akhir (selesai / berhenti)
+    const addEndWord = () => (addBookSelectedStatus === "DNF" ? "Stop" : "Finish");
+    const addAgoIso = (n) => { const t = new Date(markdTodayIso() + "T12:00:00"); t.setDate(t.getDate() - n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
+    function addPaintChips() {
+      const ed = document.getElementById("add-book-end-date");
+      document.querySelectorAll("#add-end-chips [data-ago]").forEach((b) => {
+        const on = !!ed && ed.value === addAgoIso(+b.dataset.ago);
+        b.style.cssText = `border:1px solid ${on ? "var(--terracotta)" : "var(--border-soft)"};background:${on ? "var(--terracotta)" : "none"};color:${on ? "#fff" : "var(--choco-deep)"};border-radius:999px;padding:5px 10px;font:600 12px var(--font-body);cursor:pointer`;
+      });
+    }
+    function addSyncDateLimits() {
+      const sd = document.getElementById("add-book-start-date"), ed = document.getElementById("add-book-end-date");
+      if (!sd || !ed) return;
+      const today = markdTodayIso();
+      sd.max = addIsEnded() && ed.value ? (ed.value < today ? ed.value : today) : today;
+      ed.max = today; ed.min = sd.value || "";
+    }
+    function addSyncStartLabel() {
+      const st = addBookSelectedStatus, card = document.getElementById("add-dates-card"), wrap = document.getElementById("add-start-wrap");
+      if (!wrap || !card) return;
+      const ended = addIsEnded(), sd = document.getElementById("add-book-start-date"), ed = document.getElementById("add-book-end-date"), endWrap = document.getElementById("add-end-wrap");
+      document.getElementById("add-start-label").textContent = ended ? "Started on (optional)" : "Started on";
+      document.getElementById("add-end-label").textContent = st === "DNF" ? "Stopped on" : "Finished on";
+      document.getElementById("add-dates-title").textContent = ended ? "Reading Dates" : "Start Date";
+      card.style.display = (st === "Want to Read (WTR)" || st === "Wishlist") ? "none" : "";
+      endWrap.hidden = !ended;
+      wrap.style.gridTemplateColumns = ended ? "1fr 1fr" : "1fr";
+      if (ended) {
+        if (!ed.value) ed.value = markdTodayIso();
+        if (!sd.dataset.touched) sd.value = "";   // belum disentuh: kosongin, biar nggak kebaca baca 1 hari
+      } else if (!sd.dataset.touched && !sd.value) sd.value = markdTodayIso();
+      addDateHint(ended ? "Don't remember when you started? Leave it empty." : "", false);
+      addSyncDateLimits(); addPaintChips();
+    }
+    (function () {
+      const sd = document.getElementById("add-book-start-date"), ed = document.getElementById("add-book-end-date"), chips = document.getElementById("add-end-chips");
+      if (!sd || !ed) return;
+      const check = () => {
+        addSyncDateLimits(); addPaintChips();
+        if (addIsEnded() && sd.value && ed.value && sd.value > ed.value) addDateHint(addEndWord() + " date can't be before the start date.", true);
+        else addDateHint(addIsEnded() ? "Don't remember when you started? Leave it empty." : "", false);
+      };
+      sd.addEventListener("input", () => { sd.dataset.touched = "1"; check(); });
+      ed.addEventListener("input", () => { if (!ed.value) ed.value = markdTodayIso(); check(); });
+      if (chips) chips.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-ago]"); if (!b) return;
+        ed.value = addAgoIso(+b.dataset.ago); addFormDirty = true; check();
+      });
+    })();
     function addApplyStatus(val) {
       addBookSelectedStatus = val;
       addSyncStartLabel();
@@ -10682,6 +10860,16 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       const title = document.getElementById("add-book-title").value.trim();
       const author = document.getElementById("add-book-author").value.trim();
       if (!title || !author) { try { afGoInvalid(); } catch (_) {} return; }
+      const isFin = addBookSelectedStatus === "Finished", isDnf = addBookSelectedStatus === "DNF", isEnded = isFin || isDnf;
+      const finIso = isEnded ? (document.getElementById("add-book-end-date").value || markdTodayIso()) : "";   // tanggal selesai (Finished) atau berhenti (DNF)
+      const startIso = document.getElementById("add-book-start-date").value;
+      const __had = stkCompute().todayRead;   // streak hari ini sudah nyala sebelum buku ini ditambahin?
+      if (isEnded && startIso && startIso > finIso) {
+        addDateHint((isDnf ? "Stop" : "Finish") + " date can't be before the start date.", true);
+        try { afSetStep(1); } catch (_) {}
+        document.getElementById("add-dates-card").scrollIntoView({ block: "center", behavior: "smooth" });
+        return;
+      }
       const dupe = findDupe(title, author);
       if (dupe) {
         const r = await mdConfirm(`Already on your "${statusLabel(dupe.status)}" shelf`, `"${dupe.title}" by ${dupe.author} is already there. Open the existing entry, or add this as a separate one (e.g. a different edition)?`, "Add anyway", "Cancel", false, "Open existing entry");
@@ -10692,7 +10880,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       const rawCurrent = Math.max(0, Math.min(pages, parseInt(document.getElementById("add-book-current-page").value, 10) || 0));
       const currentPage = addBookSelectedStatus === "Finished" ? pages : rawCurrent;
 
-      const rawStart = document.getElementById("add-book-start-date").value;
+      const rawStart = startIso || (isEnded ? finIso : "");
       const startedDate = rawStart
         ? new Date(`${rawStart}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
         : new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -10744,11 +10932,16 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         quotes: []
       };
 
+      if (isDnf) {   // catatan DNF: tanggal berhenti ikut disimpan (alasan ditanya setelah save)
+        newBook.dnf = { type: null, stoppedPage: currentPage, stoppedPct: pages > 0 ? Math.min(100, Math.round((currentPage / pages) * 1000) / 10) : null, reasons: [], note: "", at: new Date(finIso + "T12:00:00").getTime() };
+      }
       const __snap = snapshotLibrary();
       booksData.unshift(newBook);
 
+      let __log = null;
       if (newBook.status === "Finished") {
-        bkAddLog(newBook, { finishedDate: bkEntryIso({ date: startedDate }) || markdTodayIso() });
+        __log = bkAddLog(newBook, { finishedDate: finIso || markdTodayIso() });
+        if (startIso) __log.startDate = startIso;   // dipakai Stats (lama baca) & timeline di book detail
         recalculateStats(); renderAnnualChallenges();
       }
 
@@ -10759,12 +10952,28 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       if (newBook.status === "Want to Read (WTR)" || newBook.status === "Wishlist") mkTuckGhost(newBook);
       // Vibe Check: buku baru langsung berstatus Reading dan belum mulai dibaca -> tawarkan tebakan (bisa di-Skip)
       if (newBook.status === "Currently Reading" && !(+newBook.currentPage > 0)) setTimeout(() => { try { vxAsk(newBook); } catch (e) { console.warn("Vibe sheet failed:", e); } }, 700);
-      if (__fromTab && __fromTab !== "all" && !shBooks(__fromTab).some((b) => b.id === newBook.id)) {
+      if (newBook.status === "Finished" && __log) {
+        // Sama kayak menyelesaikan buku biasa: stempel Finished, streak nyala (kalau hari ini belum), lalu rating, spice, feelings, thoughts.
+        // Tanggal selesai di masa lalu = mode "past" (streak nggak nyala, kalender hari itu yang dicatat).
+        const __fd = new Date(finIso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+        setTimeout(() => {
+          try {
+            if (finIso === markdTodayIso()) fzRun(newBook, __had, 0, __fd, { eid: __log.id });
+            else {
+              if (!calendarLogs[finIso]) calendarLogs[finIso] = [];
+              if (!calendarLogs[finIso].some((x) => x.bookId === newBook.id && x.status === "Finished")) calendarLogs[finIso].unshift({ bookId: newBook.id, at: Date.now(), status: "Finished" });
+              persistLibraryState();
+              fzRun(newBook, true, null, __fd, { eid: __log.id, past: true });
+            }
+          } catch (er) { console.warn(er); showToastUndo(`"${title}" saved to Finished`, () => undoSnap(__snap), () => openBookDetail(newBook.id)); }
+        }, 380);
+      } else if (__fromTab && __fromTab !== "all" && !shBooks(__fromTab).some((b) => b.id === newBook.id)) {
         // buku disimpan dengan status/rak yang beda dari tab Shelf yang lagi dibuka -> kasih jalan pintas ke tempat barunya
         showToastUndo(`Saved to ${statusLabel(newBook.status)}`, () => undoSnap(__snap), () => shShowBook(newBook), "Show on Shelf");
       } else {
         showToastUndo(`"${title}" saved to ${statusLabel(newBook.status)}`, () => undoSnap(__snap), () => openBookDetail(newBook.id));
       }
+      if (newBook.status === "DNF") setTimeout(() => { try { rdnaDnfAsk(newBook, true); } catch (er) { console.warn(er); } }, 700);
     });
 
     // ==========================================
@@ -12123,7 +12332,8 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         const perDay = bdPace(book), left = Math.max(0, (+book.pages || 0) - (+book.currentPage || 0));
         if (perDay && left) fin = fmt(new Date(Date.now() + Math.ceil(left / perDay) * 864e5));
       }
-      return { added, started, label, fin };
+      const needStart = book.status === "Finished" && logs.length > 0 && !logs.some((l) => l.startDate);
+      return { added, started, label, fin, needStart };
     }
     function bdEditionsHtml(book) {
       const ed = book.editionInfo || {}, pg = bookUnit(book) === "pages", tl = bdTimeline(book);
@@ -12152,7 +12362,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
           <div class="bd-stamp-h">Library timeline</div>
           <div class="bd-stamp-grid">
             <div><span>Added</span><b>${bdE(tl.added)}</b></div>
-            <div><span>Started</span><b>${bdE(tl.started)}</b></div>
+            <div><span>Started</span><b>${tl.needStart ? `<button type="button" data-bd-addstart="${bdE(book.id)}" style="background:none;border:0;padding:0;font:inherit;color:var(--terracotta);text-decoration:underline;cursor:pointer">Add date</button>` : bdE(tl.started)}</b></div>
             <div><span class="is-hl">${tl.label}</span><b>${bdE(tl.fin)}</b></div>
           </div>
         </div>`;
@@ -14364,11 +14574,13 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       else if (countsAsReading) {
       if (!calendarLogs[todayIso]) calendarLogs[todayIso] = [];
       const existingIdx = calendarLogs[todayIso].findIndex((entry) => entry.bookId === book.id);
+      const __tmM = mkTmTake(book.id);   // minutes from the Read Timer, if this log comes from one
       if (existingIdx >= 0) {
         calendarLogs[todayIso][existingIdx].status = didCompleteBook ? "Finished" : "Reading";
         if (loggedAmt > 0) calendarLogs[todayIso][existingIdx].amt = (calendarLogs[todayIso][existingIdx].amt || 0) + loggedAmt;
+        if (__tmM) calendarLogs[todayIso][existingIdx].mins = (calendarLogs[todayIso][existingIdx].mins || 0) + __tmM;
       } else {
-        calendarLogs[todayIso].unshift({ bookId: book.id, at: Date.now(), status: didCompleteBook ? "Finished" : "Reading", ...(loggedAmt > 0 ? { amt: loggedAmt } : {}) });
+        calendarLogs[todayIso].unshift({ bookId: book.id, at: Date.now(), status: didCompleteBook ? "Finished" : "Reading", ...(loggedAmt > 0 ? { amt: loggedAmt } : {}), ...(__tmM ? { mins: __tmM } : {}) });
       }
 
       }
@@ -14565,6 +14777,34 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       const btn = document.getElementById("btn-launch-log-session"), lb = document.getElementById("launch-log-help");
       btn.classList.remove("is-empty");
       if (lb) lb.textContent = n ? "Progress or past reads" : "Log a past read";
+      mkLaunchBadges();
+    }
+    // Tidy Up / Reflect counts on the launcher (same numbers the old Library Studio menu showed)
+    function mkLaunchBadges() {
+      try {
+        const c = window.mkStudioCounts ? window.mkStudioCounts() : { tidy: 0, reflect: 0 };
+        [["launch-tidy-ct", "btn-launch-tidy", c.tidy, "Tidy Up"], ["launch-reflect-ct", "btn-launch-reflect", c.reflect, "Review"]].forEach(([bid, btnId, n, nm]) => {
+          const b = document.getElementById(bid), btn = document.getElementById(btnId); if (!b || !btn) return;
+          b.hidden = !n; b.textContent = n > 999 ? "999+" : String(n || "");
+          btn.setAttribute("aria-label", n ? nm + ", " + n + (nm === "Tidy Up" ? " incomplete" : " unreviewed") : nm);
+        });
+      } catch (e) {}
+    }
+    ["tidy", "reflect"].forEach((k) => document.getElementById("btn-launch-" + k).addEventListener("click", () => {
+      plusLauncherBackdrop.classList.remove("open");
+      if (window.mkStudioOpen) window.mkStudioOpen(k);
+    }));
+    // keep the launcher on screen for the 160ms drop-out animation
+    {
+      let was = plusLauncherBackdrop.classList.contains("open"), tmr = 0;
+      new MutationObserver(() => {
+        const now = plusLauncherBackdrop.classList.contains("open");
+        if (was && !now && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+          plusLauncherBackdrop.classList.add("closing"); clearTimeout(tmr);
+          tmr = setTimeout(() => plusLauncherBackdrop.classList.remove("closing"), 170);
+        } else if (now) { clearTimeout(tmr); if (plusLauncherBackdrop.classList.contains("closing")) plusLauncherBackdrop.classList.remove("closing"); }
+        was = now;
+      }).observe(plusLauncherBackdrop, { attributes: true, attributeFilter: ["class"] });
     }
     document.getElementById("btn-launch-log-session").addEventListener("click", () => {
       plusLauncherBackdrop.classList.remove("open");
@@ -15548,8 +15788,18 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     });
     setTimeout(mkRemPrompt, 5000);
     setInterval(() => { if (document.visibilityState === "visible") mkRemPrompt(); else mkRemNotify(); }, 60000);
-    // New app version = the hosted page changed. sw.js doesn't cache the app, so ask the server directly (no cache).
+    // New app version = the hosted page changed. Ask the server directly (HEAD, no cache) and compare with the version this page came from.
+    // The service worker keeps an offline copy, so a page opened without signal may be older than the server: it tells us which version it is.
     const mkVer = { base: null, busy: false };
+    function mkVerSame(a, b) { const x = String(a).split("|"), y = String(b).split("|"); for (let i = 0; i < 3; i++) { const p = (x[i] || "").replace(/^W\//, ""), q = (y[i] || "").replace(/^W\//, ""); if (p && q && p !== q) return false; } return true; }
+    function mkCachedVer() {
+      return new Promise((res) => {
+        const sw = navigator.serviceWorker && navigator.serviceWorker.controller; if (!sw) return res(null);
+        const t = setTimeout(() => { navigator.serviceWorker.removeEventListener("message", h); res(null); }, 1500);
+        function h(e) { if (e.data && e.data.type === "markd-ver") { clearTimeout(t); navigator.serviceWorker.removeEventListener("message", h); res(e.data.v || null); } }
+        navigator.serviceWorker.addEventListener("message", h); sw.postMessage({ type: "markd-get-ver" });
+      });
+    }
     async function mkVerCheck() {
       if (mkVer.busy || navigator.onLine === false) return;
       mkVer.busy = true;
@@ -15558,7 +15808,11 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         if (!r.ok) return;
         const v = (r.headers.get("etag") || "") + "|" + (r.headers.get("last-modified") || "") + "|" + (r.headers.get("content-length") || "");
         if (v === "||") return;
-        if (mkVer.base === null) mkVer.base = v; else if (v !== mkVer.base) mkUpdReady();
+        if (mkVer.base === null) {
+          let cv = null; try { cv = await mkCachedVer(); } catch (_) {}
+          mkVer.base = cv || v;
+          if (cv && !mkVerSame(v, cv)) mkUpdReady();
+        } else if (!mkVerSame(v, mkVer.base)) mkUpdReady();
       } catch (_) {} finally { mkVer.busy = false; }
     }
     setTimeout(mkVerCheck, 3000); setInterval(mkVerCheck, 30 * 60 * 1000);
@@ -18142,13 +18396,16 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     const MP_WIDGETS = {
       coverbars: "Finished So Far", summary: "Reader Summary", goal: "Reading Goal", streak: "Streak Calendar", genres: "Top Genres",
       finished: "Finished per Month", rating: "Average Rating", authors: "Most Read Authors",
-      spice: "Spice Level", pages: "Pages per Week", units: "Chapters & Episodes per Week", tropes: "Top Tropes", worldmap: "Literary World Map"
+      spice: "Spice Level", pages: "Pages per Week", units: "Chapters & Episodes per Week", tropes: "Top Tropes", worldmap: "Literary World Map",
+      pace: "Reading Pace", length: "Book Length", rategenre: "Rating by Genre", formats: "Formats", serstand: "Series vs Standalone", rhythm: "Reading Rhythm",
+      vibeacc: "Vibe Check Accuracy", complete: "Completion Rate", rereads: "Re-reads", yoy: "Year vs Year"
     };
     const MP_DEFAULT = ["coverbars", "summary", "goal", "streak", "genres", "worldmap"];
-    const AT_WIDGETS = { spotlight: "Spotlight", aura: "Reader Aura", dna: "Reading DNA", dnf: "DNF Shelf", toprated: "Top Rated", genres: "Top Genres & Tropes", authors: "Most Read Authors", worldmap: "Literary World Map", formats: "Formats" };
+    const AT_DEFAULT = ["spotlight", "aura", "dna", "toprated", "genres", "authors", "worldmap", "pace", "length", "rategenre"];
+    const AT_WIDGETS = { spotlight: "Spotlight", aura: "Reader Aura", dna: "Reading DNA", dnf: "DNF Shelf", toprated: "Top Rated", genres: "Top Genres & Tropes", authors: "Most Read Authors", worldmap: "Literary World Map", formats: "Formats", pace: "Reading Pace", length: "Book Length", rategenre: "Rating by Genre", serstand: "Series vs Standalone", rhythm: "Reading Rhythm", vibeacc: "Vibe Check Accuracy", complete: "Completion Rate", rereads: "Re-reads" };
     const HOME_SECTIONS = { reading: "Reading", latest: "Latest Read", calendar: "Book Calendar", streak: "Streak", diet: "Reading Palate", challenge: "Reading Quest", loans: "Reading Passes" };
     let mpP = {
-      widgets: [...MP_DEFAULT], atWidgets: Object.keys(AT_WIDGETS), tab: "stats", year: String(new Date().getFullYear()), gmode: "yearly", smonth: null,
+      widgets: [...MP_DEFAULT], atWidgets: [...AT_DEFAULT], tab: "stats", year: String(new Date().getFullYear()), gmode: "yearly", smonth: null,
       rmode: "month", ry: null, rm: null, rstyle: "sunset", qseg: "quotes", title: { mode: "auto", id: null }, bd: {}, bdInit: false,
       cbInit: false, goals: { yb: 30, yp: 9000, mb: 3, mp: 800, wb: 1, wp: 200 }, goalPrefs: { sync: false, reread: true }
     };
@@ -18156,7 +18413,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       mpP.widgets = (Array.isArray(mpP.widgets) ? mpP.widgets : []).filter((id, i, a) => MP_WIDGETS[id] && a.indexOf(id) === i);
       if (!mpP.cbInit) { mpP.cbInit = true; if (!mpP.widgets.includes("coverbars")) mpP.widgets.unshift("coverbars"); }
       if (!mpP.wmInit) { mpP.wmInit = true; if (!mpP.widgets.includes("worldmap")) mpP.widgets.push("worldmap"); }
-      mpP.atWidgets = (Array.isArray(mpP.atWidgets) ? mpP.atWidgets : Object.keys(AT_WIDGETS)).filter((id, i, a) => AT_WIDGETS[id] && a.indexOf(id) === i);
+      mpP.atWidgets = (Array.isArray(mpP.atWidgets) ? mpP.atWidgets : [...AT_DEFAULT]).filter((id, i, a) => AT_WIDGETS[id] && a.indexOf(id) === i);
 
       { const o = mpP.ac && typeof mpP.ac === "object" ? mpP.ac : {}, c = {}; Object.keys(o).forEach((k) => { if (typeof o[k] === "string" && /^[A-Z]{2}$/.test(o[k])) c[k] = o[k]; }); mpP.ac = c; }
       ["tab", "year", "gmode", "rmode", "rstyle", "qseg"].forEach((k) => { if (mpP[k] == null) mpP[k] = ""; });
@@ -18569,7 +18826,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         if (h.length) {
           h.forEach((e) => {
             const d = new Date(e.finishedDate ? e.finishedDate + "T12:00:00" : e.date);
-            if (!isNaN(d)) out.push({ b, d, r: Number(e.rating) || 0, rev: e.reviewText || "", label: e.title || e.label || "Read", pg: bookUnit(b) === "pages" ? (+e.pagesRead || 0) : 0 });
+            if (!isNaN(d)) out.push({ b, d, s: e.startDate ? new Date(String(e.startDate).slice(0, 10) + "T12:00:00") : null, r: Number(e.rating) || 0, rev: e.reviewText || "", label: e.title || e.label || "Read", pg: bookUnit(b) === "pages" ? (+e.pagesRead || 0) : 0 });
           });
         } else if (b.status === "Finished") {
           out.push({ b, d: new Date((b.updatedAt || Date.now() / 1000) * 1000), r: Number(b.rating) || 0, rev: "", label: "Read" });
@@ -19583,7 +19840,7 @@ ZW 716 AF Zimbabwe`;
     function mpCard(id, inner) {
       const i = mpP.widgets.indexOf(id), n = mpP.widgets.length;
       const ctl = mpEdit ? `<div class="mp-ctl"><button type="button" data-mp="wmove" data-v="${id}:-1" ${i === 0 ? "disabled" : ""} aria-label="Move up">↑</button><button type="button" data-mp="wmove" data-v="${id}:1" ${i === n - 1 ? "disabled" : ""} aria-label="Move down">↓</button><button type="button" class="del" data-mp="wdel" data-v="${id}" aria-label="Remove">✕</button></div>` : "";
-      return `<section class="${["genres", "tropes", "authors", "worldmap"].includes(id) ? "at-card" : "mp-card mp-dk " + (id === "summary" ? "mp-summary" : id === "coverbars" ? "cb-card" : "")}">${ctl}${inner}</section>`;
+      return `<section class="${["genres", "tropes", "authors", "worldmap", "pace", "length", "rategenre", "formats", "serstand", "rhythm", "vibeacc", "complete", "rereads", "yoy"].includes(id) ? "at-card" : "mp-card mp-dk " + (id === "summary" ? "mp-summary" : id === "coverbars" ? "cb-card" : "")}">${ctl}${inner}</section>`;
     }
 
     // ---------- Tab bodies ----------
@@ -20835,26 +21092,238 @@ ZW 716 AF Zimbabwe`;
       const max = Math.max(...a.map((r) => r[1]), 1);
       return head + a.map(([n, v]) => `<button type="button" class="at-au" data-mp="author" data-v="${encodeURIComponent(n)}">${window.__alReady ? alAv(n, 22) : ""}<span class="at-an">${shEsc(n)}</span><span class="at-tr"><span class="at-fl" style="width:${Math.max(22, (v / max) * 100)}%">${v} book${v > 1 ? "s" : ""}</span></span></button>`).join("");
     }
-    function atFormatsHtml(sc) {
-      const ub = atUniqueBooks(sc);
-      const fm = mpTop(ub.map((e) => e.b.selectedFormat).filter(Boolean), 4);
+    let nsFM = "formats";
+    function atFormatsHtml(sc, forced) {
+      const isF = (forced || nsFM) !== "eras";
+      const tg = `<div class="at-tg"><button type="button" class="${isF ? "on" : ""}" data-mp="ns-fm" data-v="formats">Formats</button><button type="button" class="${isF ? "" : "on"}" data-mp="ns-fm" data-v="eras">Eras</button></div>`;
+      const head = nsHead("Reading", isF ? "Formats" : "Eras", forced ? "" : tg);
+      if (isF) return head + nsFmtBody(sc);
       const yr = {}; sc.forEach((e) => { const y = e.d.getFullYear(); yr[y] = (yr[y] || 0) + 1; });
       const ys = Object.keys(yr).sort().slice(-6), mx = Math.max(...ys.map((y) => yr[y]), 1);
       const peak = Object.entries(yr).sort((a, b) => b[1] - a[1])[0];
       const quotes = booksData.reduce((a, b) => a + (Array.isArray(b.quotes) ? b.quotes.length : 0), 0);
-      if (!fm.length && !peak) return "";
-      const tot = fm.reduce((a, x) => a + x[1], 0) || 1;
-      const head = `<div class="at-hd"><div><div class="at-eb">Reading</div><div class="at-h">Formats &amp; Eras</div></div>${atShareBtn("My reading formats and eras on Markd.")}</div>`;
-      const fmt = fm.length ? `<div class="at-fm">${fm.map((x, i) => `<i style="width:${(x[1] / tot) * 100}%;background:${AT_COL[i % 5]}"></i>`).join("")}</div>${fm.map((x, i) => `<div class="at-fr"><i style="background:${AT_COL[i % 5]}"></i>${shEsc(x[0])}<em>${x[1]} book${x[1] > 1 ? "s" : ""} · ${Math.round((x[1] / tot) * 100)}%</em></div>`).join("")}` : `<p class="at-mut" style="margin-top:14px">Pick a format on your books to see the split.</p>`;
-      const bars = ys.length > 1 ? `<div class="at-hr"></div><div class="at-eb" style="font-size:13px;opacity:.75">Books per year</div><div class="at-yr">${ys.map((y) => `<div class="${peak && peak[0] === y ? "pk" : ""}"><span style="height:${Math.max(6, (yr[y] / mx) * 100)}%"></span>${String(y).slice(2) ? "'" + String(y).slice(2) : y}</div>`).join("")}</div>` : "";
-      const tiles = `<div class="at-tiles"><div class="at-tile"><b>${peak ? peak[0] : "-"}</b><span>Peak year${peak ? " · " + peak[1] + " books" : ""}</span></div><div class="at-tile"><b>${quotes}</b><span>Quotes saved</span></div></div>`;
-      return head + fmt + bars + tiles;
+      if (!peak) return head + nsMut("Finish a book to see your eras.");
+      const bars = ys.length > 1 ? `<div class="ns-lb">Books per year</div><div class="at-yr">${ys.map((y) => `<div class="${peak[0] === y ? "pk" : ""}"><span style="height:${Math.max(6, (yr[y] / mx) * 100)}%"></span>${"'" + String(y).slice(2)}</div>`).join("")}</div>` : "";
+      const tiles = `<div class="at-tiles"><div class="at-tile"><b>${peak[0]}</b><span>Peak year · ${peak[1]} books</span></div><div class="at-tile"><b>${quotes}</b><span>Quotes saved</span></div></div>`;
+      return head + bars + tiles;
     }
+    MP_R.formats = (sc) => atFormatsHtml(sc, "formats");
     MP_R.genres = (sc) => atGenresHtml(sc, "genres");
     MP_R.tropes = (sc) => atGenresHtml(sc, "tropes");
     MP_R.authors = (sc) => atAuthorsHtml(sc);
+
+    // ---------- Nerd stats: Pace, Length, Rating by Genre, Format Mix, Series vs Standalone, Rhythm ----------
+    let nsRG = "genres";
+    const NS_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const nsHead = (eb, h, extra) => `<div class="at-hd"><div><div class="at-eb">${eb}</div><div class="at-h">${h}</div></div></div>${extra || ""}`;
+    const nsMut = (t) => `<p class="at-mut" style="margin-top:14px">${t}</p>`;
+    const nsTile = (b, sp) => `<div class="at-tile"><b>${b}</b><span>${sp}</span></div>`;
+    const nsRate = (e) => e.r || Number(e.b.rating) || 0;
+    const nsPl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+    const nsMed = (a) => { const x = [...a].sort((p, q) => p - q), m = x.length >> 1; return x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2; };
+    const nsAvg = (a) => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0);
+    const nsOne = (n) => String(Math.round(n * 10) / 10);
+    const nsRow = (b, label, val) => `<button type="button" class="ns-row" data-mp="openbook" data-v="${b.id}"><span class="ns-t"><b>${shEsc(b.title)}</b><small>${label}</small></span><em>${val}</em></button>`;
+    // stacked bar + legend rows; items: { l, sub, v, c, tail }
+    function nsStack(items) {
+      const tot = items.reduce((a, i) => a + i.v, 0) || 1;
+      return `<div class="at-fm">${items.map((i) => `<i style="width:${(i.v / tot) * 100}%;background:${i.c}"></i>`).join("")}</div>` +
+        items.map((i) => `<div class="at-fr"><i style="background:${i.c}"></i>${shEsc(i.l)}${i.sub ? ` <small>${i.sub}</small>` : ""}<em>${nsPl(i.v, "book")} · ${Math.round((i.v / tot) * 100)}%${i.tail || ""}</em></div>`).join("");
+    }
+    // vertical bars; rows: [label, value, title]
+    function nsBars(rows) {
+      const mx = Math.max(...rows.map((r) => r[1]), 1), pk = rows.reduce((b, r, i) => (r[1] > rows[b][1] ? i : b), 0);
+      return `<div class="at-yr">${rows.map((r, i) => `<div class="${r[1] > 0 && i === pk && mx > Math.min(...rows.map((q) => q[1])) ? "pk" : ""}" title="${shEsc(r[2] || r[0])}: ${r[1]}"><i class="ns-v">${r[1] || ""}</i><span style="height:${Math.max(4, (r[1] / mx) * 100)}%"></span>${r[0]}</div>`).join("")}</div>`;
+    }
+
+    // 1) READING PACE: days from start to finish
+    function atPaceHtml(sc) {
+      const head = nsHead("Your", "Reading Pace");
+      const t = [];
+      sc.forEach((e) => { if (!e.s || isNaN(e.s)) return; const days = Math.round((e.d - e.s) / 864e5) + 1; if (days >= 1 && days <= 1500) t.push({ e, days }); });
+      if (t.length < 3) return head + nsMut(`Log a start date on at least 3 finished books to see your pace (${t.length} so far).`);
+      const ds = t.map((x) => x.days), avg = nsAvg(ds), med = nsMed(ds);
+      const pg = t.filter((x) => pagesOf(x.e.b) > 0), pgDay = pg.length ? pg.reduce((a, x) => a + pagesOf(x.e.b), 0) / pg.reduce((a, x) => a + x.days, 0) : 0;
+      const B = [["1d", 1, 1], ["2-3", 2, 3], ["4-7", 4, 7], ["8-14", 8, 14], ["15-30", 15, 30], ["30+", 31, 1e9]];
+      const rows = B.map(([l, lo, hi]) => [l, ds.filter((d) => d >= lo && d <= hi).length, l + " days"]);
+      const fast = t.reduce((a, x) => (x.days < a.days || (x.days === a.days && x.e.d > a.e.d) ? x : a)), slow = t.reduce((a, x) => (x.days > a.days ? x : a));
+      return head + `<div class="at-tiles">${nsTile(nsOne(avg), "Avg days per book")}${nsTile(nsOne(med), "Median days")}${nsTile(pgDay ? Math.round(pgDay) : "-", "Pages per day")}${nsTile(ds.filter((d) => d === 1).length, "Finished in 1 day")}</div>` +
+        `<div class="ns-lb">How long each book took</div>` + nsBars(rows) +
+        nsRow(fast.e.b, "Fastest", nsPl(fast.days, "day")) + (slow.e.b.id !== fast.e.b.id ? nsRow(slow.e.b, "Slowest", nsPl(slow.days, "day")) : "") +
+        `<p class="ns-sub">Based on ${nsPl(t.length, "read")} with a start date.</p>`;
+    }
+
+    // 2) BOOK LENGTH
+    function atLengthHtml(sc) {
+      const head = nsHead("Your", "Book Length");
+      const ub = atUniqueBooks(sc).filter((e) => pagesOf(e.b) > 0);
+      if (ub.length < 3) return head + nsMut(`Add page counts to at least 3 finished books to see this (${ub.length} so far). Chapters and episodes aren't counted.`);
+      const B = [["Short", "under 250", 0, 249], ["Medium", "250-399", 250, 399], ["Long", "400-599", 400, 599], ["Doorstopper", "600+", 600, 1e9]];
+      const items = B.map(([l, sub, lo, hi], i) => {
+        const bs = ub.filter((e) => pagesOf(e.b) >= lo && pagesOf(e.b) <= hi), ids = new Set(bs.map((e) => e.b.id));
+        const rs = sc.filter((e) => ids.has(e.b.id)).map(nsRate).filter((x) => x > 0);
+        return { l, sub: sub + " pp", v: bs.length, c: AT_COL[i % 5], tail: rs.length ? ` · ★ ${nsOne(nsAvg(rs))}` : "" };
+      }).filter((i) => i.v > 0);
+      const total = sc.reduce((a, e) => a + pagesOf(e.b), 0), avg = nsAvg(ub.map((e) => pagesOf(e.b)));
+      const lg = ub.reduce((a, e) => (pagesOf(e.b) > pagesOf(a.b) ? e : a)), sm = ub.reduce((a, e) => (pagesOf(e.b) < pagesOf(a.b) ? e : a));
+      return head + nsStack(items) + `<div class="at-tiles">${nsTile(total.toLocaleString(), "Pages read")}${nsTile(Math.round(avg).toLocaleString(), "Avg book length")}</div>` +
+        nsRow(lg.b, "Longest", pagesOf(lg.b).toLocaleString() + " pp") + (sm.b.id !== lg.b.id ? nsRow(sm.b, "Shortest", pagesOf(sm.b).toLocaleString() + " pp") : "");
+    }
+
+    // 3) RATING BY GENRE / TROPE
+    function atRateGenreHtml(sc) {
+      const isG = nsRG !== "tropes", min = mpP.year === "all" ? 3 : 2;
+      const tg = `<div class="at-tg"><button type="button" class="${isG ? "on" : ""}" data-mp="ns-rg" data-v="genres">Genres</button><button type="button" class="${isG ? "" : "on"}" data-mp="ns-rg" data-v="tropes">Tropes</button></div>`;
+      const head = nsHead("Rated by", isG ? "Genre" : "Trope", tg);
+      const per = new Map();
+      sc.forEach((e) => { const r = nsRate(e); if (r > 0) { const o = per.get(e.b.id) || { b: e.b, rs: [] }; o.rs.push(r); per.set(e.b.id, o); } });
+      const grp = new Map();
+      per.forEach((o) => { new Set((isG ? o.b.genres : o.b.tropes) || []).forEach((g) => { const k = String(g).trim().toLowerCase(); if (!k) return; const x = grp.get(k) || { l: String(g).trim(), rs: [] }; x.rs.push(nsAvg(o.rs)); grp.set(k, x); }); });
+      const all = [...grp.values()].map((x) => ({ l: x.l, n: x.rs.length, a: nsAvg(x.rs) })), rows = all.filter((x) => x.n >= min).sort((p, q) => q.a - p.a || q.n - p.n);
+      if (!rows.length) return head + nsMut(`Rate at least ${min} books in the same ${isG ? "genre" : "trope"} to see this.`);
+      const top = rows.slice(0, 6), most = all.reduce((a, x) => (x.n > a.n ? x : a));
+      const bars = top.map((x) => `<button type="button" class="at-au" data-mp="${isG ? "genre" : "trope"}" data-v="${encodeURIComponent(x.l)}"><span class="at-an">${shEsc(x.l)}</span><span class="at-tr"><span class="at-fl" style="width:${Math.max(34, ((x.a - 1) / 4) * 100)}%">★ ${x.a.toFixed(1)} · ${x.n}</span></span></button>`).join("");
+      const best = rows[0], note = most.l.toLowerCase() !== best.l.toLowerCase()
+        ? `You rate ${shEsc(best.l)} highest (★ ${best.a.toFixed(1)}), but ${shEsc(most.l)} is what you rate most often (${most.n}).`
+        : `${shEsc(best.l)} is both the ${isG ? "genre" : "trope"} you rate most and rate highest.`;
+      return head + `<div style="margin-top:14px">${bars}</div><p class="ns-sub">${note} Needs ${min}+ rated books each.</p>`;
+    }
+
+    // 4) FORMAT MIX
+    function nsFmtBody(sc) {
+      const head = "";
+      const ub = atUniqueBooks(sc).filter((e) => e.b.selectedFormat);
+      if (!ub.length) return head + nsMut("Pick a format on your books to see the split.");
+      const m = new Map();
+      ub.forEach((e) => { const f = e.b.selectedFormat; const o = m.get(f) || { v: 0, ids: new Set() }; o.v++; o.ids.add(e.b.id); m.set(f, o); });
+      const arr = [...m.entries()].sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([l, o], i) => {
+        const rs = sc.filter((e) => o.ids.has(e.b.id)).map(nsRate).filter((x) => x > 0);
+        return { l, v: o.v, c: AT_COL[i % 5], rs, tail: rs.length ? ` · ★ ${nsOne(nsAvg(rs))}` : "" };
+      });
+      const rated = arr.filter((x) => x.rs.length >= 2).sort((a, b) => nsAvg(b.rs) - nsAvg(a.rs))[0];
+      return head + nsStack(arr) + `<div class="at-tiles">${nsTile(shEsc(arr[0].l), "Most used")}${nsTile(rated ? shEsc(rated.l) : "-", "Best rated")}</div>` +
+        (arr.length > 1 && rated ? "" : `<p class="ns-sub">Best rated needs 2+ rated books in a format.</p>`);
+    }
+
+    // 5) SERIES VS STANDALONE
+    function atSerStandHtml(sc) {
+      const head = nsHead("Series vs", "Standalone");
+      const key = (b) => (b.series && !/^standalone$/i.test(String(b.series).trim()) ? String(b.series).trim().toLowerCase() : "");
+      const ub = atUniqueBooks(sc);
+      if (ub.length < 3) return head + nsMut("Finish at least 3 books to see this.");
+      const ser = ub.filter((e) => key(e.b)), solo = ub.filter((e) => !key(e.b));
+      const rt = (arr) => { const ids = new Set(arr.map((e) => e.b.id)), rs = sc.filter((e) => ids.has(e.b.id)).map(nsRate).filter((x) => x > 0); return rs.length ? ` · ★ ${nsOne(nsAvg(rs))}` : ""; };
+      const items = [{ l: "Series", v: ser.length, c: AT_COL[0], tail: rt(ser) }, { l: "Standalone", v: solo.length, c: AT_COL[1], tail: rt(solo) }].filter((i) => i.v > 0);
+      const g = new Map();
+      ser.forEach((e) => { const k = key(e.b), o = g.get(k) || { l: String(e.b.series).trim(), n: 0 }; o.n++; g.set(k, o); });
+      const list = [...g.values()].sort((a, b) => b.n - a.n), multi = list.filter((x) => x.n >= 2).length;
+      const tiles = ser.length ? `<div class="at-tiles">${nsTile(list.length, "Series read")}${nsTile(multi, "Read 2+ books in")}</div>` : "";
+      const rows = list.filter((x) => x.n >= 2).slice(0, 3).map((x) => `<div class="at-fr"><i style="background:${AT_COL[2]}"></i>${shEsc(x.l)}<em>${nsPl(x.n, "book")}</em></div>`).join("");
+      return head + nsStack(items) + tiles + rows;
+    }
+
+    // 6) READING RHYTHM
+    function atRhythmHtml(sc) {
+      const head = nsHead("Your", "Reading Rhythm");
+      if (sc.length < 5) return head + nsMut(`Finish at least 5 books to see when you finish them (${sc.length} so far).`);
+      const wd = Array(7).fill(0), mo = Array(12).fill(0);
+      sc.forEach((e) => { wd[(e.d.getDay() + 6) % 7]++; mo[e.d.getMonth()]++; });
+      const pkD = wd.indexOf(Math.max(...wd)), pkM = mo.indexOf(Math.max(...mo)), wk = Math.round(((wd[5] + wd[6]) / sc.length) * 100);
+      return head + `<div class="at-tiles">${nsTile(NS_DAYS[pkD], `Busiest day · ${nsPl(wd[pkD], "finish")}`)}${nsTile(MP_MONTHS[pkM], `Busiest month · ${nsPl(mo[pkM], "finish")}`)}</div>` +
+        `<div class="ns-lb">Finishes by day of week</div>` + nsBars(wd.map((v, i) => [NS_DAYS[i].slice(0, 1), v, NS_DAYS[i]])) +
+        `<div class="ns-lb">Finishes by month</div>` + nsBars(mo.map((v, i) => [MP_MONTHS[i].slice(0, 1), v, MP_MONTHS_FULL[i]])) +
+        `<p class="ns-sub">${wk}% of your finishes land on a weekend.</p>`;
+    }
+    ["pace", "length", "rategenre", "serstand", "rhythm"].forEach((id, i) => { MP_R[id] = [atPaceHtml, atLengthHtml, atRateGenreHtml, atSerStandHtml, atRhythmHtml][i]; });
+
+    // 7) VIBE CHECK ACCURACY
+    function atVibeAccHtml(sc) {
+      const head = nsHead("Your", "Vibe Check"), min = mpP.year === "all" ? 5 : 3;
+      const rows = atUniqueBooks(sc).map((e) => e.b).filter((b) => b.expect && b.expect.pre && b.expect.post && b.expect.post.verdict);
+      if (rows.length < min) return head + nsMut(`Answer the Vibe Check on at least ${min} finished books to see how well you read a book before opening it (${rows.length} so far).`);
+      const c = { spot_on: 0, subverted: 0, underwhelmed: 0 };
+      rows.forEach((b) => { if (c[b.expect.post.verdict] != null) c[b.expect.post.verdict]++; });
+      const items = [["spot_on", "Spot on"], ["subverted", "Totally different"], ["underwhelmed", "Underwhelming"]].map(([k, l], i) => ({ l, v: c[k], c: AT_COL[i] })).filter((i) => i.v > 0);
+      const lab = (id) => { const x = vxVibe(id); return x ? x[1] + " " + x[2] : id; };
+      const g = new Map(), pr = new Map();
+      rows.forEach((b) => {
+        const hit = b.expect.post.verdict === "spot_on";
+        (b.expect.pre.vibes || []).forEach((v) => { const o = g.get(v) || { n: 0, h: 0 }; o.n++; if (hit) o.h++; g.set(v, o); });
+        if (b.expect.post.verdict === "subverted") (b.expect.pre.vibes || []).forEach((p) => (b.expect.post.actual || []).forEach((a) => { if (p !== a) pr.set(p + ">" + a, (pr.get(p + ">" + a) || 0) + 1); }));
+      });
+      const rk = [...g.entries()].filter(([, o]) => o.n >= 2).map(([k, o]) => ({ k, n: o.n, h: o.h, r: o.h / o.n }));
+      const best = [...rk].sort((a, b) => b.r - a.r || b.n - a.n)[0], worst = [...rk].sort((a, b) => a.r - b.r || b.n - a.n)[0];
+      const line = (t, o) => `<div class="at-fr"><i style="background:${AT_COL[t === "Best" ? 2 : 0]}"></i>${t === "Best" ? "Best read" : "Often wrong"}<em>${shEsc(lab(o.k))} · ${o.h}/${o.n}</em></div>`;
+      const tp = [...pr.entries()].sort((a, b) => b[1] - a[1])[0];
+      const swap = tp && tp[1] >= 2 ? `<p class="ns-sub">Your most common surprise: you expected ${shEsc(lab(tp[0].split(">")[0]))}, but it was ${shEsc(lab(tp[0].split(">")[1]))} (${tp[1]}x).</p>` : "";
+      return head + nsStack(items) + `<div class="at-tiles">${nsTile(Math.round((c.spot_on / rows.length) * 100) + "%", "Guesses spot on")}${nsTile(rows.length, "Guesses checked")}</div>` +
+        (best ? line("Best", best) : "") + (worst && (!best || worst.k !== best.k) ? line("Wrong", worst) : "") + swap;
+    }
+
+    // 8) COMPLETION RATE (finished vs DNF)
+    function atCompleteHtml(sc) {
+      const head = nsHead("Your", "Completion Rate");
+      const fin = atUniqueBooks(sc).map((e) => e.b);
+      const inScope = (b) => { if (mpP.year === "all") return true; const t = b.dnf && b.dnf.at ? new Date(b.dnf.at) : new Date((b.updatedAt || 0) * 1000); return String(t.getFullYear()) === String(mpP.year); };
+      const dn = booksData.filter((b) => b.status === "DNF" && inScope(b));
+      if (fin.length + dn.length < 5) return head + nsMut(`Finish or DNF at least 5 books to see this (${fin.length + dn.length} so far).`);
+      const rate = Math.round((fin.length / (fin.length + dn.length)) * 100);
+      const items = [{ l: "Finished", v: fin.length, c: AT_COL[2] }, { l: "DNF", v: dn.length, c: AT_COL[0] }].filter((i) => i.v > 0);
+      const tough = (keyFn) => {
+        const m = new Map();
+        [...fin.map((b) => [b, 0]), ...dn.map((b) => [b, 1])].forEach(([b, d]) => new Set(keyFn(b)).forEach((k) => { if (!k) return; const o = m.get(k) || { n: 0, d: 0 }; o.n++; o.d += d; m.set(k, o); }));
+        return [...m.entries()].filter(([, o]) => o.n >= 3 && o.d >= 1).sort((a, b) => b[1].d / b[1].n - a[1].d / a[1].n || b[1].d - a[1].d)[0];
+      };
+      const tg = tough((b) => b.genres || []), tf = tough((b) => [b.selectedFormat]);
+      const ln = (t, x) => (x ? `<div class="at-fr"><i style="background:${AT_COL[0]}"></i>${t}<em>${shEsc(x[0])} · ${Math.round((x[1].d / x[1].n) * 100)}% DNF (${x[1].d} of ${x[1].n})</em></div>` : "");
+      return head + nsStack(items) + `<div class="at-tiles">${nsTile(rate + "%", "Books you finish")}${nsTile(dn.length, "Books DNF'd")}</div>` +
+        ln("Toughest genre", tg) + ln("Toughest format", tf) + (dn.length ? "" : `<p class="ns-sub">No DNFs. You finish everything you start.</p>`);
+    }
+
+    // 9) RE-READS
+    function atRereadsHtml(sc) {
+      const head = nsHead("Your", "Re-reads");
+      const all = mpEntries(), first = new Map(), cnt = new Map();
+      all.forEach((e) => { if (!first.has(e.b.id)) first.set(e.b.id, e); cnt.set(e.b.id, (cnt.get(e.b.id) || 0) + 1); });
+      const re = sc.filter((e) => first.get(e.b.id) !== e);
+      if (!re.length) return head + nsMut("No re-reads yet. Log a re-read on a finished book and it shows up here.");
+      const books = new Map(); re.forEach((e) => books.set(e.b.id, e.b));
+      const top = [...books.values()].sort((a, b) => cnt.get(b.id) - cnt.get(a.id)).slice(0, 3);
+      const comfort = atUniqueBooks(sc).filter((e) => e.b.rereadStatus === "definitely").length;
+      return head + `<div class="at-tiles">${nsTile(re.length, "Re-reads")}${nsTile(Math.round((re.length / sc.length) * 100) + "%", "Of your reads")}</div>` +
+        top.map((b) => nsRow(b, "Most re-read", cnt.get(b.id) + "x")).join("") +
+        (comfort ? `<p class="ns-sub">${nsPl(comfort, "book")} marked "would definitely re-read".</p>` : "");
+    }
+
+    // 10) YEAR VS YEAR (year tab only)
+    MP_R.yoy = (sc, all) => {
+      const Y = +mpP.year, head = nsHead("Year over", "Year");
+      if (!Y) return "";
+      const now = new Date(), cur = Y === now.getFullYear();
+      const cut = cur ? new Date(Y - 1, now.getMonth(), now.getDate() + 1) : null;
+      const prev = all.filter((e) => e.d.getFullYear() === Y - 1 && (!cut || e.d < cut));
+      if (!sc.length) return head + nsMut(`Finish a book in ${Y} to compare it with ${Y - 1}.`);
+      if (!prev.length) return head + nsMut(`No reads logged in ${Y - 1} to compare with.`);
+      const M = (arr, yr) => {
+        const rs = arr.map(nsRate).filter((x) => x > 0), tm = arr.filter((e) => e.s && !isNaN(e.s)).map((e) => Math.round((e.d - e.s) / 864e5) + 1).filter((d) => d >= 1 && d <= 1500);
+        const sg = new Set(); all.forEach((e) => { if (e.d.getFullYear() < yr) (e.b.genres || []).forEach((g) => sg.add(String(g).toLowerCase())); });
+        const ng = new Set(); arr.forEach((e) => (e.b.genres || []).forEach((g) => { const k = String(g).toLowerCase(); if (k && !sg.has(k)) ng.add(k); }));
+        return { books: arr.length, pages: arr.reduce((a, e) => a + pagesOf(e.b), 0), rating: rs.length >= 2 ? nsAvg(rs) : 0, days: tm.length >= 2 ? nsAvg(tm) : 0, genres: ng.size, authors: new Set(arr.map((e) => e.b.author).filter(Boolean)).size };
+      };
+      const a = M(prev, Y - 1), b = M(sc, Y);
+      const R = [["Books", "books", 0], ["Pages", "pages", 0], ["Avg rating", "rating", 1], ["Avg days / book", "days", 1], ["New genres", "genres", 0], ["Authors", "authors", 0]];
+      const f = (v, d) => (d ? nsOne(v) : Math.round(v).toLocaleString());
+      const body = R.map(([l, k, d]) => {
+        const x = a[k], y = b[k], ok = (k !== "rating" && k !== "days") || (x > 0 && y > 0), df = y - x;
+        const dt = !ok ? "-" : Math.abs(df) < (d ? 0.05 : 0.5) ? "=" : (df > 0 ? "▲ +" : "▼ -") + f(Math.abs(df), d);
+        return `<div class="ns-cmp"><span>${l}</span><span>${ok || x > 0 ? f(x, d) : "-"}</span><span class="c">${ok || y > 0 ? f(y, d) : "-"}</span><span class="d">${dt}</span></div>`;
+      }).join("");
+      return head + `<div class="ns-cmp h"><span></span><span>${Y - 1}</span><span>${Y}</span><span>Change</span></div>${body}` +
+        (cur ? `<p class="ns-sub">${Y - 1} counted only up to this date, so the comparison is fair.</p>` : "");
+    };
+    MP_R.vibeacc = atVibeAccHtml; MP_R.complete = atCompleteHtml; MP_R.rereads = atRereadsHtml;
     let atRendered = [], mpAddMode = "yr";
-    const atFn = () => ({ spotlight: atSpotlightHtml, aura: atAuraHtml, dna: atDnaHtml, dnf: atDnfHtml, toprated: atTopRatedHtml, genres: atGenresHtml, authors: atAuthorsHtml, worldmap: atWorldMapHtml, formats: atFormatsHtml });
+    const atFn = () => ({ spotlight: atSpotlightHtml, aura: atAuraHtml, dna: atDnaHtml, dnf: atDnfHtml, toprated: atTopRatedHtml, genres: atGenresHtml, authors: atAuthorsHtml, worldmap: atWorldMapHtml, formats: atFormatsHtml, pace: atPaceHtml, length: atLengthHtml, rategenre: atRateGenreHtml, serstand: atSerStandHtml, rhythm: atRhythmHtml, vibeacc: atVibeAccHtml, complete: atCompleteHtml, rereads: atRereadsHtml });
     function atAllTimeHtml(sc) {
       if (!sc.length) return `<section class="at-card"><div class="at-eb">All time</div><p class="at-mut" style="margin-top:8px">Finish a book to start your all-time stats.</p></section>`;
       const F = atFn(), items = [];
@@ -21569,6 +22038,8 @@ ZW 716 AF Zimbabwe`;
       else if (a === "openbook") { try { openBookDetail(v); } catch (err) {} }
       else if (a === "aura-info") { const A = atAuraData; if (A) mkTarotScene({ kick: "Your Reader Aura", glyph: A.code, code: 1, title: A.title, sub: A.sub || "", tx: ["Reader Aura", "Tap to see what it means"] }, atAuraModal); else atAuraModal(); }
       else if (a === "at-gt") { atGT = v; mpRender({ ui: true }); }
+      else if (a === "ns-fm") { nsFM = v; mpRender({ ui: true }); }
+      else if (a === "ns-rg") { nsRG = v; mpRender({ ui: true }); }
       else if (a === "at-top5") { showToast("Your 5-star reads"); }
       else if (a === "at-share") { if (navigator.share) { navigator.share({ text: v }).catch(() => {}); } else { try { navigator.clipboard.writeText(v); showToast("Copied to clipboard"); } catch (err) {} } }
       else if (a === "cb-info") { showToast(`Books you finished in ${mpP.year}, month by month.`); }
@@ -21684,7 +22155,8 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
           <div class="mp-glass">${sw("toggle", r.on, "Remind me to read")}
             <div class="hl-row"><span class="hl-name">Time</span><input type="time" class="modal-input" data-rm-time value="${r.time}" style="width:auto;min-width:0;margin:0"></div>
             ${sw("skip", r.skip, "Skip if I already read today")}
-            ${sw("loans", r.loans !== false, "Loan due-date alerts")}</div>
+            ${sw("loans", r.loans !== false, "Loan due-date alerts")}
+            ${sw("streak", r.streak !== false, "Streak-saver reminder (9:30 PM)")}</div>
           <div class="mp-glass"><button type="button" class="mp-set-row" data-rm="test"><span><b>Send Test Pop-up</b><small>Preview a notification right now</small></span></button></div>
           <div class="nt-tip"><b>Not seeing banner pop-ups?</b>Tap <b style="display:inline">Send Test Pop-up</b> above → pull down your notification shade → <b style="display:inline">press &amp; hold</b> the Markd. notification → tap <b style="display:inline">Settings</b> → set importance to <b style="display:inline">Urgent / Pop on screen</b>.</div>
           <p class="mp-subline">Permission: ${perm}. Reminders fire while Markd. is open or installed as an app. On iPhone, add it to the Home Screen first.</p>`;
@@ -21852,7 +22324,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
       { c: "started", q: "Can I import my books from another app?", a: "Yes! Go to <b>Settings → Import, Export &amp; Backup</b> and import a <b>.CSV</b>, <b>.XLSX</b>, <b>.TXT</b> or <b>.JSON</b> file. Titles, shelves, ratings and dates come along.", go: ["data", "Open Import & Export →"] },
       { c: "shelf", q: "Can I scan physical book barcodes (ISBN)?", a: "Yes! Tap <b>+</b>, then the <b>Barcode icon</b> next to the search bar and point your camera at the ISBN on the back cover." },
       { c: "shelf", q: "How do I track AO3 fanfics, Wattpad or Manhwa?", a: "While adding a work, open <b>More details</b> and pick <b>AO3</b>, <b>Fanfics</b>, <b>Manhwa</b> or <b>Manga</b> as the medium, then switch progress to <b>Chapters</b> or <b>Episodes</b>. Tap <b>Auto Cover</b> for an instant editorial cover." },
-      { c: "shelf", q: "What are Tidy Up and Reflect in Library Studio?", a: "Tap <b>Studio</b> in the Library header. <b>Tidy Up</b> quickly fills missing covers, series numbers and genres; <b>Reflect</b> lets you batch-rate, log spice levels, write reviews and add quotes." },
+      { c: "shelf", q: "What are Tidy Up and Reflect?", a: "Tap the <b>+</b> button, then <b>Tidy Up</b> or <b>Reflect</b>. <b>Tidy Up</b> quickly fills missing covers, series numbers and genres; <b>Reflect</b> lets you batch-rate, log spice levels, write reviews and add quotes." },
       { c: "shelf", q: "How does Line Commentary work?", a: "When logging progress (or in a book's <b>Quotes &amp; Notes</b> tab) tap <b>+ Add note or quote</b>. Pair an exact quote with your own reaction underneath, and blur spoilers if you like." },
       { c: "shelf", q: "How do I use my 3D Wood Bookcase?", a: "Open the <b>Shelf</b> tab to see your books as cover-synced illustrated spines. Filter by reading status, or switch to <b>Collection</b> to see your custom shelves." },
       { c: "recap", q: "What is the 4-Letter Reader Aura (e.g. L-F-C-B)?", a: "In <b>My Page → Stats (All time)</b>, Markd. combines your reading pace, fiction vs. non-fiction ratio, genre mood and book thickness into a 4-letter code. Tap the code pill to see what each letter means." },
@@ -22615,13 +23087,227 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
     document.getElementById("btn-share-book").addEventListener("click", () => { if (activeBookId != null) shareOpen(activeBookId); });
     // ---- Daily reminder ----
     var MARKD_VAPID_PUBLIC_KEY = "", rmReg = null;
-    function rmGet() { const r = { on: false, time: "20:00", skip: true, last: "", loans: true }; try { Object.assign(r, JSON.parse(localStorage.getItem("markd_c_reminder_v1") || "{}")); } catch (e) {} return r; }
+    function rmGet() { const r = { on: false, time: "20:00", skip: true, last: "", loans: true, streak: true }; try { Object.assign(r, JSON.parse(localStorage.getItem("markd_c_reminder_v1") || "{}")); } catch (e) {} return r; }
     function rmSet(r) { try { localStorage.setItem("markd_c_reminder_v1", JSON.stringify(r)); } catch (e) {} rmSync(r); }
     function rmSync(r) {
       r = r || rmGet();
-      try { let cp = { title: "", body: "" }; try { cp = mdDailyCopy(); } catch (_) {} const p = { on: r.on, time: r.time, skip: r.skip, last: r.last, lastRead: stkCompute().todayRead ? mpDay(new Date()) : "", title: cp.title, body: cp.body }; caches.open("markd-meta").then((c) => c.put("/__reminder", new Response(JSON.stringify(p)))); } catch (e) {}
-      try { if (r.on && rmReg && rmReg.periodicSync) rmReg.periodicSync.register("markd-reminder", { minInterval: 3600000 }); } catch (e) {}
+      try {
+        let cp = { title: "", body: "" }; try { cp = mdDailyCopy(); } catch (_) {}
+        const s = stkCompute();
+        const p = { on: r.on, time: r.time, skip: r.skip, last: r.last, lastRead: s.todayRead ? mpDay(new Date()) : "", title: cp.title, body: cp.body,
+          sk: { day: mpDay(new Date()), cur: s.cur, readToday: !!s.todayRead, pending: !!s.pending }, streakOn: r.streak !== false,
+          loanOn: r.loans !== false, loanDue: (typeof libraryLoans !== "undefined" ? libraryLoans : []).filter((l) => l && l.dueIso && !l.returned).map((l) => l.dueIso) };
+        caches.open("markd-meta").then((c) => c.put("/__reminder", new Response(JSON.stringify(p))));
+      } catch (e) {}
+      try { if ((r.on || r.streak !== false || r.loans !== false) && rmReg && rmReg.periodicSync) rmReg.periodicSync.register("markd-reminder", { minInterval: 3600000 }); } catch (e) {}
+      try { mkBadge(); } catch (e) {}
     }
+    // ---- Streak-saver: a second nudge at 21:30 when a streak of 3+ days is about to break ----
+    function stkRisk() {
+      const s = stkCompute(); if (s.todayRead || s.pending) return 0;
+      const y = new Date(); y.setDate(y.getDate() - 1); const yk = mpDay(y);
+      return s.cur >= 3 && (s.read.has(yk) || s.frozen.has(yk)) ? s.cur : 0;
+    }
+    function stkCopy(n) {
+      const b = [["Your " + n + "-day streak ends tonight.", "A few pages is all it takes to keep it alive."],
+        [n + " days in a row. Don't stop now.", "Ten minutes with your book saves the streak."],
+        ["Streak check: " + n + " days on the line.", "Read a little before midnight and keep it going."]];
+      return b[n % 3];
+    }
+    async function stkTick() {
+      try {
+        const r = rmGet(); if (r.streak === false || typeof Notification === "undefined" || Notification.permission !== "granted" || document.visibilityState === "visible") return;
+        const n = new Date(), tk = mpDay(n); if (n.getHours() * 60 + n.getMinutes() < 1290) return;
+        if (localStorage.getItem("markd_streak_sent") === tk) return;
+        const c = await caches.open("markd-meta"), x = await c.match("/__streak_sent");
+        if (x && (await x.text()) === tk) { localStorage.setItem("markd_streak_sent", tk); return; }
+        const risk = stkRisk(); if (!risk) return;
+        localStorage.setItem("markd_streak_sent", tk); await c.put("/__streak_sent", new Response(tk));
+        const t = stkCopy(risk); sendMarkdNotification({ title: t[0], body: t[1], tag: "markd-streak" });
+      } catch (e) {}
+    }
+    // ---- App icon badge: loans due within a day (or overdue up to 14 days) + 1 when a streak is at risk after 21:30 ----
+    function mkBadge() {
+      try {
+        if (!navigator.setAppBadge) return;
+        const r = rmGet(); let n = 0;
+        if (r.loans !== false) (typeof libraryLoans !== "undefined" ? libraryLoans : []).forEach((l) => { if (l && l.dueIso && !l.returned) { const d = loanDays(l); if (d <= 1 && d >= -14) n++; } });
+        const t = new Date(); if (r.streak !== false && t.getHours() * 60 + t.getMinutes() >= 1290 && stkRisk()) n++;
+        if (n > 0) navigator.setAppBadge(n); else if (navigator.clearAppBadge) navigator.clearAppBadge();
+      } catch (e) {}
+    }
+    // ===== Read Timer: time a reading session, keep the screen awake, then hand the minutes to Log Session =====
+    // State lives in localStorage so the timer survives closing the app. Elapsed time is always computed from timestamps.
+    const MK_TM_KEY = "markd_read_timer_v1", MK_TM_WL = "markd_timer_wl";
+    let mkTm = null, mkTmPend = null, mkTmUi = null, mkTmOpen_ = false, mkTmPick = false, mkWl = null, mkTmBusy = false, mkTmStale = false;
+    try { mkTm = JSON.parse(localStorage.getItem(MK_TM_KEY) || "null"); } catch (e) { mkTm = null; }
+    function mkTmSave() { try { if (mkTm) localStorage.setItem(MK_TM_KEY, JSON.stringify(mkTm)); else localStorage.removeItem(MK_TM_KEY); } catch (e) {} }
+    function mkTmMs() { return mkTm ? (mkTm.accMs || 0) + (mkTm.running ? Date.now() - mkTm.startedAt : 0) : 0; }
+    function mkTmFmt(ms) { const t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60, p = (n) => String(n).padStart(2, "0"); return h ? h + ":" + p(m) + ":" + p(x) : p(m) + ":" + p(x); }
+    function mkTmBook() { return mkTm ? booksData.find((b) => b.id === mkTm.bookId) : null; }
+    function mkTmWlWanted() { try { return localStorage.getItem(MK_TM_WL) !== "0"; } catch (e) { return true; } }
+    async function mkWlOn() { try { if (!navigator.wakeLock || mkWl || document.visibilityState !== "visible") return; mkWl = await navigator.wakeLock.request("screen"); mkWl.addEventListener("release", () => { mkWl = null; }); } catch (e) { mkWl = null; } }
+    function mkWlOff() { try { if (mkWl) mkWl.release(); } catch (e) {} mkWl = null; }
+    function mkTmWlSync() { if (mkTm && mkTm.running && mkTmOpen_ && !mkTmPick && !mkTmStale && mkTmWlWanted()) mkWlOn(); else mkWlOff(); }
+    // Called by Log Session when it saves: returns the timer minutes for that book once, then forgets them.
+    function mkTmTake(bookId) { const p = mkTmPend; if (!p) return 0; if (Date.now() - p.ts > 3 * 36e5) { mkTmPend = null; return 0; } if (p.bookId !== bookId) return 0; mkTmPend = null; return p.mins; }
+
+    function mkTmBuild() {
+      if (mkTmUi) return mkTmUi;
+      const st = document.createElement("style"); st.id = "mk-tm-css";
+      st.textContent = `
+        .mk-tm-pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-bottom,0px) + 98px);z-index:60;display:none;align-items:center;gap:9px;max-width:min(86vw,340px);padding:9px 16px 9px 13px;border:1.5px solid rgba(var(--choco-deep-rgb),.16);border-radius:999px;background:var(--cream-bg);color:var(--choco-deep);box-shadow:0 8px 24px rgba(var(--shadow-rgb),.22);font:700 13px var(--font-body);cursor:pointer}
+        .mk-tm-pill.on{display:flex}.mk-tm-pill i{width:9px;height:9px;border-radius:50%;background:var(--terracotta);flex:none;animation:mkTmDot 1.4s ease-in-out infinite}.mk-tm-pill.pa i{animation:none;background:rgba(var(--choco-deep-rgb),.35)}
+        .mk-tm-pill .t{font-variant-numeric:tabular-nums}.mk-tm-pill .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;opacity:.7}
+        @keyframes mkTmDot{50%{opacity:.25}}
+        .mk-tm-ov{position:fixed;inset:0;z-index:900;display:none;align-items:flex-end;justify-content:center;background:rgba(20,10,6,.5)}
+        .mk-tm-ov.open{display:flex}
+        .mk-tm-card{width:min(100%,520px);box-sizing:border-box;max-height:88vh;overflow:auto;padding:12px 22px calc(24px + var(--safe-bottom,0px));border-radius:28px 28px 0 0;background:var(--cream-bg);color:var(--choco-deep);text-align:center}
+        .mk-tm-grab{width:38px;height:4px;border-radius:999px;background:rgba(var(--choco-deep-rgb),.18);margin:0 auto 14px}
+        .mk-tm-h{font:400 22px/1.15 var(--font-display);margin:0 0 4px}.mk-tm-sub{font:600 12.5px var(--font-body);opacity:.6;margin:0 0 16px}
+        .mk-tm-time{font:400 68px/1 var(--font-display);font-variant-numeric:tabular-nums;margin:10px 0 22px;letter-spacing:.01em}
+        .mk-tm-row{display:flex;gap:10px;justify-content:center}.mk-tm-row button{flex:1;min-width:0;border:0;border-radius:16px;padding:14px 10px;font:700 14px var(--font-body);cursor:pointer;background:rgba(var(--choco-deep-rgb),.09);color:var(--choco-deep)}
+        .mk-tm-row button.pri{background:var(--terracotta);color:#fff}
+        .mk-tm-wl{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 2px 4px;font:600 13px var(--font-body);text-align:left}
+        .mk-tm-link{display:inline-block;margin-top:10px;border:0;background:none;color:var(--choco-deep);opacity:.55;font:600 12.5px var(--font-body);padding:8px;cursor:pointer;text-decoration:underline}
+        .mk-tm-list{display:flex;flex-direction:column;gap:8px;text-align:left}.mk-tm-list button{display:flex;flex-direction:column;gap:2px;border:0;border-radius:16px;padding:13px 15px;background:rgba(var(--choco-deep-rgb),.07);color:var(--choco-deep);font:700 14px var(--font-body);cursor:pointer}
+        .mk-tm-list small{font:600 11.5px var(--font-body);opacity:.6}
+        @media (prefers-reduced-motion:reduce){.mk-tm-pill i{animation:none}}`;
+      document.head.appendChild(st);
+      const pill = document.createElement("button"); pill.type = "button"; pill.className = "mk-tm-pill"; pill.setAttribute("aria-label", "Open reading timer");
+      pill.innerHTML = '<i></i><span class="t">0:00</span><span class="n"></span>';
+      const ov = document.createElement("div"); ov.className = "mk-tm-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+      ov.innerHTML = '<div class="mk-tm-card" id="mk-tm-card"></div>';
+      document.body.appendChild(pill); document.body.appendChild(ov);
+      pill.addEventListener("click", () => mkTmShow());
+      ov.addEventListener("click", (e) => { if (e.target === ov && !mkTmStale) mkTmHide(); });
+      ov.querySelector("#mk-tm-card").addEventListener("click", (e) => {
+        const el = e.target.closest("[data-tm]"); if (!el) return;
+        const a = el.dataset.tm;
+        if (a === "pick") mkTmStart(+el.dataset.id);
+        else if (a === "close") mkTmHide();
+        else if (a === "pp") mkTmToggle();
+        else if (a === "stop") mkTmStop();
+        else if (a === "del") mkTmDiscard();
+        else if (a === "chip") { const i = document.getElementById("mk-tm-m"); if (i) i.value = el.dataset.m; }
+        else if (a === "stalelog") { const i = document.getElementById("mk-tm-m"), m = parseInt(i && i.value, 10); if (!(m >= 1 && m <= 1440)) { showToast("Enter how many minutes you read."); return; } mkTmStop(m); }
+        else if (a === "stalekeep") { mkTm.snoozeUntil = Date.now() + 36e5; mkTmSave(); mkTmStale = false; mkTmHide(); }
+        else if (a === "wl") { try { localStorage.setItem(MK_TM_WL, mkTmWlWanted() ? "0" : "1"); } catch (er) {} mkTmRender(); mkTmWlSync(); }
+      });
+      mkTmUi = { pill, ov, card: ov.querySelector("#mk-tm-card") };
+      return mkTmUi;
+    }
+    function mkTmRender() {
+      const u = mkTmBuild(), b = mkTmBook();
+      if (mkTmStale && mkTm) {
+        const ms = mkTmMs(), h = Math.floor(ms / 36e5), m = Math.floor((ms % 36e5) / 6e4);
+        u.card.innerHTML = '<div class="mk-tm-grab"></div><h3 class="mk-tm-h">Still reading?</h3><p class="mk-tm-sub">' + rdEsc(b ? b.title : "Your book") + ' · the timer has been running for ' + h + 'h ' + m + 'm. How long did you actually read?</p>' +
+          '<div class="mk-tm-row" style="margin-bottom:12px">' + [15, 30, 45, 60, 90].map((x) => '<button type="button" data-tm="chip" data-m="' + x + '">' + x + '</button>').join("") + '</div>' +
+          '<input type="number" id="mk-tm-m" inputmode="numeric" min="1" max="1440" placeholder="Minutes" aria-label="Minutes you read" style="width:100%;box-sizing:border-box;margin:0 0 12px;padding:13px;border-radius:14px;border:1.5px solid rgba(var(--choco-deep-rgb),.16);background:transparent;color:var(--choco-deep);font:700 16px var(--font-body);text-align:center">' +
+          '<div class="mk-tm-row"><button type="button" data-tm="stalekeep">Keep running</button><button type="button" class="pri" data-tm="stalelog">Log it</button></div>' +
+          '<button type="button" class="mk-tm-link" data-tm="del">Discard timer</button>';
+        return;
+      }
+      if (mkTmPick || !mkTm) {
+        const act = sortByRecent(booksData.filter((x) => x && x.status === "Currently Reading")).slice(0, 8);
+        u.card.innerHTML = '<div class="mk-tm-grab"></div><h3 class="mk-tm-h">What are you reading?</h3><p class="mk-tm-sub">Pick a book and start the clock.</p><div class="mk-tm-list">' +
+          act.map((x) => '<button type="button" data-tm="pick" data-id="' + x.id + '">' + rdEsc(x.title || "Untitled") + '<small>' + bkPct(x.currentPage, x.pages) + '% · ' + (x.currentPage || 0) + '/' + (x.pages || 0) + '</small></button>').join("") +
+          '</div><button type="button" class="mk-tm-link" data-tm="close">Cancel</button>';
+        return;
+      }
+      const wl = !!navigator.wakeLock;
+      u.card.innerHTML = '<div class="mk-tm-grab"></div><h3 class="mk-tm-h">' + rdEsc(b ? b.title : "Your book") + '</h3><p class="mk-tm-sub" id="mk-tm-state">' + (mkTm.running ? "Reading…" : "Paused") + '</p>' +
+        '<div class="mk-tm-time" id="mk-tm-time" role="timer">' + mkTmFmt(mkTmMs()) + '</div>' +
+        '<div class="mk-tm-row"><button type="button" data-tm="pp">' + (mkTm.running ? "Pause" : "Resume") + '</button><button type="button" class="pri" data-tm="stop">Stop &amp; log</button></div>' +
+        (wl ? '<div class="mk-tm-wl"><span>Keep screen on</span><button type="button" class="hl-switch" role="switch" aria-checked="' + mkTmWlWanted() + '" data-tm="wl"><i></i></button></div>' : "") +
+        '<button type="button" class="mk-tm-link" data-tm="close">Minimize</button> <button type="button" class="mk-tm-link" data-tm="del">Discard</button>';
+    }
+    function mkTmShow() {
+      const u = mkTmBuild();
+      if (!mkTm) {
+        const act = booksData.filter((x) => x && x.status === "Currently Reading");
+        if (!act.length) { showToast("Add a book you're reading first."); return; }
+        if (act.length === 1) { mkTmStart(act[0].id); return; }
+        mkTmPick = true;
+      } else mkTmPick = false;
+      mkTmOpen_ = true; mkTmRender(); u.ov.classList.add("open"); mkTmWlSync(); mkTmTick();
+    }
+    function mkTmHide() { const u = mkTmBuild(); mkTmOpen_ = false; mkTmPick = false; u.ov.classList.remove("open"); mkTmWlSync(); mkTmTick(); }
+    function mkTmStart(id) {
+      mkTm = { bookId: id, startedAt: Date.now(), since: Date.now(), accMs: 0, running: true }; mkTmSave(); mkTmPick = false; mkTmOpen_ = true;
+      try { if (typeof Notification !== "undefined" && Notification.permission === "default" && !localStorage.getItem("markd_timer_ask")) { localStorage.setItem("markd_timer_ask", "1"); Notification.requestPermission(); } } catch (e) {}
+      mkTmBuild().ov.classList.add("open"); mkTmRender(); mkTmWlSync(); mkTmTick();
+    }
+    function mkTmToggle() {
+      if (!mkTm) return;
+      if (mkTm.running) { mkTm.accMs = mkTmMs(); mkTm.running = false; mkTm.startedAt = 0; } else { mkTm.running = true; mkTm.startedAt = Date.now(); }
+      mkTmSave(); mkTmRender(); mkTmWlSync(); mkTmTick();
+    }
+    function mkTmClear() { mkTm = null; mkTmStale = false; mkTmSave(); mkTmHide(); mkTmNote(); }
+    async function mkTmDiscard() {
+      if (mkTmBusy) return; mkTmBusy = true;
+      try { if (await mdConfirm("Discard timer?", "The time you tracked won't be saved.", "Discard", "Keep reading", true)) { mkTmClear(); showToast("Timer discarded."); } } finally { mkTmBusy = false; }
+    }
+    function mkTmStop(over) {
+      if (!mkTm) return;
+      const book = mkTmBook(), id = mkTm.bookId;
+      if (!book) { showToast("Couldn't find that book. Discard the timer if you deleted it."); return; }
+      // A timer left running for hours is almost never real reading time: ask for the real minutes first.
+      if (over === undefined && mkTmMs() >= 3 * 36e5) { mkTmStale = true; mkTmOpen_ = true; mkTmPick = false; mkTmBuild().ov.classList.add("open"); mkTmRender(); mkTmWlSync(); return; }
+      const ms = over ? over * 6e4 : mkTmMs(), mins = Math.max(1, Math.round(ms / 6e4));
+      mkTmClear();
+      if (ms < 30000) { showToast("Too short to log."); return; }
+      mkTmPend = { bookId: id, mins, ts: Date.now() };
+      pendingLogDate = null; openLogSessionScreen(id);
+      try { const l = document.getElementById("log-session-last"); if (l) l.textContent += " · Timer: " + mins + " min"; } catch (e) {}
+    }
+    function mkTmTick() {
+      if (!mkTmUi) { if (!mkTm) return; mkTmBuild(); }
+      const u = mkTmUi, on = !!mkTm, home = currentScreenName === "home" && homeView && homeView.style.display === "flex";
+      u.pill.classList.toggle("on", on && !mkTmOpen_ && home); u.pill.classList.toggle("pa", on && !mkTm.running);
+      if (on) {
+        const t = mkTmFmt(mkTmMs()), b = mkTmBook();
+        u.pill.querySelector(".t").textContent = t; u.pill.querySelector(".n").textContent = b ? b.title : "";
+        const el = document.getElementById("mk-tm-time"); if (el && mkTmOpen_) el.textContent = t;
+      }
+      mkTmStaleCheck();
+    }
+    // Timer left running for 3h+: ask how long you really read (at most once an hour, only while you are on Home).
+    function mkTmStaleCheck() {
+      if (!mkTm || !mkTm.running || mkTmStale || mkTmMs() < 3 * 36e5 || Date.now() < (mkTm.snoozeUntil || 0)) return;
+      if (document.visibilityState !== "visible" || currentScreenName !== "home" || !homeView || homeView.style.display !== "flex") return;
+      const mc = document.getElementById("md-confirm"); if (mc && mc.classList.contains("open")) return;
+      mkTmStale = true; mkTmOpen_ = true; mkTmPick = false; mkTmBuild().ov.classList.add("open"); mkTmRender(); mkTmWlSync();
+    }
+    // Sticky notification while the app is out of view: "Reading: <book>, started 8:10 PM" with a Stop & log button.
+    // It shows the start time (not a running clock, a web notification can't tick) and closes as soon as the app is back on screen.
+    async function mkTmNote() {
+      try {
+        if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+        const reg = rmReg || (navigator.serviceWorker && await navigator.serviceWorker.getRegistration()); if (!reg) return;
+        const old = await reg.getNotifications({ tag: "markd-timer" });
+        if (!mkTm || document.visibilityState === "visible") { old.forEach((n) => n.close()); return; }
+        const b = mkTmBook(), hm = new Date(mkTm.since || mkTm.startedAt || Date.now()).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        await reg.showNotification("Reading: " + (b ? b.title : "your book"), {
+          body: mkTm.running ? "Started " + hm + ". Tap to open the timer." : "Paused. Tap to open the timer.",
+          tag: "markd-timer", silent: true, requireInteraction: true, renotify: false, icon: "icon.svg", badge: "badge-mono.png",
+          actions: [{ action: "timer-stop", title: "Stop & log" }], data: { url: "./", timer: true }
+        });
+      } catch (e) {}
+    }
+    function mkTmFromNote(a) { if (!mkTm) return; if (a === "stop") mkTmStop(); else mkTmShow(); }
+    try {
+      if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", (e) => { const d = e.data || {}; if (d.type === "markd-timer-stop") mkTmFromNote("stop"); else if (d.type === "markd-timer-open") mkTmFromNote("open"); });
+      const tq = new URLSearchParams(location.search).get("timer");   // opened from the notification while the app was closed
+      if (tq === "stop" || tq === "open") {
+        history.replaceState(null, "", location.pathname);
+        let n = 0; const t = setInterval(() => { n++; if (homeView && homeView.style.display === "flex") { clearInterval(t); setTimeout(() => mkTmFromNote(tq), 1500); } else if (n > 60) clearInterval(t); }, 500);
+      }
+    } catch (e) {}
+    document.getElementById("btn-launch-timer").addEventListener("click", () => { plusLauncherBackdrop.classList.remove("open"); mkTmShow(); });
+    setInterval(() => { if (document.visibilityState === "visible") mkTmTick(); }, 1000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { mkTmTick(); mkTmWlSync(); } if (mkTm) mkTmNote(); });
+    setTimeout(() => { if (mkTm) mkTmTick(); }, 1500);
     // ---- Notification engine: banner pop-ups, copy bank, loan timers ----
     async function sendMarkdNotification({ title, body, tag, iconUrl, actionLabel, actionId, data }) {
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return false;
@@ -22768,6 +23454,26 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
       const q = new URLSearchParams(location.search).get("loanReturn");
       if (q) { setTimeout(() => loanReturnByKey(q), 2500); history.replaceState(null, "", location.pathname); }
     } catch (e) {}
+    // App-icon shortcuts (long-press the icon): ?shortcut=log | add | scan. Waits until the home screen is up, then opens the right screen.
+    try {
+      const sc = new URLSearchParams(location.search).get("shortcut");
+      if (sc && ["log", "add", "scan"].includes(sc)) {
+        history.replaceState(null, "", location.pathname);
+        let tries = 0;
+        const t = setInterval(() => {
+          tries++;
+          if (homeView && homeView.style.display === "flex") {
+            clearInterval(t);
+            setTimeout(() => {
+              try {
+                if (sc === "log") document.getElementById("btn-launch-log-session").click();
+                else { openAddBookScreen(); if (sc === "scan") setTimeout(openIsbnScanner, 350); }
+              } catch (e) {}
+            }, 1200);
+          } else if (tries > 60) clearInterval(t);
+        }, 500);
+      }
+    } catch (e) {}
     setTimeout(checkLoanTimers, 4000); setInterval(checkLoanTimers, 30 * 60 * 1000);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(checkLoanTimers, 600); });
     let rmTickBusy = false;
@@ -22791,6 +23497,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
     }
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").then((r) => { rmReg = r; rmSync(); try { mkUpdWire(r); } catch (e) {} }).catch(() => {});
     setInterval(rmTick, 30000); document.addEventListener("visibilitychange", rmTick);
+    setInterval(stkTick, 60000); document.addEventListener("visibilitychange", () => { stkTick(); mkBadge(); }); setTimeout(mkBadge, 4000); setInterval(mkBadge, 30 * 60 * 1000);
     mpq("#mp-set-body").addEventListener("click", async (e) => {
       const el = e.target.closest("[data-rm]"); if (!el) return;
       const r = rmGet(), a = el.dataset.rm;
@@ -22806,6 +23513,11 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
         r.loans = r.loans === false;
         if (r.loans && typeof Notification !== "undefined" && Notification.permission === "default") await Notification.requestPermission();
         rmSet(r); if (r.loans) checkLoanTimers();
+      }
+      else if (a === "streak") {
+        r.streak = r.streak === false;
+        if (r.streak && typeof Notification !== "undefined" && Notification.permission === "default") await Notification.requestPermission();
+        rmSet(r);
       }
       else if (a === "test") {
         if (typeof Notification === "undefined") { showToast("This browser can't show notifications. On iPhone, add Markd. to the Home Screen first."); return; }
@@ -23196,10 +23908,13 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
       const PAL = [["#2D4A3E", "#192B24"], ["#5B3228", "#2C1510"], ["#3D3B54", "#1E1D2B"], ["#8B4936", "#462116"], ["#3B5C6B", "#1B2D36"]][pi], ts = Math.floor((dr || added).getTime() / 1000);
       return { _raw, _s0, _yr, ...(_sn ? { seriesNum: _sn } : {}), id: Date.now() + i, title, author, pages, currentPage: status === "Finished" ? pages : 0, startedDate: imFmt(added), status, shelves: shelves.slice(0, 3), rating, updatedAt: ts, addedAt: Math.floor(added.getTime() / 1000), gradient: coverPalettes[pi], coverUrl: createBookCoverSvg(title, author, PAL[0], PAL[1], "#D9A14A"), isLightCover: false, synopsis: "", spiceLevel: 0, genres: genres.slice(0, 4), tropes: tropes.slice(0, 5), series: series || "Standalone", readLogs: status === "Finished" ? [{ id: Date.now() + i + 5e5, label: "First Read", date: imFmt(dr || added), rating, reviewText: review }] : [], selectedFormat: /audio/.test(fmt) ? "Audiobook" : /kindle|e-?book|digital/.test(fmt) ? "E-Book" : "Physical Book", selectedStoryType: "Book", selectedApp: availableApps[0] || "", unit: "pages", editionInfo: { publisher: P("publisher") || "—", isbn: P("isbn13", "isbn", "isbnuid") || "—", language: "English", publishedYear: P("yearpublished", "originalpublicationyear", "publicationyear", "year") || "—" }, reviews: [], quotes: [] };
     }
+    // PapaParse is no longer loaded at startup: fetched on first CSV/TXT import (csvParse still has its own fallback parser if offline)
+    const imPapa = () => window.Papa ? Promise.resolve() : new Promise((r) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"; s.onload = r; s.onerror = r; document.head.appendChild(s); });
     const imXlsx = () => window.XLSX ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
     async function imRun(file) {
       const n = file.name.toLowerCase(); let rows;
       try {
+        if (!/\.xlsx?$/.test(n)) await imPapa();
         if (/\.xlsx?$/.test(n)) { showToast("Reading spreadsheet…"); await imXlsx(); const wb = XLSX.read(await file.arrayBuffer(), { type: "array" }); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false, dateNF: "yyyy-mm-dd", defval: "" }); }
         else {
           const t = await file.text();
@@ -23261,6 +23976,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
       for (const f of files) {
         const n = (f.name || "").toLowerCase();
         try {
+          if (/\.(csv|txt)$/.test(n)) await imPapa();
           if (/\.zip$/.test(n)) { await imZipLib(); const z = await JSZip.loadAsync(await f.arrayBuffer()), fl = []; for (const [p, e] of Object.entries(z.files)) { if (e.dir || /__MACOSX|\.DS_Store/.test(p)) continue; fl.push(new File([await e.async("blob")], p.split("/").pop())); } await imCollect(fl, out); }
           else if (/\.xlsx?$/.test(n)) { await imXlsx(); const wb = XLSX.read(await f.arrayBuffer(), { type: "array" }); if (wb.Sheets.Buku) bmXlsx(wb).forEach((r) => { const b = bmBook(r, out.books.length); if (b) out.books.push(b); }); else imRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.find((n) => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1 }).length > 1) || wb.SheetNames[0]], { raw: false, dateNF: "yyyy-mm-dd", defval: "" }), out, f.name); }
           else if (/\.txt$/.test(n)) { const t = await f.text(); if (/### Informasi buku/.test(t)) bmTxt(t).forEach((r) => { const b = r.title && bmBook(r, out.books.length); if (b) out.books.push(b); }); else { const rr = csvParse(t); if (rr.length && Object.keys(rr[0]).length > 1 && Object.keys(rr[0]).some((k) => IMX_F[0][2].includes(imxK(k)))) imRows(rr, out, f.name); else { const mr = mdParse(t); if (mr.length) imRows(mr, out, f.name); else { const nn = imNotesFromText(t); if (nn.length) out.notes.push(...nn); else out.skipped++; } } } }
@@ -23712,6 +24428,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
         } catch (e) {}
       };
       const counts = () => ({ tidy: queue("tidy", "full").length, reflect: queue("reflect", "full").length });
+      window.mkStudioCounts = counts;
       const covStyle = (b) => { try { return renderCoverStyle(b); } catch (e) { return b.coverUrl ? `background-image:url('${String(b.coverUrl).replace(/'/g, "%27")}')` : ""; } };
 
       // ---------- card content registry (Kelompok 2 & 3 plug in here) ----------
@@ -24718,6 +25435,7 @@ textarea.s2-in{padding:10px 12px;min-height:96px;resize:vertical;line-height:1.4
           const logs = b.readLogs || [], start = bookStartIso(b), max = todayIso();
           return `<div class="s3-sec"><div class="s3-lbl">Reading dates</div>
             <div class="s3-dr"><span>Started</span><input type="date" class="s3-start" value="${ESC(start)}" max="${max}"></div>
+            <small class="s3-dhint" style="display:block;min-height:0;color:var(--terracotta);font-size:12px"></small>
             <div class="s3-ql s3-logs">${logs.length ? logs.map((e, i) => i === 0 ? `<div class="s3-dr" data-id="${e.id}"><span>Finished</span><input type="date" class="s3-fin" value="${ESC(e.finishedDate || "")}" max="${max}"></div>` : "").join("") + (logs.length > 1 ? `<details><summary style="font-size:12px;color:var(--choco-muted);cursor:pointer;padding:6px 0">Earlier reads (${logs.length - 1})</summary>${logs.slice(1).map((e, j) => `<div class="s3-dr" data-id="${e.id}"><span>Read #${logs.length - 1 - j}</span><input type="date" class="s3-fin" value="${ESC(e.finishedDate || "")}" max="${max}"></div>`).join("")}</details>` : "") : ""}</div>
             <div class="s3-ql s3-newl"></div>
             <button type="button" class="s3-clear s3-addre" style="justify-self:stretch;min-height:44px">${logs.length ? "+ Add a re-read" : "+ Add finish date"}</button></div>`;
@@ -24729,6 +25447,18 @@ textarea.s2-in{padding:10px 12px;min-height:96px;resize:vertical;line-height:1.4
           nl.onclick = (e) => { const r = e.target.closest("[data-rm]"); if (r) { st.reads.splice(+r.dataset.rm, 1); paintNew(); } };
           $(".s3-addre", root).onclick = () => { st.reads.push(todayIso()); paintNew(); };
           paintNew();
+          // validasi: start nggak boleh setelah finish pertama; finish paling awal nggak boleh sebelum start
+          const sI = $(".s3-start", root), fins = Array.from(root.querySelectorAll(".s3-fin")), hint = $(".s3-dhint", root);
+          const say = (t) => { if (hint) hint.textContent = t || ""; };
+          const earliest = () => fins.map((x) => x.value).filter(Boolean).sort()[0] || "";
+          if (sI) {
+            sI.dataset.prev = sI.value;
+            sI.addEventListener("change", () => { const f = earliest(); if (sI.value && f && sI.value > f) { sI.value = sI.dataset.prev || ""; say("Start date can't be after the finish date."); } else { sI.dataset.prev = sI.value; say(""); } });
+          }
+          fins.forEach((x) => {
+            x.dataset.prev = x.value;
+            x.addEventListener("change", () => { if (sI && sI.value && earliest() && earliest() < sI.value) { x.value = x.dataset.prev || ""; say("Finish date can't be before the start date."); } else { x.dataset.prev = x.value; say(""); } });
+          });
         },
         apply(b, st, root) {
           // started
@@ -24748,6 +25478,8 @@ textarea.s2-in{padding:10px 12px;min-height:96px;resize:vertical;line-height:1.4
           });
           st.reads = [];
           (b.readLogs || []).sort((x, y) => (y.finishedDate || "").localeCompare(x.finishedDate || ""));
+          // start juga disimpan di read pertama (paling lama) supaya lama baca di Stats & timeline ikut benar
+          { const sv = ($(".s3-start", root) || {}).value, ls = b.readLogs || []; if (sv && ls.length) { const first = ls[ls.length - 1]; if (!first.finishedDate || sv <= first.finishedDate) first.startDate = sv; } }
         },
       };
 
@@ -28364,6 +29096,8 @@ const MK_X = [
 ];
 MK_X.forEach(([e, i]) => { (MK_DICT[e] = MK_DICT[e] || {}).id = MK_DICT[e].id || i; });
 [["Literary World Map","Peta Dunia Sastra"],["World Map","Peta Dunia"],["Literary","Sastra"],["Set countries","Atur negara"],["Auto-detect","Deteksi otomatis"],["Setting / author country","Latar / negara penulis"],["Not set","Belum diatur"],["Search country…","Cari negara…"],["Clear country","Hapus negara"],["Choose","Pilih"],["Show less","Tampilkan lebih sedikit"],["Try again","Coba lagi"],["Drawing your map…","Menggambar petamu…"],["Your passport is empty","Paspormu masih kosong"],["Set a country on your books to light up the map","Atur negara di bukumu untuk menyalakan peta"],["On your map","Di petamu"],["All countries","Semua negara"],["Pick the book's setting or the author's home country.","Pilih latar buku atau negara asal penulisnya."],["Choose a country","Pilih negara"]].forEach(([e, i]) => { (MK_DICT[e] = MK_DICT[e] || {}).id = MK_DICT[e].id || i; });
+[["Eras","Era"],["Reading Pace","Tempo Baca"],["Book Length","Panjang Buku"],["Rating by Genre","Rating per Genre"],["Format Mix","Campuran Format"],["Series vs Standalone","Serial vs Standalone"],["Reading Rhythm","Ritme Baca"],["Rated by","Dinilai per"],["Series vs","Serial vs"],["Avg days per book","Rata-rata hari per buku"],["Median days","Median hari"],["Pages per day","Halaman per hari"],["Finished in 1 day","Kelar dalam 1 hari"],["How long each book took","Berapa lama tiap buku"],["Fastest","Tercepat"],["Slowest","Terlama"],["Pages read","Halaman dibaca"],["Avg book length","Rata-rata panjang buku"],["Longest","Terpanjang"],["Shortest","Terpendek"],["Most used","Paling sering"],["Best rated","Rating terbaik"],["Series read","Serial dibaca"],["Read 2+ books in","Baca 2+ buku di"],["Finishes by day of week","Selesai per hari"],["Finishes by month","Selesai per bulan"]].forEach(([e, i]) => { (MK_DICT[e] = MK_DICT[e] || {}).id = MK_DICT[e].id || i; });
+[["Vibe Check Accuracy","Akurasi Vibe Check"],["Completion Rate","Tingkat Selesai"],["Re-reads","Baca Ulang"],["Year vs Year","Tahun vs Tahun"],["Vibe Check","Vibe Check"],["Year over","Tahun ke"],["Guesses spot on","Tebakan tepat"],["Guesses checked","Tebakan dicek"],["Best read","Paling tepat"],["Often wrong","Sering meleset"],["Books you finish","Buku yang kamu tamatkan"],["Toughest genre","Genre tersulit"],["Toughest format","Format tersulit"],["Most re-read","Paling sering diulang"],["Of your reads","Dari bacaanmu"],["Avg rating","Rating rata-rata"],["Avg days / book","Rata-rata hari / buku"],["New genres","Genre baru"],["Authors","Penulis"],["Change","Selisih"]].forEach(([e, i]) => { (MK_DICT[e] = MK_DICT[e] || {}).id = MK_DICT[e].id || i; });
 const MK_LOCALE = { id: "id-ID", es: "es-ES", pt: "pt-BR", fr: "fr-FR", de: "de-DE" };
 const MK_EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MK_PATTERNS = [
