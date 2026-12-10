@@ -32217,7 +32217,7 @@ a.br-btn{text-decoration:none;display:inline-block}
   window.brRender = function (book, bodyEl) {
     var st = state(book);
     if (!st.live) {
-      bodyEl.innerHTML = '<div class="br-wrap"><section class="br-head"><h3 class="br-title">Buddy Read</h3><p class="br-sub">Read this book with up to 4 friends. A note you write stays sealed until your buddy reaches the same page, so nobody gets spoiled.</p><div class="br-btn-row"><button type="button" class="br-btn" data-act="invite">Start a Buddy Read</button><button type="button" class="br-btn ghost" data-act="demo">Try a demo room</button></div><p class="br-demo-note">This opens a private room and copies an invite link for your buddy.</p></section></div>';
+      bodyEl.innerHTML = '<div class="br-wrap"><section class="br-head"><h3 class="br-title">Buddy Read</h3><p class="br-sub">Read this book with up to 4 friends. A note you write stays sealed until your buddy reaches the same page, so nobody gets spoiled.</p><div class="br-btn-row"><button type="button" class="br-btn" data-act="invite">Start a Buddy Read</button></div><p class="br-demo-note">This opens a private room and copies an invite link for your buddy.</p></section></div>';
       var dm0 = bodyEl.querySelector('[data-act="demo"]');
       if (dm0) dm0.addEventListener("click", function () {
         if (!window.brFB || !window.brFB.demo) { toast("Live sync could not load. Check your connection."); return; }
@@ -32953,6 +32953,13 @@ window.brFB = {
     await setDoc(ref, { name, page: pg, total: tt, pc: tt ? Math.round(pg / tt * 10000) / 100 : 0 }, { merge: true });
   },
   async sha(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join(""); },
+  async peek(id) {
+    const u = await ready, s = await getDoc(doc(db, "rooms", id));
+    if (!s.exists()) return null;
+    const readers = {};
+    (await getDocs(collection(db, "rooms", id, "readers"))).forEach((x) => (readers[x.id] = x.data()));
+    return { me: u.uid, room: s.data(), readers };
+  },
   async ghosts(id, d) {
     const g = {};
     (d.gone || []).forEach((x) => (g[x] = 1));
@@ -33043,104 +33050,73 @@ window.brFB = {
   async text(id, nid) { const s = await getDoc(doc(db, "rooms", id, "texts", nid)); return s.exists() ? s.data().t : null; }
 };
 
-/* ===== Demo room: an in-memory fake of the room backend, only for ids that start with "demo-" ===== */
-(function () {
-  const REAL = window.brFB, S = {}, subs = {};
-  const meId = () => REAL.uid();
-  const ts = (ms) => ({ toMillis: () => ms });
-  const snap = (id) => { const s = S[id]; return { readers: Object.assign({}, s.readers), metas: Object.assign({}, s.metas), proofs: Object.assign({}, s.proofs), room: s.room, cast: Object.assign({}, s.cast), next: Object.assign({}, s.next) }; };
-  const push = (id) => { (subs[id] || []).forEach((cb) => setTimeout(() => cb(snap(id)), 0)); };
-  let seq = 0; const nid = (p) => p + Date.now().toString(36) + (seq++);
-  const setDeep = (o, path, v) => {
-    const ks = path.split("."); let c = o;
-    for (let i = 0; i < ks.length - 1; i++) { if (!c[ks[i]] || typeof c[ks[i]] !== "object") c[ks[i]] = {}; c = c[ks[i]]; }
-    if (v && v._methodName === "deleteField") delete c[ks[ks.length - 1]]; else c[ks[ks.length - 1]] = v;
-  };
-  const rd = (id) => { const s = S[id], u = meId(); return s.readers[u] || (s.readers[u] = {}); };
-  const day = (n) => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4 - n * 864e5).toISOString().slice(0, 10);
-  const hash = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); };
-  const F = {
-    seed(id, N, title) {
-      if (S[id]) return;
-      const u = meId(), f = (x) => Math.max(2, Math.round(N * x)), pcOf = (p) => Math.round(p / N * 10000) / 100, now = Date.now();
-      const U = { sofia: "demo-sofia", mila: "demo-mila", dani: "demo-dani" };
-      const reader = (name, x, extra) => Object.assign({ name, page: f(x), total: N, pc: pcOf(f(x)), day: day(0), ds: Math.max(0, pcOf(f(x)) - 4), pl: { [day(2)]: [Math.max(0, pcOf(f(x)) - 12), Math.max(0, pcOf(f(x)) - 7)], [day(1)]: [Math.max(0, pcOf(f(x)) - 7), Math.max(0, pcOf(f(x)) - 4)], [day(0)]: [Math.max(0, pcOf(f(x)) - 4), pcOf(f(x))] } }, extra || {});
-      const R = {};
-      R[u] = reader("You", 0.30);
-      R[U.sofia] = reader("Sofia", 0.22, { sn: "Elizabeth x Darcy", sl: ["2|10", "4|20"], rt: { 25: 5 }, rx: [{ e: "\uD83D\uDE2D", pc: 12 }] });
-      R[U.mila] = reader("Mila", 0.55, { sn: "Elizabeth x Wickham", sl: ["3|15", "5|45"], rt: { 25: 3, 50: 4 }, rx: [{ e: "\uD83D\uDE31", pc: 50 }], ck: { at: now, off: false, pc: 60, d: day(-5) } });
-      R[U.dani] = reader("Dani", 0.88, { sn: "Darcy x Elizabeth", sl: ["5|30", "5|80"], rt: { 25: 4, 50: 5, 75: 3 }, rx: [{ e: "\uD83D\uDD25", pc: 40 }, { e: "\uD83D\uDE2D", pc: 70 }] });
-      R[u].pl[day(7)] = [0, 4]; R[U.sofia].pl[day(7)] = [0, 9]; R[U.mila].pl[day(7)] = [0, 6]; R[U.dani].pl[day(7)] = [0, 7];
-      const M = {}, T = {};
-      const add = (k, uid, p, t, o) => { const pc = pcOf(p); M[k] = Object.assign({ uid, p, pc, at: ts(now - 3e5) }, o && o.m || {}); T[k] = Object.assign({ uid, p, pc, t }, o && o.t || {}); };
-      add("d1", U.sofia, f(0.12), "Nothing has happened yet. I do not trust it.\u0001M\uD83C\uDF19 Baca jam 2 pagi");
-      add("d2", U.mila, f(0.26), "Wait, the \u27E6" + f(0.5) + "|letter\u27E7 was written by \u27E6" + f(0.6) + "|his sister\u27E7?!\u0001M\uD83D\uDE2D Sambil nangis");
-      add("d3", U.dani, f(0.29), "Okay, this is where it gets good.\u0001M\uD83D\uDE86 Lagi di kereta");
-      add("d4", u, f(0.25), "Chapter ends. I am now angry at a fictional person.");
-      add("d5", U.mila, f(0.5), "Theory: the narrator is lying about the whole summer.", { m: { th: true }, t: { th: true } });
-      add("d6", U.dani, f(0.7), "I need someone to be wrong with me about this.\u0001M\uD83D\uDE34 Nahan ngantuk");
-      add("d7", U.sofia, f(0.18), "\u0001QThe quiet ones are always the loudest in the end.");
-      add("d8", U.mila, f(0.18), "\u0001Rd7\u0001I highlighted that one too.");
-      add("d9", U.dani, f(0.85), "Say nothing about this until you get here.");
-      add("c1", U.dani, 0, "\u0001D", { m: { dn: true }, t: {} }); M.c1.p = f(0.88); M.c1.pc = 0; T.c1.pc = 0;
-      add("c2", U.mila, 0, "\u0001D", { m: { dn: true }, t: {} }); M.c2.p = f(0.55); M.c2.pc = 0; T.c2.pc = 0;
-      add("c3", U.mila, f(0.52), "\u0001C", { m: { cl: true } });
-      add("c4", U.dani, f(0.85), "\u0001C", { m: { cl: true } });
-      const h0 = hash(id), qs = [h0 % 8, (h0 + 3) % 8], ans = [["sofia", "Honestly the narrator."], ["mila", "The ending felt forced to me."], ["dani", "Everyone is overrated except the dog."]];
-      ans.forEach((a, i) => { M["b" + i] = { uid: U[a[0]], p: N, pc: 100, db: qs[0] + 1, at: ts(now - 2e5) }; T["b" + i] = { uid: U[a[0]], p: N, pc: 100, t: a[1] }; });
-      ["sofia", "mila"].forEach((a, i) => { M["bb" + i] = { uid: U[a], p: N, pc: 100, db: qs[1] + 1, at: ts(now - 1e5) }; T["bb" + i] = { uid: U[a], p: N, pc: 100, t: "Still thinking about it." }; });
-      [["sofia", "I bet the narrator ends up alone and proud of it."], ["mila", "If the ending is a cliffhanger I am quitting books."], ["dani", "Prediction: the dog knew everything."]].forEach((c, i) => { M["t" + i] = { uid: U[c[0]], p: N, pc: 100, tc: true, at: ts(now - 9e4 + i) }; T["t" + i] = { uid: U[c[0]], p: N, pc: 100, t: c[1] }; });
-      S[id] = {
-        readers: R, metas: M, texts: T, cast: {}, next: {}, proofs: {},
-        room: { title: title || "", pages: N, createdBy: u, members: [u, U.sofia, U.mila, U.dani], gone: [], look: {} }
-      };
-      S[id].proofs.p1 = { by: U.sofia, to: u, q: "What did the last scene you read end on?", p: f(0.22), pc: pcOf(f(0.22)), a: null, r: null, at: ts(now - 6e4) };
-      S[id].next.x1 = { uid: U.mila, t: "The Secret History", a: "Donna Tartt", at: ts(now - 5e4) };
-      S[id].next.x2 = { uid: U.dani, t: "Rebecca", a: "Daphne du Maurier", at: ts(now - 4e4) };
-    },
-    listen(id, cb) { (subs[id] = subs[id] || []).push(cb); setTimeout(() => cb(snap(id)), 0); return () => { subs[id] = (subs[id] || []).filter((x) => x !== cb); }; },
-    async fields(id, o) { const r = rd(id); Object.keys(o).forEach((k) => setDeep(r, k, o[k])); push(id); },
-    async me(id, name, page, total) { const r = rd(id); r.name = name; if (page != null) r.page = page; if (total) r.total = total; r.pc = r.total ? Math.round((r.page || 0) / r.total * 10000) / 100 : 0; push(id); },
-    async page(id, p, total) { const r = rd(id); r.page = p; r.total = total; r.pc = total ? Math.round(p / total * 10000) / 100 : 0; r.day = day(0); push(id); },
-    async note(id, p, t, pc, th) { const k = nid("n"), u = meId(), S0 = S[id]; S0.metas[k] = Object.assign({ uid: u, p, pc, at: ts(Date.now()) }, th ? { th: true } : {}); S0.texts[k] = Object.assign({ uid: u, p, pc, t }, th ? { th: true } : {}); push(id); },
-    async spec(id, flag, val, p, pc, t) { const k = nid("s"), u = meId(), m = { uid: u, p, pc, at: ts(Date.now()) }; m[flag] = val; S[id].metas[k] = m; S[id].texts[k] = { uid: u, p, pc, t }; push(id); return k; },
-    async delNote(id, k) { delete S[id].metas[k]; delete S[id].texts[k]; push(id); },
-    async text(id, k) {
-      const t = S[id].texts[k]; if (!t) return null;
-      if (t.uid !== meId() && t.pc > (rd(id).pc || 0)) throw new Error("denied");
-      return t.t;
-    },
-    async ask(id, to, q, p, pc) { const k = nid("q"); S[id].proofs[k] = { by: meId(), to, q, p, pc, a: null, r: null, at: ts(Date.now()) }; push(id); return k; },
-    async answer(id, k, a) { Object.assign(S[id].proofs[k], { a, aat: ts(Date.now()) }); push(id); },
-    async stamp(id, k, r) { Object.assign(S[id].proofs[k], { r, rat: ts(Date.now()) }); push(id); },
-    async propose(id, t, a) { const k = nid("x"); S[id].next[k] = { uid: meId(), t, a: a || "", at: ts(Date.now()) }; push(id); return k; },
-    async unpropose(id, k) { delete S[id].next[k]; push(id); },
-    async castNode(id, o) { S[id].cast[nid("c")] = { k: "n", uid: meId(), n: o.n, d: o.d, c: o.c, x: o.x, y: o.y, pc: o.pc == null ? null : o.pc, at: ts(Date.now()) }; push(id); },
-    async castLink(id, o) { S[id].cast[nid("c")] = { k: "l", uid: meId(), a: o.a, b: o.b, l: o.l || "", d: o.d || "", at: ts(Date.now()) }; push(id); },
-    async castDel(id, ids) { ids.forEach((i) => delete S[id].cast[i]); push(id); },
-    async collab(id, on, seed) {
-      const r = S[id].room, u = meId(); r.collab = !!on;
-      if (on && seed && !r.seeded) {
-        r.seeded = true;
-        (seed.nodes || []).slice(0, 40).forEach((n) => { S[id].cast["s_" + n.id] = { k: "n", uid: u, n: n.n, d: n.d || "", c: n.c, x: n.x, y: n.y, pc: n.pc == null ? null : n.pc, at: ts(Date.now()) }; });
-        (seed.links || []).slice(0, 120).forEach((l, i) => { S[id].cast["s_l" + i] = { k: "l", uid: u, a: "s_" + l.a, b: "s_" + l.b, l: l.l || "", d: l.d || "", at: ts(Date.now()) }; });
-      }
-      push(id);
-    },
-    async look(id, o) { const r = S[id].room; r.look = Object.assign({}, r.look || {}, o); push(id); },
-    async pub(id, pub) { Object.assign(S[id].room, { pub, title: pub.title || "", pages: pub.pages || 0 }); push(id); },
-    async kick(id, uid) { const r = S[id].room; r.gone = (r.gone || []).concat(uid); r.members = r.members.filter((x) => x !== uid); push(id); },
-    async leave(id, nids) { nids.forEach((k) => { delete S[id].metas[k]; delete S[id].texts[k]; }); delete S[id].readers[meId()]; delete S[id]; delete subs[id]; },
-    async room(id) { return S[id] ? S[id].room : null; }
-  };
-  ["listen", "fields", "me", "page", "note", "spec", "delNote", "text", "ask", "answer", "stamp", "propose", "unpropose", "castNode", "castLink", "castDel", "collab", "look", "pub", "kick", "leave", "room"].forEach((k) => {
-    const real = REAL[k];
-    REAL[k] = function (id) { if (typeof id === "string" && id.indexOf("demo-") === 0) return F[k].apply(F, arguments); return real.apply(REAL, arguments); };
-  });
-  const u0 = REAL.uid; REAL.uid = () => u0.call(REAL) || "demo-me";
-  REAL.demo = (id, N, title) => F.seed(id, N, title);
-})();
 window.dispatchEvent(new Event("brfb"));
+</script>
+<style>
+#brh{display:none}#brh.on{display:block}
+.brh-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 20px 8px;scroll-padding:0 20px;scrollbar-width:none}
+.brh-card{flex:0 0 80%;scroll-snap-align:start;box-sizing:border-box;display:flex;gap:12px;padding:12px;border-radius:16px;border:1px solid var(--border-soft);color:var(--choco-deep);cursor:pointer;text-align:left}
+.brh-card:only-child{flex-basis:100%}
+.brh-card img,.brh-ph{width:46px;height:68px;border-radius:6px;object-fit:cover;background:var(--border-soft);flex:none}
+.brh-in{flex:1;min-width:0}
+.brh-t{display:block;width:100%;border:0;background:none;padding:0;font:inherit;font-weight:700;font-size:14px;color:inherit;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brh-bar{position:relative;height:4px;border-radius:4px;background:var(--border-soft);margin:16px 9px 14px}
+.brh-dot{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--choco-muted);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.brh-dot.me{width:22px;height:22px;margin:-11px 0 0 -11px;background:var(--choco-deep);z-index:2}
+.brh-s{font-size:12px;color:var(--choco-muted)}
+.brh-copy{border:1px solid var(--border-soft);background:none;border-radius:20px;padding:4px 10px;font:inherit;font-size:12px;color:var(--choco-deep)}
+</style>
+<script>
+(function () {
+  var car = document.getElementById("currently-reading-carousel"); if (!car) return;
+  var sec = document.createElement("section"); sec.id = "brh"; sec.className = "section-block";
+  sec.innerHTML = '<div class="section-header-row"><h2 class="section-title">Buddy Read</h2></div><div class="brh-row"></div>';
+  car.closest("section").after(sec);
+  var row = sec.querySelector(".brh-row"), last = 0, busy = false;
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function rooms() { try { return JSON.parse(localStorage.getItem("markd_buddy_rooms") || "{}"); } catch (e) { return {}; } }
+  function card(bid, rid, d) {
+    var pub = (window.__mkPub && bid.indexOf("room-") !== 0 && window.__mkPub(bid)) || (d && d.room.pub) || {};
+    var title = pub.title || (d && d.room.title) || "Buddy Read", body = '<div class="brh-s">Progress could not load.</div>';
+    if (d) {
+      var R = d.readers, off = {}; (d.room.gone || []).forEach(function (u) { off[u] = 1; });
+      Object.keys(R).forEach(function (u) { if (R[u].repl) off[R[u].repl] = 1; });
+      var list = Object.keys(R).filter(function (u) { return u === d.me || !off[u]; }).map(function (u) {
+        return { me: u === d.me, n: R[u].name || "Reader", pc: Math.max(0, Math.min(100, Math.round(+R[u].pc || 0))) };
+      });
+      var me = list.filter(function (r) { return r.me; })[0] || { pc: 0 };
+      var top = list.filter(function (r) { return !r.me; }).sort(function (a, b) { return b.pc - a.pc; })[0];
+      body = '<div class="brh-bar">' + list.map(function (r) { return '<span class="brh-dot' + (r.me ? " me" : "") + '" style="left:' + r.pc + '%">' + esc(r.n.charAt(0).toUpperCase()) + "</span>"; }).join("") + "</div>"
+        + '<div class="brh-s">' + (top ? "Lu " + me.pc + "% · " + (list.length > 2 ? "terdepan " : "") + esc(top.n) + " " + top.pc + "%" : 'Ajak buddy <button type="button" class="brh-copy" data-copy="' + esc(rid) + '">Copy link</button>') + "</div>";
+    }
+    return '<div class="brh-card" data-bid="' + esc(bid) + '" data-rid="' + esc(rid) + '">' + (pub.cover ? '<img alt="" src="' + esc(pub.cover) + '">' : '<span class="brh-ph"></span>') + '<div class="brh-in"><button type="button" class="brh-t">' + esc(title) + "</button>" + body + "</div></div>";
+  }
+  function load(force) {
+    var m = rooms(), ids = Object.keys(m).filter(function (b) { return b.indexOf("room-") === 0 || (window.__mkPub && window.__mkPub(b)); });
+    if (!ids.length) { sec.classList.remove("on"); return; }
+    if (!window.brFB || !window.brFB.peek || busy || (!force && Date.now() - last < 30000)) return;
+    busy = true; last = Date.now();
+    Promise.all(ids.map(function (b) {
+      return window.brFB.peek(m[b]).then(function (d) { return d && d.room.members.indexOf(d.me) >= 0 ? card(b, m[b], d) : ""; }, function () { return card(b, m[b], null); });
+    })).then(function (h) { row.innerHTML = h.join(""); sec.classList.toggle("on", !!row.children.length); busy = false; }, function (e) { console.warn(e); busy = false; });
+  }
+  row.addEventListener("click", function (e) {
+    var c = e.target.closest("[data-copy]");
+    if (c) {
+      var link = location.origin + location.pathname + "?buddy=" + c.dataset.copy;
+      navigator.clipboard.writeText(link).then(function () { c.textContent = "Disalin"; }, function () { prompt("Salin link ini", link); });
+      return;
+    }
+    var k = e.target.closest(".brh-card"); if (!k) return;
+    if (k.dataset.bid.indexOf("room-") === 0) location.search = "?buddy=" + k.dataset.rid;
+    else window.__mkOpen(k.dataset.bid, "buddy");
+  });
+  var t; new MutationObserver(function () { clearTimeout(t); t = setTimeout(load, 400); }).observe(car, { childList: true });
+  window.addEventListener("brfb", function () { load(true); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+  setInterval(function () { if (!document.hidden && car.offsetParent) load(); }, 5000);
+  load(true);
+})();
 </script>
 </body>
 </html>
