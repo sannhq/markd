@@ -13029,7 +13029,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         renderQuotesTab(book, bodyEl);
 
       } else if (activeDetailTab === "buddy") {
-        try { brRender(book, bodyEl); } catch (er) { console.warn("buddy read failed:", er); }
+        try { brRender(book, bodyEl); } catch (er) { console.warn("buddy read failed:", er); try { showToast("Buddy Read error: [" + String((er && er.message) || er) + "]"); } catch (x) {} }
 
       } else if (activeDetailTab === "editions") {
         bodyEl.innerHTML = bdEditionsHtml(book);
@@ -32376,7 +32376,7 @@ a.br-btn{text-decoration:none;display:inline-block}
     }
     var spIv = setInterval(function () { if (!wrap.isConnected) { clearInterval(spIv); return; } if (st.sub === 0) { spTick(); if (st.live && Date.now() - (st.live.nowT || 0) > 15000) { st.live.nowT = Date.now(); nowFill(); } } }, 1000);
     if (st.live) st.live.rerun = rerun;
-    paint();
+    try { paint(); } catch (e) { console.warn(e); toast("Buddy Read error: [" + String((e && e.message) || e) + "]"); }
     wrap.addEventListener("change", function (e) {
       if (e.target.classList.contains("br-pg-in")) { setMy(st, e.target.value); e.target.value = st.pos.you; wrap.querySelector(".br-list").innerHTML = listHtml(st); sqFill(); }
       else if (e.target.classList.contains("br-spmin")) { st.spMin = +e.target.value || 15; }
