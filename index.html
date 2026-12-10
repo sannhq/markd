@@ -6913,6 +6913,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
 
       <nav class="detail-tabs-bar" id="detail-tabs-bar" role="tablist">
         <button type="button" class="detail-tab-btn active" data-tab="about">Overview</button>
+        <button type="button" class="detail-tab-btn" data-tab="buddy">Buddy Read</button>
         <button type="button" class="detail-tab-btn" data-tab="reviews">Reviews</button>
         <button type="button" class="detail-tab-btn" data-tab="progress">Progress</button>
         <button type="button" class="detail-tab-btn" data-tab="quotes">Quotes &amp; Notes</button>
@@ -12957,6 +12958,9 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         bodyEl.querySelectorAll(".ses-more").forEach((btn) => btn.addEventListener("click", () => openMiniMenu(btn, [{ icon: "trash", label: "Delete session", danger: true, run: () => deleteSession(book.id, btn.dataset.sd, +btn.dataset.si) }])));
       } else if (activeDetailTab === "quotes") {
         renderQuotesTab(book, bodyEl);
+
+      } else if (activeDetailTab === "buddy") {
+        try { brRender(book, bodyEl); } catch (er) { console.warn("buddy read failed:", er); }
 
       } else if (activeDetailTab === "editions") {
         bodyEl.innerHTML = bdEditionsHtml(book);
@@ -25840,21 +25844,225 @@ body.stg-open .toast{z-index:9500}
   
     // ================= Yearly Tarot Wrapped (Recap > Yearly) =================
     const wtPg = (b) => { const p = pagesOf(b); return p >= 9999 ? 300 : p; };
-    // physical book height (cm) used for "Stacked up": hardcovers are taller than paperbacks / digital editions (typical 20 cm)
+    // physical book height (cm): only used for the "tall" label on the biggest book
     const wtHt = (b) => (/hard/i.test(String((b && b.format) || "")) ? 23.5 : 20);
+    // "Stacked up" lays books FLAT, so each one adds its THICKNESS (not its height) to the pile.
+    // Estimate from page count: ~0.55 mm per page + 5 mm of cover (paperback), ~0.65 mm per page + 9 mm of boards (hardcover). Unknown pages = 300.
+    const wtTh = (b) => { const pg = wtPg(b) || 300, hard = /hard/i.test(String((b && b.format) || "")); return Math.max(0.6, hard ? 0.9 + pg * 0.0065 : 0.5 + pg * 0.0055); };
     const WT = { ink: "#FAF4EB", gold: "#D9A14A", rose: "#C85A44", sage: "#8FA37A", dk: "#26140D" };
     let WTD = "'Instrument Serif', Georgia, serif", WTB = "'Plus Jakarta Sans', -apple-system, sans-serif", WTW = 400;
     const WTD0 = WTD, WTB0 = WTB, WTL = "'Instrument Serif', Georgia, serif", WTD1 = "'Fraunces', Georgia, serif", WTB1 = "'Cinzel', Georgia, serif";
     const wtW = (o) => o.w || (o.b || o.i ? 400 : WTW);
     const WTO = { name: "", showName: true, showLogo: true };
+    // Yearly slides now draw full-size; small text gets a bump so it reads on a phone
+    let WTX = false, WTM0 = 1; const wtBx = (px) => (WTX && px < 46 ? Math.round(px * 1.4) : px);
+    const wtOn = (h) => { try { return wtDark(h) ? "#FFFFFF" : "#1E181A"; } catch (e) { return "#1E181A"; } };
+    const WT_JOY = [
+      { bg: "#FFD84D", ink: "#1F1A2E", acc: "#D6245E", c1: "#3B6FE0", c3: "#13946B" },
+      { bg: "#FF9EC4", ink: "#1F1A2E", acc: "#5B22C4", c1: "#FFE066", c3: "#0F8C7E" },
+      { bg: "#9EE6C7", ink: "#14302A", acc: "#D6245E", c1: "#FFB020", c3: "#3B6FE0" },
+      { bg: "#8EC9FF", ink: "#15213D", acc: "#C81E5A", c1: "#FFD84D", c3: "#FF7A45" },
+      { bg: "#FFA66B", ink: "#2A160C", acc: "#3A2BD1", c1: "#FFF1A8", c3: "#0F8C7E" },
+      { bg: "#C9B3FF", ink: "#1F1636", acc: "#C81E5A", c1: "#FFD84D", c3: "#13946B" }
+    ];
     const wtOwner = () => (WTO.name || "").trim() || (typeof currentDisplayName === "string" && currentDisplayName.trim()) || "Reader";
     const wtC = (t) => Math.max(0, Math.min(1, t)), wtE = (t) => 1 - Math.pow(1 - wtC(t), 3), wtS = (T, a, d = 0.9) => wtE((T - a) / d);
-    const wtRoman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"], wtMemo = {}, wtDays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const wtRoman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII", "XXIII", "XXIV"], wtMemo = {}, wtDays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const wtDark = (h) => { const n = parseInt(String(h).slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 150; };
     const wtFmt = (n) => (n >= 10000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : Math.round(n).toLocaleString());
     const wtCm = (D) => (D.cm >= 100 ? (D.cm / 100).toFixed(2) + " m" : Math.round(D.cm) + " cm");
 
     // ---------- Data (everything comes from the user's own shelf) ----------
+    // ---------- Recap extras: Reading DNA, Reading Friction (DNF) and "vs last period" ----------
+    function wtAgg(y, m0, m1) {
+      const inM = (d) => d.getFullYear() === y && d.getMonth() >= m0 && d.getMonth() <= m1, inP = mpEntries().filter((e) => inM(e.d));
+      const pages = inP.reduce((s, e) => s + (e.pg != null ? (e.pg >= 9999 ? 300 : e.pg) : wtPg(e.b)), 0);
+      const days = [...stkCompute().read].filter((k) => { if (!k.startsWith(y + "-")) return false; const mm = Number(k.slice(5, 7)) - 1; return mm >= m0 && mm <= m1; }).length;
+      return { n: inP.length, pages, days };
+    }
+    function wtPrev(y, m0, m1, mode) {
+      let py = y, a, b, label;
+      if (mode === "month") { if (m0 === 0) { py = y - 1; a = b = 11; } else a = b = m0 - 1; label = MP_MONTHS_FULL[a] + (py !== y ? " " + py : ""); }
+      else if (mode === "quarter") { const q = Math.floor(m0 / 3); if (q === 0) { py = y - 1; a = 9; b = 11; label = "Q4 " + py; } else { a = (q - 1) * 3; b = a + 2; label = "Q" + q; } }
+      else if (mode === "half") { py = y - 1; a = 6; b = 11; label = "H2 " + py; }
+      else { py = y - 1; a = 0; b = 11; label = String(py); }
+      return Object.assign(wtAgg(py, a, b), { label });
+    }
+    function wtDnaP(inM) {
+      const ss = rdnaSessions().filter((q) => inM(new Date(q.k + "T12:00:00"))), c = [0, 0, 0, 0]; ss.forEach((q) => c[q.slot]++);
+      const n = ss.length, top = n ? c.indexOf(Math.max(...c)) : -1, acc = { f: [], nf: [] };
+      booksData.forEach((b) => { const nf = rdnaIsNF(b); if (nf === null) return;
+        (Array.isArray(b.readLogs) ? b.readLogs : []).forEach((l) => { if (!l.startDate || !l.finishedDate) return;
+          const fd = new Date(l.finishedDate + "T12:00:00"); if (isNaN(fd) || !inM(fd)) return;
+          const d = (fd - new Date(l.startDate + "T12:00:00")) / 864e5; if (isFinite(d) && d >= 0 && d <= 365) acc[nf ? "nf" : "f"].push(d); }); });
+      const f = (a) => ({ n: a.length, avg: a.length ? a.reduce((x, v) => x + v, 0) / a.length : 0 });
+      return { n, c, top, pct: n ? Math.round((c[top] / n) * 100) : 0, f: f(acc.f), nf: f(acc.nf) };
+    }
+    function wtFrP(yr) {
+      const bs = booksData.filter((b) => b.status === "DNF" && b.updatedAt && yr(b.updatedAt)), tags = {}, pcts = []; let hard = 0, soft = 0;
+      bs.forEach((b) => { const r = b.dnf; if (!r) return; if (r.type === "soft") soft++; else if (r.type === "hard") hard++;
+        (Array.isArray(r.reasons) ? r.reasons : []).forEach((t) => { const l = rdnaTagLabel(t); tags[l] = (tags[l] || 0) + 1; });
+        const pg = +b.pages || 0, sp = r.stoppedPct != null ? r.stoppedPct : (pg > 0 ? (((r.stoppedPage != null ? r.stoppedPage : +b.currentPage || 0)) / pg) * 100 : null);
+        if (sp != null && isFinite(sp)) pcts.push(sp); });
+      return { n: bs.length, hard, soft, top: Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 3), pct: pcts.length ? Math.round(pcts.reduce((x, v) => x + v, 0) / pcts.length) : null };
+    }
+    const wtHasDna = (D) => !!(D.dna && (D.dna.n >= 5 || (D.dna.f.n && D.dna.nf.n)));
+    const wtHasFr = (D) => !!(D.fr && D.fr.n && (D.fr.hard + D.fr.soft > 0 || D.fr.top.length));
+    const wtHasCmp = (D) => !!(D.prev && D.prev.n > 0 && D.n > 0);
+    const wtDnaTitle = (D) => (D.dna.n >= 5 ? ["You read before the world woke.", "You read in the stolen hours.", "You read when the day let go.", "You read when the world slept."][D.dna.top] : "Slow or fast, you kept your own time.");
+    const wtFrTitle = (D) => `You let go of ${D.fr.n} ${D.fr.n === 1 ? "book" : "books"}, on purpose.`;
+    const wtCmpTitle = (D) => (D.live && D.n < D.prev.n ? "Still writing this chapter." : D.n > D.prev.n ? `You outread ${D.prev.label}.` : D.n < D.prev.n ? `A softer stretch than ${D.prev.label}.` : `Right on pace with ${D.prev.label}.`);
+    // c = { ink, acc, so } colours; y0 = first line; t0 = animation delay. Each returns the y it ended at.
+    function wtDnaBlock(x, T, D, c, y0, t0) {
+      const d = D.dna; let y = y0;
+      if (d.n >= 5) {
+        const cx = 540, cy = y + 300, R = 250, mx = Math.max(...d.c, 1);
+        x.save(); x.strokeStyle = c.ink; x.globalAlpha = 0.3; x.lineWidth = 3; x.setLineDash([3, 14]); x.lineCap = "round"; x.beginPath(); x.arc(cx, cy, R + 24, 0, 7); x.stroke(); x.restore();
+        d.c.forEach((v, i) => { const p = wtBk(T, t0 + i * 0.2, 0.8), a0 = -Math.PI / 2 + i * Math.PI / 2, r = Math.max(0, (60 + (R - 60) * Math.sqrt(v / mx)) * p), mid = a0 + Math.PI / 4, pc = Math.round((v / d.n) * 100);
+          x.save(); x.fillStyle = i === d.top ? c.acc : c.so; x.globalAlpha = i === d.top ? 1 : 0.8; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, r, a0 + 0.05, a0 + Math.PI / 2 - 0.05); x.closePath(); x.fill(); x.globalAlpha = 1; x.strokeStyle = c.ink; x.lineWidth = 4; x.stroke(); x.restore();
+          const lx = cx + Math.cos(mid) * (R + 105), ly = cy + Math.sin(mid) * (R + 105), q = wtS(T, t0 + 0.6 + i * 0.2, 0.6);
+          wtT(x, pc + "%", 56, lx, ly, { c: c.ink, a: q }); wtT(x, RDNA_SLOTS[i].s, 28, lx, ly + 40, { c: c.ink, b: 1, w: 700, a: q }); });
+        x.save(); x.fillStyle = c.ink; x.beginPath(); x.arc(cx, cy, 38, 0, 7); x.fill(); x.restore(); wtStar(x, cx, cy, 20, c.acc, 1, T * 0.6);
+        y = cy + R + 190;
+        y = wtPara(x, `${RDNA_SLOTS[d.top].k}. ${RDNA_SLOTS[d.top].say}`, 34, 540, y, 860, { i: 1, c: c.ink, a: wtS(T, t0 + 1.4) }) - 30;
+      }
+      const lines = [], dd = (v) => { const k = Math.max(1, Math.round(v.avg)); return k + (k === 1 ? " day" : " days"); };
+      if (D.fd) lines.push(`Favourite reading day: ${D.fd}`);
+      if (d.f.n && d.nf.n) lines.push(`Fiction ${dd(d.f)} per book · Non-fiction ${dd(d.nf)}`);
+      lines.forEach((l, i) => wtT(x, l, 30, 540, y + 60 + i * 56, { c: c.ink, b: 1, w: 600, a: wtS(T, t0 + 1.3 + i * 0.2) * 0.8 }));
+      return y + 60 + lines.length * 56;
+    }
+    function wtFrBlock(x, T, D, c, y0, t0) {
+      const f = D.fr, rows = [["hard DNF", f.hard, c.acc], ["soft DNF", f.soft, c.so]].filter((r) => r[1] > 0), mx = Math.max(...rows.map((r) => r[1]), 1); let y = y0;
+      if (rows.length) { rows.forEach(([l, v, col], i) => { const p = wtBk(T, t0 + i * 0.3, 0.8), r = (70 + 110 * Math.sqrt(v / mx)) * Math.max(0, p), cx = rows.length === 1 ? 540 : 330 + i * 420, cy = y + 200;
+          x.save(); x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.strokeStyle = c.ink; x.lineWidth = 4; x.stroke(); x.restore();
+          wtT(x, String(v), 110, cx, cy + 38, { c: wtOn(col), a: wtC(p) }); wtT(x, l, 36, cx, y + 440, { c: c.ink, b: 1, w: 700, a: wtC(p) }); }); y += 490; }
+      if (f.top.length) { wtT(x, "why you put them down", 44, 540, y + 40, { i: 1, c: c.ink, a: wtS(T, t0 + 0.8) }); y = wtChips(x, f.top.map(([l, v]) => (l.length > 24 ? l.slice(0, 23) + "…" : l) + "  ×" + v), y + 80, T, t0 + 1, c) + 20; }
+      if (f.pct != null) { y = wtPara(x, `On average you bailed ${f.pct}% of the way in.`, 34, 540, y + 50, 860, { i: 1, c: c.ink, a: wtS(T, t0 + 1.6) }) + 10; }
+      return y;
+    }
+    function wtCmpBlock(x, T, D, c, y0, t0) {
+      const pv0 = D.prev, rows = [["books", D.n, pv0.n], ["pages", D.pages, pv0.pages], ["days read", D.days, pv0.days]];
+      wtT(x, pv0.label, 30, 250, y0, { c: c.ink, b: 1, w: 700, a: 0.6 }); wtT(x, D.live ? "now, so far" : "this " + D.unit, 30, 830, y0, { c: c.acc, b: 1, w: 700 });
+      rows.forEach(([l, v, pv], i) => { const yy = y0 + 70 + i * 280, e = wtS(T, t0 + i * 0.3, 1.2), dl = v - pv, up = dl >= 0, p = wtBk(T, t0 + 0.6 + i * 0.3, 0.7);
+        x.save(); x.globalAlpha = 0.12; x.fillStyle = c.ink; x.beginPath(); x.roundRect(90, yy, 900, 240, 40); x.fill(); x.restore();
+        wtT(x, wtFmt(pv * e), 84, 250, yy + 130, { c: c.ink, a: 0.55 }); wtT(x, wtFmt(v * e), 104, 830, yy + 138, { c: c.ink });
+        wtT(x, l, 30, 540, yy + 212, { c: c.ink, b: 1, w: 700, a: 0.8 });
+        x.save(); x.translate(540, yy + 100); x.scale(Math.max(0, p), Math.max(0, p)); x.fillStyle = up ? c.acc : c.ink; x.beginPath(); x.arc(0, 0, 58, 0, 7); x.fill(); x.fillStyle = wtOn(up ? c.acc : c.ink); x.beginPath(); if (dl === 0) { x.roundRect(-24, -7, 48, 14, 7); } else { const s2 = up ? 1 : -1; x.moveTo(0, -26 * s2); x.lineTo(24, 14 * s2); x.lineTo(-24, 14 * s2); x.closePath(); } x.fill(); x.restore();
+        wtT(x, (dl > 0 ? "+" : dl < 0 ? "−" : "±") + wtFmt(Math.abs(dl)), 30, 540, yy + 182, { c: up ? c.acc : c.ink, b: 1, w: 800, a: wtC(p) }); });
+      return y0 + 70 + rows.length * 280;
+    }
+    // Yearly (Reader's Tarot) slides
+    function wtS12(x, D, T, n) { wtHead(x, T, n, "THE HOURGLASS", wtDnaTitle(D), 88); wtDnaBlock(x, T, D, { ink: WT.ink, acc: WT.gold, so: WT.rose }, 780, 0.8); }
+    function wtS13(x, D, T, n) { wtHead(x, T, n, "THE LETTING GO", wtFrTitle(D), 88); wtFrBlock(x, T, D, { ink: WT.ink, acc: WT.gold, so: WT.rose }, 780, 0.8); }
+    function wtS14(x, D, T, n) { wtHead(x, T, n, "THE WHEEL OF FORTUNE", wtCmpTitle(D), 88); wtCmpBlock(x, T, D, { ink: WT.ink, acc: WT.gold, so: WT.rose }, 780, 0.8); }
+    // Share cards (still images)
+    function wtCXdna(x, D, P) { wtCb(x, D, P, "READING DNA"); wtT(x, "your reading", 90, 90, 310, { al: "left", c: P.ink }); wtT(x, "hours & habits", 90, 90, 410, { al: "left", i: 1, c: P.acc }); wtDnaBlock(x, 99, D, { ink: P.ink, acc: P.acc, so: P.so }, 620, 0); }
+    function wtCXfr(x, D, P) { wtCb(x, D, P, "READING FRICTION"); wtT(x, "what made you", 90, 90, 310, { al: "left", c: P.ink }); wtT(x, "put it down", 90, 90, 410, { al: "left", i: 1, c: P.acc }); wtFrBlock(x, 99, D, { ink: P.ink, acc: P.acc, so: P.so }, 620, 0); }
+    function wtCXcmp(x, D, P) { wtCb(x, D, P, "VS LAST " + String(D.unit).toUpperCase()); wtT(x, "compared to", 90, 90, 310, { al: "left", c: P.ink }); wtT(x, D.prev.label, 90, 90, 410, { al: "left", i: 1, c: P.acc }); wtCmpBlock(x, 99, D, { ink: P.ink, acc: P.acc, so: P.so }, 620, 0); }
+    // ---------- Recap extras 2: mood, aura, format, series, records ----------
+    function wtMoodP(inM) {
+      const c = {}; let n = 0;
+      booksData.forEach((b) => (Array.isArray(b.readLogs) ? b.readLogs : []).forEach((l) => {
+        if (!l.finishedDate || !Array.isArray(l.feelings) || !l.feelings.length) return; const fd = new Date(l.finishedDate + "T12:00:00"); if (isNaN(fd) || !inM(fd)) return;
+        n++; l.feelings.forEach((f) => { c[f] = (c[f] || 0) + 1; }); }));
+      return { n, top: Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([l, v]) => [l, v, fzEmo(l)]) };
+    }
+    function wtFmtP(uniq) {
+      const c = { Print: 0, "E-Book": 0, Audiobook: 0, Online: 0 };
+      uniq.forEach((e) => { const f = String(e.b.format || ""); if (/audio/i.test(f)) c.Audiobook++; else if (/e-?book|kindle|digital/i.test(f)) c["E-Book"]++; else if (/online|web/i.test(f)) c.Online++; else if (/hard|paper|physical|print/i.test(f)) c.Print++; });
+      return { n: Object.values(c).reduce((a, v) => a + v, 0), rows: Object.entries(c).filter((r) => r[1] > 0).sort((a, b) => b[1] - a[1]) };
+    }
+    function wtSerP(uniq, inM) {
+      const T = b9Tot(), cnt = {}, names = {}, all = mpEntries();
+      uniq.forEach((e) => { const k = shSer(e.b); if (!k) return; cnt[k] = (cnt[k] || 0) + 1; names[k] = String(e.b.series || k).trim(); });
+      let done = 0, started = 0;
+      Object.keys(cnt).forEach((k) => {
+        const bs = booksData.filter((b) => shSer(b) === k), tot = +T[k] || 0, es = all.filter((e) => shSer(e.b) === k);
+        if (tot > 0 && bs.length >= tot && bs.every((b) => b.status === "Finished") && es.length && inM(es.reduce((m, e) => (e.d > m ? e.d : m), new Date(0)))) done++;
+        if (es.length && inM(es.reduce((m, e) => (e.d < m ? e.d : m), new Date(8.64e15)))) started++;
+      });
+      const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+      return { n: Object.keys(cnt).length, done, started, top: top ? [names[top[0]], top[1]] : null };
+    }
+    function wtRecP(inM, days, pages) {
+      const ls = []; booksData.forEach((b) => (Array.isArray(b.readLogs) ? b.readLogs : []).forEach((l) => { if (!l.startDate || !l.finishedDate) return; const fd = new Date(l.finishedDate + "T12:00:00"); if (isNaN(fd) || !inM(fd)) return; const d = (fd - new Date(l.startDate + "T12:00:00")) / 864e5; if (isFinite(d) && d >= 0 && d <= 365) ls.push({ b, d }); }));
+      ls.sort((a, c) => a.d - c.d);
+      return { n: ls.length, fast: ls[0] || null, slow: ls.length > 1 ? ls[ls.length - 1] : null, ppd: days > 0 && pages > 0 ? Math.round(pages / days) : 0 };
+    }
+    const wtHasMood = (D) => !!(D.mood && D.mood.top.length);
+    const wtHasAura = (D) => !!(D.aura && D.n >= 3 && D.aura.dims.filter((d) => d.known).length >= 2);
+    const wtHasFmt = (D) => !!(D.fmt && D.fmt.n >= 2);
+    const wtHasSer = (D) => !!(D.ser && (D.ser.n >= 2 || D.ser.done > 0 || (D.ser.top && D.ser.top[1] >= 2)));
+    const wtHasRec = (D) => !!(D.rec && D.rec.n >= 2);
+    const wtMoodTitle = () => "How your books left you.";
+    const wtAuraTitle = () => "Your reading aura, in four letters.";
+    const wtFmtTitle = (D) => ({ Print: "Paper still wins.", "E-Book": "Your screen is your shelf.", Audiobook: "You read with your ears.", Online: "The web is your library." })[D.fmt.rows[0][0]];
+    const wtSerTitle = (D) => (D.ser.top && D.ser.top[1] >= 2 ? "You kept going back to the same worlds." : "You wandered through a few worlds.");
+    const wtRecTitle = () => "Your fastest, and your slowest.";
+    function wtMoodBlock(x, T, D, c, y0, t0) {
+      const m = D.mood, top = m.top[0], e = wtS(T, t0, 1);
+      wtT(x, top[2] || "✨", 240, 540, y0 + 230, { a: e }); wtT(x, wtEll(x, top[0], 64, 860), 64, 540, y0 + 350, { c: c.ink, a: e });
+      wtT(x, `${top[1]} of ${m.n} ${m.n === 1 ? "finish" : "finishes"}`, 30, 540, y0 + 410, { c: c.ink, b: 1, w: 600, a: e * 0.7 });
+      m.top.slice(1).forEach(([l, v, em], i) => { const yy = y0 + 540 + i * 100, a = wtS(T, t0 + 0.5 + i * 0.25);
+        wtT(x, `${em || ""}  ${wtEll(x, l, 38, 640)}`, 38, 90, yy, { al: "left", c: c.ink, a }); wtT(x, "×" + v, 38, 990, yy, { al: "right", c: c.acc, b: 1, w: 700, a }); });
+      return y0 + 540 + Math.max(0, m.top.length - 1) * 100;
+    }
+    function wtAuraBlock(x, T, D, c, y0, t0) {
+      const a = D.aura, e = wtS(T, t0, 1), L = String(a.code || "").replace(/[^A-Za-z?]/g, "").slice(0, 4).split(""), tw = 190, gp = 22, x0 = 540 - (L.length * tw + (L.length - 1) * gp) / 2;
+      L.forEach((ch, i) => { const p = wtS(T, t0 + i * 0.15, 0.7), bx = x0 + i * (tw + gp), f = i % 2 ? c.so : c.acc;
+        x.save(); x.globalAlpha = p; x.fillStyle = f; x.beginPath(); x.roundRect(bx, y0 + (1 - p) * 40, tw, 210, 40); x.fill(); x.restore();
+        wtT(x, ch.toUpperCase(), 150, bx + tw / 2, y0 + 160 + (1 - p) * 40, { c: wtOn(f), a: p }); });
+      const ty = wtPara(x, a.title, 60, 540, y0 + 310, 900, { c: c.ink, a: e, lh: 1.05 });
+      const sy = a.sub ? wtPara(x, a.sub, 32, 540, ty + 10, 860, { c: c.ink, b: 1, w: 600, a: e }) : ty, gy = Math.max(y0 + 430, sy + 10);
+      a.dims.slice(0, 4).forEach((d, i) => { const pk = d[d.pick] || {}, p = wtS(T, t0 + 0.5 + i * 0.2, 0.8), cx = 100 + (i % 2) * 450, cy = gy + Math.floor(i / 2) * 290;
+        x.save(); x.globalAlpha = 0.12 * p; x.fillStyle = c.ink; x.beginPath(); x.roundRect(cx, cy, 430, 270, 34); x.fill(); x.restore();
+        wtT(x, d.known ? pk.k : "?", 96, cx + 34, cy + 112, { al: "left", c: c.acc, a: p });
+        const nm = d.known ? pk.n : "Not enough data"; let np = 48; x.save(); for (; np > 24; np -= 2) { x.font = `${WTW} ${wtBx(np)}px ${WTD}`; if (Math.max(...String(nm).split(/\s+/).map((w) => x.measureText(w).width)) <= 270 && wtLines(x, nm, 270).length <= 2) break; } x.restore();
+        wtPara(x, nm, np, cx + 130, cy + 66, 270, { al: "left", c: c.ink, a: p, lh: 1.05 });
+        if (d.stat) wtPara(x, d.stat, 30, cx + 34, cy + 176, 370, { al: "left", c: c.ink, b: 1, w: 600, a: p, lh: 1.2 }); });
+      return gy + 570;
+    }
+    function wtFormatBlock(x, T, D, c, y0, t0) {
+      const f = D.fmt, cols = [c.acc, c.so, c.ink, c.ink], raw = f.rows.map(([, v]) => (v / f.n) * 50), cnt = raw.map(Math.floor);
+      raw.map((r, i) => [r - cnt[i], i]).sort((a, b) => b[0] - a[0]).slice(0, 50 - cnt.reduce((s2, v) => s2 + v, 0)).forEach(([, i]) => cnt[i]++);
+      const own = []; cnt.forEach((n, i) => { for (let k = 0; k < n; k++) own.push(i); });
+      own.forEach((g, k) => { const col = k % 10, row = Math.floor(k / 10), p = wtBk(T, t0 + k * 0.025, 0.5), cx = 155 + col * 86, cy = y0 + 40 + row * 86;
+        x.save(); x.translate(cx, cy); x.scale(Math.max(0, p), Math.max(0, p)); x.globalAlpha = g === 3 ? 0.45 : 1; x.fillStyle = cols[g]; x.beginPath(); x.roundRect(-36, -36, 72, 72, 20); x.fill(); x.restore(); });
+      let y = y0 + 40 + 5 * 86 + 30;
+      f.rows.slice(0, 4).forEach(([l, v], i) => { const cx = 150 + (i % 2) * 430, yy = y + Math.floor(i / 2) * 90, a = wtS(T, t0 + 1.4 + i * 0.15, 0.6);
+        x.save(); x.globalAlpha = a * (i === 3 ? 0.45 : 1); x.fillStyle = cols[i]; x.beginPath(); x.roundRect(cx - 50, yy - 6, 44, 44, 12); x.fill(); x.restore();
+        wtT(x, `${l} ${Math.round((v / f.n) * 100)}%`, 38, cx + 14, yy + 30, { al: "left", c: c.ink, b: 1, w: 700, a }); });
+      return y + Math.ceil(Math.min(4, f.rows.length) / 2) * 90 + 20;
+    }
+    function wtSeriesBlock(x, T, D, c, y0, t0) {
+      const r = D.ser, rows = [["SERIES VISITED", r.n], ["NEW SERIES STARTED", r.started], ["SERIES COMPLETED", r.done]]; let y = y0;
+      rows.forEach(([l, v], i) => { const p = wtS(T, t0 + i * 0.25, 1), yy = y + i * 190;
+        wtT(x, l, 24, 90, yy + 18, { al: "left", c: c.acc, b: 1, w: 700, ls: 5, a: p }); wtT(x, String(Math.round(v * p)), 130, 990, yy + 100, { al: "right", c: c.ink, a: p });
+        x.save(); x.globalAlpha = 0.18; x.strokeStyle = c.ink; x.lineWidth = 3; x.beginPath(); x.moveTo(90, yy + 140); x.lineTo(990, yy + 140); x.stroke(); x.restore(); });
+      y += rows.length * 190 + 40;
+      if (r.top) y = wtPara(x, `Most read: ${r.top[0]}, ${r.top[1]} ${r.top[1] === 1 ? "book" : "books"}.`, 36, 540, y + 20, 860, { i: 1, c: c.ink, a: wtS(T, t0 + 1) * 0.85 }) + 10;
+      return y;
+    }
+    function wtRecBlock(x, T, D, c, y0, t0) {
+      const r = D.rec, rows = [["FASTEST FINISH", r.fast], ["SLOWEST BURN", r.slow]].filter((q) => q[1]); let y = y0;
+      rows.forEach(([l, o], i) => { const yy = y + i * 320, p = wtS(T, t0 + i * 0.3, 1), dd = o.d < 1 ? 1 : Math.round(o.d);
+        wtT(x, l, 24, 90, yy + 18, { al: "left", c: c.acc, b: 1, w: 700, ls: 5, a: p }); wtT(x, String(dd), 150, 90, yy + 170, { al: "left", c: c.ink, a: p }); wtT(x, dd === 1 ? "day" : "days", 28, 90, yy + 215, { al: "left", c: c.ink, b: 1, w: 600, a: p * 0.7 });
+        wtPara(x, o.b.title, 40, 330, yy + 100, 660, { al: "left", c: c.ink, a: p }); });
+      y += rows.length * 320 + 20;
+      if (r.ppd) wtT(x, `${wtFmt(r.ppd)} pages on an average reading day`, 32, 540, y + 20, { c: c.ink, b: 1, w: 600, a: wtS(T, t0 + 1) * 0.8 });
+      return y + 50;
+    }
+    function wtS15(x, D, T, n) { wtHead(x, T, n, "THE AFTERGLOW", wtMoodTitle(D), 88); wtMoodBlock(x, T, D, { ink: WT.ink, acc: WT.gold, so: WT.rose }, 640, 0.8); }
+    function wtS16(x, D, T, n) { wtHead(x, T, n, "THE MIRROR", wtAuraTitle(D), 88); wtAuraBlock(x, T, D, { ink: WT.ink, acc: WT.gold, so: WT.rose }, 700, 0.8); }
+    function wtS17(x, D, T, n) { wtHead(x, T, n, "THE VESSEL", wtFmtTitle(D), 88); wtFormatBlock(x, T, D, { ink: WT.ink, acc: WT.gold, so: WT.rose }, 780, 0.8); }
+    function wtS18(x, D, T, n) { wtHead(x, T, n, "THE CONSTELLATION", wtSerTitle(D), 88); wtSeriesBlock(x, T, D, { ink: WT.ink, acc: WT.gold, so: WT.rose }, 780, 0.8); }
+    function wtS19(x, D, T, n) { wtHead(x, T, n, "THE HERMIT", wtRecTitle(D), 88); wtRecBlock(x, T, D, { ink: WT.ink, acc: WT.gold, so: WT.rose }, 780, 0.8); }
+    function wtCXmood(x, D, P) { wtCb(x, D, P, "AFTERGLOW"); wtT(x, "how your books", 90, 90, 310, { al: "left", c: P.ink }); wtT(x, "left you", 90, 90, 410, { al: "left", i: 1, c: P.acc }); wtMoodBlock(x, 99, D, { ink: P.ink, acc: P.acc, so: P.so }, 560, 0); }
+    function wtCXaura(x, D, P) { wtCb(x, D, P, "READING AURA"); wtT(x, "your reading", 90, 90, 310, { al: "left", c: P.ink }); wtT(x, "aura", 90, 90, 410, { al: "left", i: 1, c: P.acc }); wtAuraBlock(x, 99, D, { ink: P.ink, acc: P.acc, so: P.so }, 560, 0); }
+    function wtCXfmt(x, D, P) { wtCb(x, D, P, "FORMAT"); wtT(x, "how you", 90, 90, 310, { al: "left", c: P.ink }); wtT(x, "read it", 90, 90, 410, { al: "left", i: 1, c: P.acc }); wtFormatBlock(x, 99, D, { ink: P.ink, acc: P.acc, so: P.so }, 620, 0); }
+    function wtCXser(x, D, P) { wtCb(x, D, P, "SERIES"); wtT(x, "worlds you", 90, 90, 310, { al: "left", c: P.ink }); wtT(x, "went back to", 90, 90, 410, { al: "left", i: 1, c: P.acc }); wtSeriesBlock(x, 99, D, { ink: P.ink, acc: P.acc, so: P.so }, 620, 0); }
+    function wtCXrec(x, D, P) { wtCb(x, D, P, "RECORDS"); wtT(x, "fastest &", 90, 90, 310, { al: "left", c: P.ink }); wtT(x, "slowest", 90, 90, 410, { al: "left", i: 1, c: P.acc }); wtRecBlock(x, 99, D, { ink: P.ink, acc: P.acc, so: P.so }, 620, 0); }
     function wtData(y, m0 = 0, m1 = 11, mode = "year") {
       const key = [y, m0, m1, mode].join(":") + ":" + mpDataVer; if (wtMemo[key]) return wtMemo[key];
       const inM = (d) => d.getFullYear() === y && d.getMonth() >= m0 && d.getMonth() <= m1, qn = Math.floor(m0 / 3);
@@ -25880,13 +26088,15 @@ body.stg-open .toast{z-index:9500}
       const rated = [...uniq].filter((e) => e.r > 0).sort((a, b) => b.r - a.r || b.d - a.d), tw = [...uniq].sort((a, b) => wtPg(b.b) - wtPg(a.b))[0];
       const top = (rated.length ? rated : uniq).map((e) => e.b), yr = (s) => inM(new Date(s * 1000));
       return (wtMemo[key] = {
-        y, n: inP.length, books: uniq.map((e) => e.b), pages, cm: uniq.reduce((s, e) => s + wtHt(e.b), 0), days: read.length, read: new Set(read), best,
+        y, n: inP.length, books: uniq.map((e) => e.b), pages, cm: uniq.reduce((s, e) => s + wtTh(e.b), 0), days: read.length, read: new Set(read), best,
         bm: mx ? MP_MONTHS_FULL[byM.indexOf(mx)] : "", bmN: mx, fd: Math.max(...wd) ? wtDays[wd.indexOf(Math.max(...wd))] : "", avg: mpAvg(inP),
         genres, tropes, topG: genres[0] ? genres[0][0] : "", qCount: qs.length, qb, quote, qN: qlist.length, author: at && aE.length ? at[0] : "", aBooks: aE.map((e) => e.b), aPages: aE.reduce((s, e) => s + wtPg(e.b), 0), aAvg: mpAvg(aE),
         sun: rated[0] || null, es: uniq.map((e) => ({ b: e.b, r: e.r, d: e.d })), byM: Array.from({ length: 12 }, (_, m) => inP.filter((e) => e.d.getMonth() === m).map((e) => e.b)), g5: mpTop(uniq.flatMap((e) => e.b.genres || []), 5), t5: mpTop(uniq.flatMap((e) => e.b.tropes || []), 5), tA: mpTop(uniq.map((e) => e.b.author), 5), tB: (rated.length ? rated : uniq).slice(0, 5).map((e) => ({ b: e.b, r: e.r })), tower: tw && wtPg(tw.b) ? tw.b : null, top, spot: top[0] || null, first: inP[0], last: inP[inP.length - 1],
         dnf: booksData.filter((b) => b.status === "DNF" && b.updatedAt && yr(b.updatedAt)).length,
         added: booksData.filter((b) => /Want|Wishlist/.test(b.status || "") && b.addedAt && yr(b.addedAt)).length, arch: mpArchetype(genres[0] ? genres[0][0] : ""), card: wtPickCard(uniq, inP[inP.length - 1]),
         m0, m1, mode, tag, slug, unit,
+        dna: wtDnaP(inM), fr: wtFrP(yr), prev: wtPrev(y, m0, m1, mode), mood: wtMoodP(inM), fmt: wtFmtP(uniq), ser: wtSerP(uniq, inM), rec: wtRecP(inM, read.length, pages),
+        aura: (() => { try { return inP.length ? atAura(inP) : null; } catch (er) { return null; } })(), live: new Date() <= new Date(y, m1 + 1, 0, 23, 59, 59),
         spQ: (() => { const sp = top[0]; if (!sp) return ""; const l = qs.filter((o) => o.b.id === sp.id).map((o) => qt(o.q)).filter(Boolean); return l.filter((s) => s.length <= 170).sort((a, b) => b.length - a.length)[0] || ""; })(),
         sur: (() => { const before = new Set(mpEntries().filter((e) => e.d < new Date(y, m0, 1)).map((e) => e.b.author).filter(Boolean)); return rated.find((e) => e.b.author && !before.has(e.b.author) && e.r >= 4.5) || null; })()
       });
@@ -25904,13 +26114,16 @@ body.stg-open .toast{z-index:9500}
 
     // ---------- Canvas helpers ----------
     function wtT(x, s, px, cx, y, o = {}) {
-      x.save(); x.globalAlpha = o.a == null ? 1 : o.a; x.fillStyle = o.c || WT.ink; x.textAlign = o.al || "center";
-      x.font = `${o.i ? "italic " : ""}${wtW(o)} ${px}px ${o.f || (o.b ? WTB : WTD)}`; if (o.ls) x.letterSpacing = o.ls + "px";
+      if (!o.nx) px = wtBx(px); x.save(); x.globalAlpha = o.a == null ? 1 : o.a; x.fillStyle = o.c || WT.ink; x.textAlign = o.al || "center";
+      x.font = `${o.i ? "italic " : ""}${wtW(o)} ${px}px ${o.f || (o.b ? WTB : WTD)}`;
+      { const m = x.getTransform(); if (WTX && !m.b && !m.c && WTM0) { // never let a line run off the card: shrink it to fit instead
+        const k = m.a / WTM0, X = (m.a * cx + m.e) / WTM0, al = o.al || "center", av = (al === "left" ? 1040 - X : al === "right" ? X - 40 : 2 * Math.min(X - 40, 1040 - X)) / k, w = x.measureText(s).width + (o.ls || 0) * String(s).length;
+        if (w > av && av > 20) { px = Math.max(12, Math.floor(px * av / w)); x.font = `${o.i ? "italic " : ""}${wtW(o)} ${px}px ${o.f || (o.b ? WTB : WTD)}`; } } } if (o.ls) x.letterSpacing = o.ls + "px";
       x.fillText(s, cx, y); x.restore();
     }
     function wtLines(x, s, maxW) { const out = []; let line = ""; String(s).split(/\s+/).forEach((w) => { const t = line ? line + " " + w : w; if (line && x.measureText(t).width > maxW) { out.push(line); line = w; } else line = t; }); if (line) out.push(line); return out; }
     function wtPara(x, s, px, cx, y, maxW, o = {}) {
-      x.save(); x.font = `${o.i ? "italic " : ""}${wtW(o)} ${px}px ${o.f || (o.b ? WTB : WTD)}`; const L = wtLines(x, s, maxW); x.restore();
+      px = wtBx(px); o = Object.assign({}, o, { nx: 1 }); x.save(); x.font = `${o.i ? "italic " : ""}${wtW(o)} ${px}px ${o.f || (o.b ? WTB : WTD)}`; const L = wtLines(x, s, maxW); x.restore();
       L.forEach((l, i) => wtT(x, l, px, cx, y + i * px * (o.lh || 1.28), o)); return y + L.length * px * (o.lh || 1.28);
     }
     function wtStar(x, cx, cy, r, c, a = 1, rot = 0) {
@@ -25938,7 +26151,8 @@ const WT_TH = [
     }
     // paper grain (riso feel), generated once
     let wtGrainCv;
-    function wtGrain(x, a) {
+    function wtGrain(x, a) { return; // grain removed: it muddied text
+
       if (!wtGrainCv) { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), im = g.createImageData(256, 256); for (let i = 0; i < im.data.length; i += 4) { const v = (Math.random() * 255) | 0; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); wtGrainCv = c; }
       x.save(); x.globalAlpha = a; x.globalCompositeOperation = "overlay"; x.fillStyle = x.createPattern(wtGrainCv, "repeat"); x.fillRect(0, 0, 1080, 1920); x.restore();
     }
@@ -26131,18 +26345,49 @@ function wtHead(x, T, n, eye, title, px = 100) {
       wtT(x, `On ${D.days} days, the stars saw you open a book.`, 36, 540, 1620, { i: 1, a: wtS(T, 2.8) * 0.8 });
     }
     function wtS4(x, D, T, n) {
-      const items = D.genres.length ? D.genres : D.tropes, tot = items.reduce((s, i) => s + i[1], 0) || 1, cols = [WT.rose, WT.gold, WT.sage];
-      wtHead(x, T, n, "THE ALCHEMY", "Your shelf carries a distinct aura.", 92);
-      const sw = wtS(T, 0.8, 1.6); x.save(); x.lineCap = "butt"; x.lineWidth = 150; x.globalAlpha = 0.12; x.strokeStyle = WT.ink; x.beginPath(); x.arc(540, 1050, 270, 0, 7); x.stroke(); x.restore();
-      let a = -Math.PI / 2; items.forEach(([g, c], k) => { const s = (c / tot) * Math.PI * 2 * sw; x.save(); x.lineWidth = 150; x.strokeStyle = cols[k % 3]; x.beginPath(); x.arc(540, 1050, 270, a, a + Math.max(0, s - 0.03)); x.stroke(); x.restore(); a += s; });
-      x.save(); x.strokeStyle = WT.ink; x.lineWidth = 3; x.beginPath(); x.arc(540, 1050, 345, 0, 7); x.arc(540, 1050, 195, 0, 7); x.stroke(); x.restore();
-      wtT(x, Math.round((items[0] ? items[0][1] / tot : 1) * 100 * sw) + "%", 130, 540, 1085, { a: wtS(T, 0.6, 0.6) }); wtT(x, wtEll(x, items[0] ? items[0][0] : "everything", 32, 300, 1), 32, 540, 1150, { b: 1, w: 600, a: 0.7 });
-      items.forEach(([g, c], k) => {
-        const p = wtS(T, 1.8 + k * 0.3, 0.7), y = 1530 + k * 80;
-        x.save(); x.globalAlpha = p; x.fillStyle = cols[k % 3]; x.strokeStyle = WT.ink; x.lineWidth = 3; x.beginPath(); x.arc(250, y - 14, 15, 0, 7); x.fill(); x.stroke(); x.restore();
-        wtT(x, Math.round((c / tot) * 100) + "%", 62, 300, y + 4, { al: "left", a: p }); wtT(x, g, 36, 440, y, { al: "left", b: 1, w: 600, a: p });
-      });
-      wtT(x, `The cards say: mostly ${items[0] ? items[0][0] : "everything"}, with a touch of everything else.`, 32, 540, 1790, { i: 1, a: wtS(T, 3) * 0.75 });
+      const G = (D.g5 || []).slice(0, 3), Tr = (D.t5 || []).slice(0, 5), mx = G.length ? G[0][1] : 1, c = { ink: WT.ink, acc: WT.gold, so: WT.rose };
+      wtHead(x, T, n, "THE ALCHEMY", "What you kept reaching for.", 96); const base = 1260, cols = [WT.gold, WT.rose, WT.sage];
+      G.forEach(([g, cnt], k) => { const cb = (D.top || D.books).find((b) => (b.genres || []).includes(g)), h = (160 + 220 * (cnt / mx)) * wtS(T, 0.8 + k * 0.25, 1), top = base - h, a = wtS(T, 1.2 + k * 0.25, 0.6);
+        const px2 = ([[540], [390, 690], [540, 240, 840]][G.length - 1])[k];
+        x.save(); x.fillStyle = cols[k]; x.beginPath(); x.roundRect(px2 - 135, top, 270, h, [28, 28, 0, 0]); x.fill(); x.strokeStyle = WT.ink; x.lineWidth = 4; x.stroke(); x.restore();
+        wtT(x, String(k + 1), 96, px2, top + 100, { c: wtOn(cols[k]), a }); wtT(x, `${cnt} ${cnt === 1 ? "book" : "books"}`, 30, px2, top + 145, { c: wtOn(cols[k]), b: 1, w: 700, a });
+        if (cb) { x.save(); x.globalAlpha = a; wtCover(x, D, cb, px2 - 52, top - 176, 104, 156, 10); x.restore(); }
+        wtPara(x, g, 34, px2, top - (cb ? 290 : 80), 290, { b: 1, w: 700, a, lh: 1.05 }); });
+      if (G.length) { x.save(); x.fillStyle = WT.ink; x.fillRect(90, base, 900, 8); x.restore(); }
+      let y = G.length ? base + 90 : 620;
+      if (Tr.length) { wtT(x, "tropes you couldn't resist", 48, 540, y, { i: 1, a: wtS(T, 1.8, 0.8) }); y = wtChips(x, Tr.map(([t, k2]) => (t.length > 24 ? t.slice(0, 23) + "…" : t) + "  ×" + k2), y + 40, T, 2, c); }
+      if (y < 1600) wtPara(x, G[0] ? `Mostly ${G[0][0]}, zero regrets.` : "A little bit of everything.", 44, 540, 1720, 860, { i: 1, a: wtS(T, 2.8) });
+    }
+    function wtS20(x, D, T, n) {
+      const R = D.es.filter((e) => e.r > 0), av = R.reduce((s2, e) => s2 + e.r, 0) / R.length, five = R.filter((e) => e.r >= 5), p = wtS(T, 0.5, 1);
+      wtHead(x, T, n, "THE STAR", five.length ? `${five.length} ${five.length === 1 ? "book" : "books"} got the full five stars.` : "How you rated your year.", 92);
+      wtT(x, (av * p).toFixed(1), 220, 540, 800, { a: p });
+      for (let i = 0; i < 5; i++) wtStar5(x, 372 + i * 84, 880, 32, av - i >= 0.75 ? WT.gold : WT.ink, (av - i >= 0.75 ? 1 : 0.2) * p);
+      const cnt = [1, 2, 3, 4, 5].map((k) => R.filter((e) => Math.round(e.r) === k).length), mx = Math.max(...cnt, 1), X = (i) => 170 + i * 185, Y = (v) => 1390 - 300 * (v / mx), e = wtS(T, 1, 1.6), bl = 1390;
+      x.save(); x.strokeStyle = WT.ink; x.globalAlpha = 0.2; x.lineWidth = 2; x.setLineDash([6, 10]); [0.5, 1].forEach((q) => { x.beginPath(); x.moveTo(110, Y(mx * q)); x.lineTo(970, Y(mx * q)); x.stroke(); }); x.restore();
+      const path = () => { x.beginPath(); x.moveTo(X(0), Y(cnt[0])); for (let i = 1; i < 5; i++) { const m2 = (X(i - 1) + X(i)) / 2; x.bezierCurveTo(m2, Y(cnt[i - 1]), m2, Y(cnt[i]), X(i), Y(cnt[i])); } };
+      x.save(); x.beginPath(); x.rect(0, 0, 120 + 860 * e, 1920); x.clip();
+      path(); x.lineTo(X(4), bl); x.lineTo(X(0), bl); x.closePath(); x.fillStyle = WT.gold; x.globalAlpha = 0.28; x.fill(); x.globalAlpha = 1;
+      path(); x.strokeStyle = WT.gold; x.lineWidth = 9; x.lineJoin = "round"; x.stroke(); x.restore();
+      cnt.forEach((v, i) => { const q = wtBk(T, 1.2 + i * 0.3, 0.6); if (q <= 0) return; x.save(); x.translate(X(i), Y(v)); x.scale(q, q); x.fillStyle = WT.ink; x.beginPath(); x.arc(0, 0, 18, 0, 7); x.fill(); x.strokeStyle = WT.gold; x.lineWidth = 7; x.stroke(); x.restore();
+        wtT(x, String(v), 44, X(i), Y(v) - 40, { b: 1, w: 800, a: wtC(q) }); wtT(x, `${i + 1}★`, 34, X(i), bl + 60, { b: 1, w: 700, a: 0.75 }); });
+      if (five.length) { const bs = five.slice(0, 6).map((e) => e.b), m = bs.length, w = 118, x0 = 540 - (m * w + (m - 1) * 18) / 2;
+        wtT(x, "your five-star shelf", 40, 540, 1530, { i: 1, a: wtS(T, 2.4, 0.6) });
+        bs.forEach((b, k) => { const q = wtBk(T, 2.6 + k * 0.12, 0.6); if (q <= 0) return; x.save(); x.translate(x0 + k * (w + 18) + w / 2, 1660); x.rotate((k - (m - 1) / 2) * 0.04); x.scale(q, q); wtCover(x, D, b, -w / 2, -88, w, 177, 10); x.restore(); }); }
+    }
+    // Months as bars built from the actual covers, like the Stats page
+    function wtS21(x, D, T, n) {
+      wtHead(x, T, n, "THE SEASONS", D.bm ? `${D.bm} was your month.` : "Your year, month by month.", 96);
+      const mx = Math.max(1, ...D.byM.map((a) => a.length)), W = 740, sw = W / mx;
+      D.byM.forEach((bs, i) => { const y = 580 + i * 100, p = wtS(T, 0.6 + i * 0.08, 0.9);
+        wtT(x, MP_MONTHS_FULL[i].slice(0, 3), 34, 90, y + 52, { al: "left", b: 1, w: 700, a: 0.85 });
+        x.save(); x.globalAlpha = 0.14; x.fillStyle = WT.ink; x.beginPath(); x.roundRect(200, y, W, 78, 22); x.fill(); x.restore();
+        if (!bs.length) return; const w = Math.max(30, bs.length * sw * p);
+        x.save(); x.beginPath(); x.roundRect(200, y, w, 78, 22); x.clip();
+        bs.forEach((b, k) => { const bx = 200 + k * sw; if (!wtSpineArt(x, D, b, bx, y, Math.ceil(sw) + 1, 78)) { x.fillStyle = wtDomC(D, b) || WT.rose; x.fillRect(bx, y, Math.ceil(sw) + 1, 78); } if (sw > 8) { x.fillStyle = "rgba(0,0,0,.25)"; x.fillRect(bx, y, 2, 78); } });
+        x.restore(); x.save(); x.strokeStyle = WT.ink; x.lineWidth = 3; x.beginPath(); x.roundRect(200, y, w, 78, 22); x.stroke(); x.restore();
+        const tx = Math.min(200 + w + 14, 916); x.save(); x.globalAlpha = p; x.fillStyle = WT.ink; x.beginPath(); x.roundRect(tx, y + 16, 74, 46, 23); x.fill(); x.restore();
+        wtT(x, String(bs.length), 30, tx + 37, y + 50, { c: wtOn(WT.ink), b: 1, w: 800, a: p }); });
     }
     function wtS5(x, D, T, n) {
       wtHead(x, T, n, "THE ECHOES", "Words the stars made you keep.", 92);
@@ -26176,14 +26421,11 @@ function wtHead(x, T, n, eye, title, px = 100) {
     }
     function wtS8(x, D, T, n) {
       wtHead(x, T, n, "THE UNWRITTEN", "Not every path was meant to be walked.", 92);
-      const rows = [["PATHS WALKED", D.n, WT.rose], ["PATHS FORETOLD", D.added, WT.gold], ["PATHS ABANDONED", D.dnf, WT.sage]], mx = Math.max(...rows.map((r) => r[1]), 1);
-      rows.forEach(([l, v, c], i) => {
-        const p = wtS(T, 0.8 + i * 0.3, 1), y = 790 + i * 270;
-        wtT(x, l, 26, 90, y + 20, { al: "left", c: WT.gold, b: 1, w: 700, ls: 5, a: p }); wtT(x, String(Math.round(v * p)), 120, 990, y + 30, { al: "right", a: p });
-        x.save(); x.globalAlpha = 0.12; x.fillStyle = WT.ink; x.beginPath(); x.roundRect(90, y + 60, 900, 76, 38); x.fill(); x.restore();
-        if (v) { x.fillStyle = c; x.beginPath(); x.roundRect(90, y + 60, Math.max(76, 900 * (v / mx) * p), 76, 38); x.fill(); x.strokeStyle = WT.ink; x.lineWidth = 3; x.stroke(); }
-      });
-      wtPara(x, D.n > D.added ? `A rare omen: you walked ${D.n} paths and foretold ${D.added}. Your TBR actually shrank.` : D.dnf ? `You protected your peace and let ${D.dnf} go. The cards approve.` : `You foretold ${D.added} and walked ${D.n}. The pile grows; so does the hope.`, 36, 540, 1620, 800, { i: 1, a: wtS(T, 2.6) * 0.85 });
+      const rows = [["finished", D.n, WT.rose], ["added to TBR", D.added, WT.gold], ["let go", D.dnf, WT.sage]], mx = Math.max(...rows.map((r) => r[1]), 1);
+      rows.forEach(([l, v, col], i) => { const p = wtBk(T, 0.8 + i * 0.3, 0.8), r = (60 + 120 * Math.sqrt(v / mx)) * Math.max(0, p), cx = 220 + i * 320, cy = 1010 + (i % 2 ? 90 : -40);
+        x.save(); x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.strokeStyle = WT.ink; x.lineWidth = 4; x.stroke(); x.restore();
+        wtT(x, String(v), 96, cx, cy + 34, { c: wtOn(col), a: wtC(p) }); wtT(x, l, 32, cx, cy + 250, { b: 1, w: 700, a: wtC(p) }); });
+      wtPara(x, D.n > D.added ? `Rare omen: you finished ${D.n} and only added ${D.added}. Your TBR actually shrank.` : D.dnf ? `You protected your peace and let ${D.dnf} go. The cards approve.` : `You added ${D.added} and finished ${D.n}. The pile grows; so does the hope.`, 36, 540, 1560, 820, { i: 1, a: wtS(T, 2.6) });
     }
     function wtS9(x, D, T, n) {
       wtHead(x, T, n, "THE BOOKENDS", "Where the year began, and where the cards stand.", 84);
@@ -26195,7 +26437,7 @@ function wtHead(x, T, n, eye, title, px = 100) {
         wtT(x, lb, 24, cx, 1640, { c: WT.gold, b: 1, w: 700, ls: 4, a: p }); wtT(x, dt(e), 44, cx, 1700, { a: p }); wtPara(x, e.b.title, 28, cx, 1750, 420, { b: 1, a: p * 0.7 });
       });
     }
-    function wtEll(x, s, px, maxW, b) { x.save(); x.font = `${b ? "600 " : "400 "}${px}px ${b ? WTB : WTD}`; let t = String(s); while (t.length > 1 && x.measureText(t).width > maxW) t = t.slice(0, -1); x.restore(); return t === String(s) ? t : t.trim() + "…"; }
+    function wtEll(x, s, px, maxW, b) { px = wtBx(px); x.save(); x.font = `${b ? "600 " : WTW + " "}${px}px ${b ? WTB : WTD}`; let t = String(s); while (t.length > 1 && x.measureText(t).width > maxW) t = t.slice(0, -1); x.restore(); return t === String(s) ? t : t.trim() + "…"; }
     function wtFx(x, s, px, maxW, b, ls) { x.save(); if (ls) x.letterSpacing = ls + "px"; for (; px > 16; px -= 1) { x.font = `${b ? 700 : WTW} ${px}px ${b ? WTB : WTD}`; if (x.measureText(s).width <= maxW) break; } x.restore(); return px; }
     function wtS10(x, D, T) {
       const C = D.card || WT_ARC.fool, p = wtS(T, 0.2, 1.2), bs = (D.top && D.top.length ? D.top : D.books).slice(0, 3), m = bs.length;
@@ -26350,26 +26592,64 @@ function wtHead(x, T, n, eye, title, px = 100) {
       let px = 56; x.save(); x.letterSpacing = "3px"; for (; px > 22; px -= 2) { x.font = `700 ${px}px ${WTB}`; if (x.measureText(label).width <= 580) break; } x.restore();
       wtT(x, label, px, 540, 1716 + px * 0.35, { c: a2, ls: 3, b: 1, w: 700 }); wtStar(x, 222, 1716, 11, a2); wtStar(x, 858, 1716, 11, a2);
       R(() => { x.beginPath(); x.roundRect(46, 46, 988, 1828, 56); x.clip(); const p = (T * 0.18) % 1.6 - 0.3, sg = x.createLinearGradient(p * 1700 - 300, 0, p * 1700, 700); sg.addColorStop(0, "rgba(255,255,255,0)"); sg.addColorStop(0.5, "rgba(255,255,255,.14)"); sg.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = sg; x.fillRect(0, 0, 1080, 1920); });
-      wtGrain(x, 0.16);
     }
     function wtSlidesTarot(D) {
       const S = [{ k: "open", l: "Opening", nm: "THE READER", f: wtS1 }, { k: "scale", l: "Foundation", nm: "THE FOUNDATION", f: wtS2 }, { k: "devotion", l: "Devotion", nm: "THE DEVOTION", f: wtS3 }];
+      if (D.byM.filter((a) => a.length).length >= 2) S.push({ k: "seasons", l: "Seasons", nm: "THE SEASONS", f: wtS21 });
       if (D.genres.length || D.tropes.length) S.push({ k: "alchemy", l: "Alchemy", nm: "THE ALCHEMY", f: wtS4 });
       if (D.qb && D.quote) S.push({ k: "echoes", l: "Echoes", nm: "THE ECHOES", f: wtS5 });
       if (D.author) S.push({ k: "author", l: "Familiar voice", nm: "THE FAMILIAR VOICE", f: wtS6 });
       if (D.books.length >= 2) S.push({ k: "duality", l: "Sun & Tower", nm: "THE DUALITY", f: wtS7 });
+      if (D.es.filter((e) => e.r > 0).length >= 3) S.push({ k: "stars", l: "Ratings", nm: "THE STAR", f: wtS20 });
       if (D.added || D.dnf) S.push({ k: "unwritten", l: "Unwritten", nm: "THE UNWRITTEN", f: wtS8 });
       if (D.first && D.last && D.first.b.id !== D.last.b.id) S.push({ k: "bookends", l: "Bookends", nm: "THE BOOKENDS", f: wtS9 });
+      if (wtHasDna(D)) S.push({ k: "hours", l: "Hourglass", nm: "THE HOURGLASS", f: wtS12 });
+      if (wtHasFr(D)) S.push({ k: "letgo", l: "Letting go", nm: "THE LETTING GO", f: wtS13 });
+      if (wtHasMood(D)) S.push({ k: "afterglow", l: "Afterglow", nm: "THE AFTERGLOW", f: wtS15 });
+      if (wtHasAura(D)) S.push({ k: "mirror", l: "Reading aura", nm: "THE MIRROR", f: wtS16 });
+      if (wtHasFmt(D)) S.push({ k: "vessel", l: "Format", nm: "THE VESSEL", f: wtS17 });
+      if (wtHasSer(D)) S.push({ k: "constellation", l: "Series", nm: "THE CONSTELLATION", f: wtS18 });
+      if (wtHasRec(D)) S.push({ k: "hermit", l: "Records", nm: "THE HERMIT", f: wtS19 });
+      if (wtHasCmp(D)) S.push({ k: "yoy", l: "Year on year", nm: "THE WHEEL OF FORTUNE", f: wtS14 });
       S.push({ k: "fate", l: "Fate", nm: "THE DRAWING", ix: true, f: wtFate });
       S.push({ k: "reveal", l: "Your card", nm: `YOUR ${D.y} ARCHETYPE`, f: wtS10 }, { k: "recap", l: "Final reading", nm: "THE FINAL READING", f: wtS11 });
             return S.map((s, i) => s.k === "reveal" ? { k: s.k, l: s.l, f: (x, d, T) => wtArcCard(x, d, T, s.nm) } : s.ix ? { k: s.k, l: s.l, ix: true, f: (x, d, T) => {
         WTD = WTD1; WTB = WTB1; WTW = 600; Object.assign(WT, { ink: "#F5EBD9", gold: "#E8C77A", line: "#1E181A", rose: "#9B8BB4", sage: "#E8A598" }); s.f(x, d, T);
       } } : ({ k: s.k, l: s.l, f: (x, d, T) => {
-        WTD = WTD1; WTB = WTB1; WTW = 600; const th = WT_TH[i % WT_TH.length]; Object.assign(WT, { ink: th.ink, gold: th.acc, line: th.line, rose: th.c1, sage: th.c3 });
-        wtBase(x, T, th, i, (i > 0 && s.k !== "reveal" && s.k !== "recap" ? wtRoman[i - 1] + " · " : "") + s.nm);
-        x.save(); x.beginPath(); x.roundRect(134, 124, 812, 1510, 14); x.clip(); x.translate(146, 185); x.scale(0.73, 0.73); s.f(x, d, T, wtRoman[i - 1]); x.restore();
-        wtGrain(x, 0.22);
+        WTD = WTD1; WTB = WTB1; WTW = 600; const th = WT_JOY[i % WT_JOY.length]; Object.assign(WT, { ink: th.ink, gold: th.acc, line: th.ink, rose: th.c1, sage: th.c3 });
+        WTM0 = x.getTransform().a || 1; wtJoyBase(x, T, th, i > 0 && s.k !== "recap" ? wtRoman[i - 1] : "", s.nm);
+        x.save(); x.translate(540, 980); x.scale(0.92, 0.92); x.translate(-540, -980); WTX = true; try { s.f(x, d, T, wtRoman[i - 1]); } finally { WTX = false; x.restore(); }
       } }));
+    }
+    // Cheerful flat backdrop: solid colour, faint drifting dots, two soft corner blobs, title pill on top
+    function wtChips(x, items, y, T, t0, c, x0 = 90, x1 = 990) {
+      let cx = x0; items.forEach((s2, k) => { const f = k ? c.ink : c.acc, p = wtBk(T, t0 + k * 0.15, 0.6);
+        x.save(); x.font = `700 ${wtBx(36)}px ${WTB}`; const w = Math.min(x1 - x0, x.measureText(s2).width + 70); x.restore();
+        if (cx + w > x1 && cx > x0) { cx = x0; y += 112; }
+        x.save(); x.globalAlpha = wtC(p); x.translate(cx + w / 2, y + 46); x.scale(p, p); x.fillStyle = f; x.beginPath(); x.roundRect(-w / 2, -46, w, 92, 46); x.fill(); x.restore();
+        wtT(x, s2, 36, cx + w / 2, y + 62, { b: 1, w: 700, c: wtOn(f), a: wtC(p) }); cx += w + 18; });
+      return y + 92;
+    }
+    function wtJoyBase(x, T, th, num, name) {
+      const ink = th.ink;
+      x.fillStyle = th.bg; x.fillRect(0, 0, 1080, 1920);
+      x.save(); x.fillStyle = ink; x.globalAlpha = 0.05; const o = (T * 12) % 120;
+      for (let r = -1; r < 18; r++) for (let c = -1; c < 11; c++) { x.beginPath(); x.arc(c * 120 + (r % 2) * 60 + o, r * 120 + 60, 8, 0, 7); x.fill(); } x.restore();
+      x.save(); x.translate(540, 980); x.rotate(T * 0.03); x.fillStyle = ink; x.globalAlpha = 0.04; for (let i = 0; i < 24; i += 2) { x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 1300, i * Math.PI / 12, (i + 1) * Math.PI / 12); x.fill(); } x.restore();
+      x.save(); x.globalAlpha = 0.4; x.fillStyle = th.c1; x.beginPath(); x.arc(1080, 260, 150, 0, 7); x.fill(); x.fillStyle = th.c3; x.beginPath(); x.arc(0, 1620, 170, 0, 7); x.fill(); x.restore();
+      // printed card frame: heavy outer line, dotted inner line, rounded-in corners
+      x.save(); x.strokeStyle = ink; x.lineWidth = 7; x.beginPath(); x.roundRect(34, 34, 1012, 1852, 40); x.stroke();
+      x.lineWidth = 4; x.lineCap = "round"; x.setLineDash([1, 15]); x.globalAlpha = 0.6; x.beginPath(); x.roundRect(58, 58, 964, 1804, 26); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; x.lineWidth = 2.5; x.beginPath(); x.roundRect(74, 74, 932, 1772, 18); x.stroke(); x.restore();
+      [[74, 74], [1006, 74], [74, 1846], [1006, 1846]].forEach(([a, b], i) => { x.fillStyle = th.bg; x.beginPath(); x.arc(a, b, 32, 0, 7); x.fill(); x.strokeStyle = ink; x.lineWidth = 2.5; x.stroke(); x.save(); x.translate(a, b); x.rotate(Math.sin(T * 0.8 + i) * 0.1); wtSuit(x, i, 16, ink, 3); x.restore(); });
+      // numeral medallion
+      x.save(); x.strokeStyle = ink; x.lineWidth = 3; x.beginPath(); x.moveTo(250, 128); x.lineTo(460, 128); x.moveTo(620, 128); x.lineTo(830, 128); x.stroke(); x.restore();
+      wtCres(x, 235, 128, 12, ink, 0); wtCres(x, 845, 128, 12, ink, 1);
+      x.save(); x.fillStyle = ink; x.beginPath(); x.arc(540, 128, 66, 0, 7); x.fill(); x.strokeStyle = th.bg; x.lineWidth = 3; x.beginPath(); x.arc(540, 128, 56, 0, 7); x.stroke(); x.restore();
+      if (num) { x.save(); x.font = `700 44px ${WTB1}`; const k = Math.min(1, 92 / x.measureText(num).width); x.restore(); wtT(x, num, Math.floor(44 * k), 540, 128 + 15 * k, { c: th.bg, f: WTB1, w: 700 }); } else wtStar(x, 540, 128, 30, th.bg, 1, T * 0.4);
+      // name plaque
+      x.save(); x.fillStyle = ink; x.beginPath(); x.roundRect(170, 1756, 740, 92, 46); x.fill(); x.strokeStyle = th.bg; x.lineWidth = 3; x.beginPath(); x.roundRect(182, 1768, 716, 68, 34); x.stroke(); x.restore();
+      x.save(); x.font = `700 38px ${WTB1}`; x.letterSpacing = "4px"; const w = x.measureText(name).width; x.restore();
+      wtT(x, name, Math.floor(38 * Math.min(1, 600 / w)), 540, 1815, { c: th.bg, f: WTB1, w: 700, ls: 4 }); wtStar(x, 215, 1802, 10, th.bg); wtStar(x, 865, 1802, 10, th.bg);
     }
 
     // ---------- Kinetic editorial story slides (Monthly / Quarterly / Mid-Year) ----------
@@ -26487,6 +26767,17 @@ function wtHead(x, T, n, eye, title, px = 100) {
           [["ADDED", D.added, s.a2], ["FINISHED", D.n, s.a1]].forEach(([l, v, c], i) => { const mx = Math.max(D.added, D.n, 1), w = Math.max(300, (v / mx) * 900) * wtEz(T, 0.4 + i * 0.2, 0.9), y = 960 + i * 300; x.fillStyle = c; x.beginPath(); x.roundRect(90, y, w, 250, 36); x.fill(); const ee = Math.max(0, Math.min(1, (T - 0.7 - i * 0.2) / 0.4)); tx(x, ee, String(cnt(v, T, 0.5 + i * 0.2, 0.9)), 170, 130, y + 190, { al: "left", c: on(c) }); tx(x, ee, l, 24, 960, y + 52, { al: "right", c: on(c), b: 1, w: 700, ls: 4, a: 0.8 }); }); } });
         S.push({ k: "wrap", l: "Closing", f: wrap("Six months in the books.", "Six more to go", "MARKD. ARCHIVE") });
       }
+      { const ex = [], big = (x, e, t, s) => { x.save(); x.translate(0, (1 - e) * 40); const end = pg(x, e, t, 96, 90, 330, 900, { al: "left", c: s.fg, lh: 1 }); x.restore(); return end; };
+        if (wtHasDna(D)) ex.push({ k: "hours", l: "Reading hours", f: (x, T, s) => { base(x, s, "READING DNA"); const end = big(x, wtEz(T, 0, 0.6), wtDnaTitle(D), s); wtDnaBlock(x, T, D, { ink: s.fg, acc: s.a1, so: s.a2 }, Math.max(end + 70, 760), 0.5); } });
+        if (wtHasFr(D)) ex.push({ k: "letgo", l: "Letting go", f: (x, T, s) => { base(x, s, "READING FRICTION"); const end = big(x, wtEz(T, 0, 0.6), wtFrTitle(D), s); wtFrBlock(x, T, D, { ink: s.fg, acc: s.a1, so: s.a2 }, Math.max(end + 70, 760), 0.5); } });
+        const mk = (k, l, eye, ttl, blk, y1) => ({ k, l, f: (x, T, s) => { base(x, s, eye); const end = big(x, wtEz(T, 0, 0.6), ttl(D), s); blk(x, T, D, { ink: s.fg, acc: s.a1, so: s.a2 }, Math.max(end + 70, y1), 0.5); } });
+        if (wtHasMood(D)) ex.push(mk("afterglow", "Afterglow", "AFTERGLOW", wtMoodTitle, wtMoodBlock, 640));
+        if (wtHasAura(D)) ex.push(mk("mirror", "Reading aura", "READING AURA", wtAuraTitle, wtAuraBlock, 700));
+        if (wtHasFmt(D)) ex.push(mk("vessel", "Format", "FORMAT", wtFmtTitle, wtFormatBlock, 760));
+        if (wtHasSer(D)) ex.push(mk("constellation", "Series", "SERIES", wtSerTitle, wtSeriesBlock, 760));
+        if (wtHasRec(D)) ex.push(mk("hermit", "Records", "RECORDS", wtRecTitle, wtRecBlock, 760));
+        if (wtHasCmp(D)) ex.push({ k: "vs", l: "Vs last " + D.unit, f: (x, T, s) => { base(x, s, "VS " + D.prev.label.toUpperCase()); const end = big(x, wtEz(T, 0, 0.6), wtCmpTitle(D), s); wtCmpBlock(x, T, D, { ink: s.fg, acc: s.a1, so: s.a2 }, Math.max(end + 70, 760), 0.5); } });
+        if (ex.length) S.splice(S.length - 1, 0, ...ex); }
       const n = S.length, cyc = ["tint", "paper", "deep", "paper", "tint"];
       return S.map((s, i) => { const nmx = i === 0 ? "dark" : i === n - 1 ? "paper" : cyc[(i - 1) % 5]; return { k: s.k, l: s.l, f: (x, d, T) => { WTD = WTD0; WTB = WTB0; WTW = 400; s.f(x, T, sf(nmx)); } }; });
     }
@@ -26528,7 +26819,7 @@ function wtHead(x, T, n, eye, title, px = 100) {
         wtPara(x, b.title, 26, cx, top + 200, 250, { b: 1, c: r === 1 ? P.bg : P.ink, a: 0.85, lh: 1.2 });
       });
     }
-    const WT_OBJ = [[8, "a smartphone"], [12, "a coffee mug"], [30, "a school ruler"], [45, "a house cat"], [55, "a cabin suitcase"], [75, "a dining table"], [100, "an acoustic guitar"], [150, "a 12-year-old"], [180, "a fridge"], [200, "a standard doorway"], [300, "a basketball hoop"], [440, "a double-decker bus"], [500, "a giraffe"], [1000, "a three-story house"]];
+    const WT_OBJ = [[4, "a golf ball"], [7, "a tennis ball"], [8, "a smartphone"], [12, "a coffee mug"], [30, "a school ruler"], [45, "a house cat"], [55, "a cabin suitcase"], [75, "a dining table"], [100, "an acoustic guitar"], [150, "a 12-year-old"], [180, "a fridge"], [200, "a standard doorway"], [300, "a basketball hoop"], [440, "a double-decker bus"], [500, "a giraffe"], [1000, "a three-story house"]];
     function wtCF(x, D, P) {
       x.fillStyle = "#FAF4EB"; x.fillRect(0, 0, 1080, 1920); const mono = "'JetBrains Mono','Courier New',monospace", m = (s, px, cx, y, al, w) => { x.save(); x.font = `${w || 400} ${px}px ${mono}`; x.fillStyle = "#26140D"; x.textAlign = al || "left"; x.fillText(s, cx, y); x.restore(); };
       x.save(); x.shadowColor = "rgba(0,0,0,.3)"; x.shadowBlur = 40; x.shadowOffsetY = 16; x.fillStyle = "#FFFDF7"; x.beginPath(); x.moveTo(110, 110); x.lineTo(970, 110); x.lineTo(970, 1770);
@@ -26570,14 +26861,14 @@ function wtHead(x, T, n, eye, title, px = 100) {
       const base = 1740, mxcm = Math.max(cm * 1.18, 1), sc = 1150 / mxcm, sx = 90, sw = 250; let last = 1e9;
       [...WT_OBJ].filter((o) => o[0] <= mxcm).reverse().forEach((o) => { const y = base - o[0] * sc; if (Math.abs(y - last) < 70) return; last = y; x.save(); x.strokeStyle = P.ink; x.globalAlpha = 0.35; x.lineWidth = 3; x.setLineDash([10, 10]); x.beginPath(); x.moveTo(sx, y); x.lineTo(640, y); x.stroke(); x.restore();
         wtT(x, o[1], 26, sx + sw + 24, y - 10, { al: "left", c: P.ink, b: 1, w: 600, a: 0.8 }); wtT(x, wtCmV(o[0]), 22, sx + sw + 24, y + 22, { al: "left", c: P.acc, b: 1, w: 700 }); });
-      let y = base; D.books.forEach((b) => { const h = wtHt(b) * sc, bh = Math.max(2, h - 1.5), c = shColor(b); y -= h;
+      let y = base; D.books.forEach((b) => { const h = wtTh(b) * sc, bh = Math.max(2, h - 1.5), c = shColor(b); y -= h;
         x.save(); x.beginPath(); x.roundRect(sx, y, sw, bh, 3); x.fillStyle = c; x.fill(); x.clip(); const art = wtSpineArt(x, D, b, sx, y, sw, bh); if (art) wtSpineShade(x, sx, y, sw, bh);
         x.fillStyle = "rgba(255,255,255,.16)"; x.fillRect(sx, y, sw, 2); if (h >= 22) { x.font = `400 ${Math.min(28, Math.round(h * 0.55))}px ${WTD}`; x.fillStyle = art || wtDark(c) ? "#FFFDF9" : "#26140D"; if (art) { x.shadowColor = "rgba(0,0,0,.85)"; x.shadowBlur = 8; } x.textAlign = "left"; x.fillText(wtEll(x, b.title, 28, sw - 24), sx + 12, y + h * 0.66); } x.restore(); });
       wtStar(x, sx + sw / 2, y - 34, 22, P.acc); wtT(x, "you", 24, sx + sw / 2, y - 64, { c: P.acc, b: 1, w: 700, ls: 4 });
       const tile = (cx, cy, w, h, lab, big, sub, fill) => { x.save(); x.globalAlpha = fill ? 1 : 0.13; x.fillStyle = fill || P.ink; x.beginPath(); x.roundRect(cx, cy, w, h, 24); x.fill(); if (!fill) { x.globalAlpha = 0.4; x.strokeStyle = P.ink; x.lineWidth = 3; x.stroke(); } x.restore(); const tc = fill ? P.bg : P.ink;
         wtT(x, lab, 20, cx + 28, cy + 44, { al: "left", c: fill ? P.bg : P.acc, b: 1, w: 700, ls: 3 }); wtT(x, big, 66, cx + 28, cy + 118, { al: "left", c: tc }); if (sub) wtPara(x, sub, 24, cx + 28, cy + 158, w - 56, { al: "left", c: tc, b: 1, a: 0.75, lh: 1.2 }); };
       tile(680, 480, 310, 290, "YOUR STACK", wtCm(D), cur ? `That's ${(cm / cur[0]).toFixed(1).replace(/\.0$/, "")}× ${cur[1]}.${nxt ? ` ${Math.round(nxt[0] - cm)} cm shy of ${nxt[1]}.` : ""}` : "Every stack starts somewhere.", P.acc);
-      if (D.tower) { tile(680, 800, 310, 270, "BIGGEST BOOK", wtFmt(wtPg(D.tower)) + " p", "", null); wtCover(x, D, D.tower, 708, 930, 88, 132, 8, false); wtPara(x, D.tower.title, 24, 812, 960, 160, { al: "left", c: P.ink, b: 1, lh: 1.15 }); wtT(x, wtHt(D.tower) + " cm tall", 22, 812, 1040, { al: "left", c: P.ink, b: 1, a: 0.6 }); }
+      if (D.tower) { tile(680, 800, 310, 270, "BIGGEST BOOK", wtFmt(wtPg(D.tower)) + " p", "", null); wtCover(x, D, D.tower, 708, 930, 88, 132, 8, false); wtPara(x, D.tower.title, 24, 812, 960, 160, { al: "left", c: P.ink, b: 1, lh: 1.15 }); wtT(x, wtTh(D.tower).toFixed(1) + " cm thick", 22, 812, 1040, { al: "left", c: P.ink, b: 1, a: 0.6 }); }
       tile(680, 1100, 310, 190, "AVERAGE BOOK", Math.round(D.pages / D.n) + " p", "", null); tile(680, 1320, 310, 190, "PAGES TURNED", wtFmt(D.pages), "", null); tile(680, 1540, 310, 190, "BOOKS", String(D.n), "", null);
     }
     function wtRows(x, D, P, eye, t1, t2, rows, foot) {
@@ -26649,6 +26940,8 @@ function wtHead(x, T, n, eye, title, px = 100) {
       C.push({ k: "shelf", l: "On the shelf", f: wtCE }, { k: "rowsM", l: D.mode === "month" ? "Month in weeks" : D.mode === "year" ? "Year in rows" : "Months in rows", f: wtCG }); if (D.es.some((e) => e.r > 0)) C.push({ k: "rowsR", l: "Stars in a row", f: wtCI });
       if (D.g5.length) C.push({ k: "rowsG", l: "Shelved by vibe", f: wtCK }); C.push({ k: "calendar", l: "Wall calendar", f: wtCL }); if (D.books.length >= 3) C.push({ k: "road", l: "Reading road", f: wtCM });
       if (D.es.some((e) => e.r > 0)) C.push({ k: "journal", l: "Journal", f: wtCN }, { k: "tiers", l: "Tier list", f: wtCH }); C.push({ k: "receipt", l: "Receipt", f: wtCF }); if (D.g5.length || D.t5.length) C.push({ k: "wheel", l: "Flavour wheel", f: wtCJ });
+      if (wtHasDna(D)) C.push({ k: "dna", l: "Reading DNA", f: wtCXdna }); if (wtHasFr(D)) C.push({ k: "friction", l: "Reading friction", f: wtCXfr }); if (wtHasMood(D)) C.push({ k: "afterglow", l: "Afterglow", f: wtCXmood }); if (wtHasAura(D)) C.push({ k: "aura", l: "Reading aura", f: wtCXaura }); if (wtHasFmt(D)) C.push({ k: "format", l: "Format", f: wtCXfmt }); if (wtHasSer(D)) C.push({ k: "series", l: "Series", f: wtCXser }); if (wtHasRec(D)) C.push({ k: "records", l: "Records", f: wtCXrec });
+      if (wtHasCmp(D)) C.push({ k: "vs", l: "Vs last " + D.unit, f: wtCXcmp });
       return C.map((c) => ({ k: c.k, l: c.l, f: (x, d) => { WTD = WTD0; WTB = WTB0; WTW = 400; c.f(x, d, P); } }));
     }
 
@@ -30383,5 +30676,405 @@ html .bd-chip:not(.is-more){color:var(--choco-deep)}
 #mk-ptr.spin i{animation:mkPtrSpin .8s linear infinite}
 @keyframes mkPtrSpin{to{transform:rotate(360deg)}}
 </style>
+<style id="br-style">
+/* ===== Buddy Read ===== */
+.br-wrap{display:flex;flex-direction:column;gap:14px}
+.br-head{background:var(--cream-card);border:1px solid var(--border-soft);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.br-title{font-family:var(--font-display);font-size:30px;font-weight:400;line-height:1.05;letter-spacing:-.01em;color:var(--choco-deep)}
+.br-sub{font-size:12.5px;line-height:1.5;color:var(--choco-muted)}
+.br-seats{display:flex;align-items:center;gap:10px}
+.br-avs{display:flex;padding-left:8px}
+.br-av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--cream-bg);border:2px solid var(--cream-card);margin-left:-8px;flex-shrink:0}
+.br-seat-t{font-size:12px;color:var(--choco-muted);flex:1}
+.br-inv{border:1px solid var(--border-soft);background:transparent;color:var(--choco-deep);font:inherit;font-size:12px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer}
+.br-demo-note{font-size:11px;color:var(--choco-muted);opacity:.85}
+.br-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--cream-surface);border-radius:999px;padding:3px}
+.br-seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);background:var(--cream-card);border-radius:999px;box-shadow:0 1px 3px rgba(var(--shadow-rgb),.14);transition:transform .28s cubic-bezier(.3,.8,.3,1)}
+.br-seg[data-i="1"]::before{transform:translateX(calc(100% - 0px))}
+.br-seg button{position:relative;z-index:1;border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--choco-muted);padding:9px 0;border-radius:999px;cursor:pointer}
+.br-seg button.on{color:var(--choco-deep)}
+.br-pane{display:flex;flex-direction:column;gap:14px}
+.br-demo{background:var(--cream-surface);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.br-demo-h{font-size:11.5px;color:var(--choco-muted)}
+.br-chips{display:flex;gap:6px}
+.br-chip{border:1px solid var(--border-soft);background:transparent;color:var(--choco-muted);font:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer}
+.br-chip.on{background:var(--choco-deep);border-color:var(--choco-deep);color:var(--cream-bg)}
+.br-range{width:100%;accent-color:var(--terracotta)}
+.br-val{font-size:12px;font-weight:600;color:var(--choco-deep)}
+.br-compose{display:flex;gap:8px;align-items:center;background:var(--cream-card);border:1px solid var(--border-soft);border-radius:16px;padding:8px 8px 8px 14px}
+.br-compose input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:13px;color:var(--choco-deep);outline:none}
+.br-compose input::placeholder{color:var(--choco-muted);opacity:.7}
+.br-seal-btn{border:0;background:var(--choco-deep);color:var(--cream-bg);font:inherit;font-size:12px;font-weight:700;padding:9px 14px;border-radius:999px;cursor:pointer;flex-shrink:0}
+.br-list{display:flex;flex-direction:column}
+.br-row{display:grid;grid-template-columns:18px 1fr;column-gap:14px;align-items:stretch}
+.br-rail{position:relative;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(var(--choco-deep-rgb),.13) 3px 4px),var(--cream-surface)}
+.br-row.r1 .br-rail{background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(var(--choco-deep-rgb),.2) 3px 4px),color-mix(in srgb,var(--choco-deep) 20%,var(--cream-card))}
+.br-row.r2 .br-rail{background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.18) 3px 4px),color-mix(in srgb,var(--choco-deep) 62%,var(--cream-card))}
+.br-flag{position:absolute;top:2px;left:-4px;width:26px;height:32px;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);box-shadow:0 2px 4px rgba(var(--shadow-rgb),.3)}
+.br-cell{padding:0 0 14px;min-width:0}
+.br-mk{display:flex;align-items:center;gap:8px;min-height:34px;flex-wrap:wrap}
+.br-mk b{font-size:13.5px;color:var(--choco-deep)}
+.br-mk span{font-size:12px;color:var(--choco-muted)}
+.br-edge{font-size:11.5px;color:var(--choco-muted);min-height:20px}
+.br-same{display:inline-block;font-size:10.5px;font-weight:700;color:var(--sage-accent);border:1.5px solid var(--sage-accent);border-radius:5px;padding:1px 6px;transform:rotate(-4deg)}
+.br-note{border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.br-note.is-open{background:var(--cream-card);border:1px solid var(--border-soft);box-shadow:0 1px 0 rgba(var(--shadow-rgb),.04)}
+.br-note.is-sealed{flex-direction:row;align-items:center;gap:12px;cursor:pointer;border:1px solid var(--border-soft);background:linear-gradient(172deg,rgba(var(--choco-deep-rgb),.07) 0 44%,transparent 44%),var(--cream-surface);transform:rotate(-.5deg)}
+.br-note.is-sealed:nth-of-type(even){transform:rotate(.5deg)}
+.br-note-h{display:flex;align-items:center;gap:8px}
+.br-dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-style:normal;font-weight:700;color:var(--cream-bg);flex-shrink:0}
+.br-note-h b{font-size:12.5px;color:var(--choco-deep)}
+.br-pg{margin-left:auto;font-size:11.5px;color:var(--choco-muted)}
+.br-note p{font-size:13.5px;line-height:1.5;color:var(--choco-deep)}
+.br-ft{font-size:11px;color:var(--choco-muted);border-top:1px dashed var(--border-soft);padding-top:6px}
+.br-seal{width:34px;height:34px;border-radius:50%;flex-shrink:0;position:relative;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--terracotta) 78%,#fff),var(--terracotta) 60%,color-mix(in srgb,var(--terracotta) 70%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 4px rgba(var(--shadow-rgb),.25)}
+.br-seal::after{content:"";position:absolute;inset:6px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55)}
+.br-sl-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.br-sl-t b{font-size:13px;color:var(--choco-deep)}
+.br-sl-t span{font-size:11.5px;color:var(--choco-muted)}
+.br-note.just{animation:brUnseal .7s cubic-bezier(.3,.8,.3,1)}
+@keyframes brUnseal{0%{transform:rotate(-.5deg) scale(.96);background:var(--cream-surface);box-shadow:0 0 0 0 rgba(200,90,68,.0)}35%{transform:rotate(1.2deg) scale(1.03);box-shadow:0 0 0 6px rgba(200,90,68,.22)}100%{transform:none;box-shadow:0 1px 0 rgba(var(--shadow-rgb),.04)}}
+.br-card{background:var(--cream-card);border:1px solid var(--border-soft);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.br-card h4{font-family:var(--font-display);font-size:20px;font-weight:400;color:var(--choco-deep)}
+.br-card p{font-size:13px;line-height:1.5;color:var(--choco-muted)}
+.br-score{display:flex;gap:8px}
+.br-score div{flex:1;background:var(--cream-surface);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.br-score b{font-size:13px;color:var(--choco-deep)}
+.br-score span{font-size:11.5px;color:var(--choco-muted)}
+.br-btn{align-self:flex-start;border:0;background:var(--choco-deep);color:var(--cream-bg);font:inherit;font-size:12.5px;font-weight:700;padding:10px 16px;border-radius:999px;cursor:pointer}
+.br-btn.ghost{background:transparent;color:var(--choco-deep);border:1px solid var(--border-soft)}
+.br-btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.br-picks{display:flex;flex-direction:column;gap:6px}
+.br-pick{text-align:left;border:1px solid var(--border-soft);background:var(--cream-surface);color:var(--choco-deep);font:inherit;font-size:13px;padding:10px 14px;border-radius:14px;cursor:pointer}
+.br-q{display:flex;flex-direction:column;gap:6px;background:var(--cream-card);border:1px solid var(--border-soft);border-radius:16px;padding:12px 14px}
+.br-q-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--choco-muted)}
+.br-q b{font-size:13.5px;line-height:1.45;color:var(--choco-deep)}
+.br-q span.br-a{font-size:12.5px;color:var(--choco-muted)}
+.br-stamp{display:inline-block;border:2px solid currentColor;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:800;letter-spacing:.06em;transform:rotate(-5deg);outline:1px solid currentColor;outline-offset:2px;flex-shrink:0}
+.br-stamp.ok{color:var(--sage-accent)}
+.br-stamp.bad{color:var(--terracotta)}
+.br-h5{font-size:12px;font-weight:600;color:var(--choco-muted);padding:2px 2px 0}
+@media (prefers-reduced-motion:reduce){.br-note.just{animation:none}.br-seg::before{transition:none}}
+.br-step{display:flex;gap:8px;align-items:center}
+.br-step button{width:36px;height:36px;border-radius:50%;border:1px solid var(--border-soft);background:var(--cream-card);color:var(--choco-deep);font:inherit;font-size:17px;cursor:pointer}
+.br-step input{width:84px;text-align:center;border:1px solid var(--border-soft);background:var(--cream-card);border-radius:12px;padding:9px;font:inherit;font-size:14px;color:var(--choco-deep)}
+.br-name{border:0;border-bottom:1px dashed var(--border-soft);background:transparent;font:inherit;font-size:12.5px;color:var(--choco-deep);width:140px;outline:none;padding:4px 0}
+#br-guest{position:fixed;inset:0;z-index:99999;background:var(--cream-bg);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 20px 40px}
+.br-gbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;color:var(--choco-deep);font-size:14px}
+</style>
+<script id="br-script">
+/* ===== Buddy Read (demo data, no sync yet) ===== */
+(function () {
+  var ST = {};
+  var READERS = [
+    { k: "you", n: "You", c: "var(--choco-deep)" },
+    { k: "sofia", n: "Sofia", c: "var(--terracotta)" },
+    { k: "mila", n: "Mila", c: "var(--sage-accent)" }
+  ];
+  var TEMPLATES = [
+    "Which chapter are you in, and how does it start?",
+    "Name the last new character you met.",
+    "What did the last scene you read end on?"
+  ];
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function rd(k) { for (var i = 0; i < READERS.length; i++) if (READERS[i].k === k) return READERS[i]; return READERS[0]; }
+  var COLORS = ["var(--terracotta)", "var(--sage-accent)", "var(--gold-accent)", "var(--choco-mid)"];
+  function rr(st, k) { for (var i = 0; i < st.R.length; i++) if (st.R[i].k === k) return st.R[i]; return { k: k, n: "Reader", c: "var(--choco-muted)" }; }
+  function rooms() { try { return JSON.parse(localStorage.getItem("markd_buddy_rooms") || "{}"); } catch (e) { return {}; } }
+  function saveRoom(b, r) { var m = rooms(); m[b] = r; try { localStorage.setItem("markd_buddy_rooms", JSON.stringify(m)); } catch (e) {} }
+  function myName() { try { return localStorage.getItem("markd_buddy_name") || ""; } catch (e) { return ""; } }
+  function whenFB(f) { if (window.brFB) f(); else window.addEventListener("brfb", f, { once: true }); }
+  function copy(t) { var fb = function () { var i = document.createElement("input"); i.value = t; document.body.appendChild(i); i.select(); try { document.execCommand("copy"); } catch (e) {} i.remove(); }; try { navigator.clipboard.writeText(t).catch(fb); } catch (e) { fb(); } }
+  function toast(m) { try { if (typeof showToast === "function") showToast(m); } catch (e) {} }
+
+  function state(book) {
+    var id = String(book.id);
+    var N = Math.max(60, +book.pages || 320);
+    var st = ST[id];
+    if (!st) {
+      var f = function (x) { return Math.max(2, Math.round(N * x)); };
+      st = ST[id] = {
+        sub: 0, N: N, R: READERS, demo: "sofia", youMoved: false, nid: 10,
+        pos: { you: f(0.3), sofia: f(0.22), mila: f(0.55) },
+        yest: { sofia: f(0.04) },
+        prevSealed: {},
+        notes: [
+          { id: 1, a: "sofia", p: f(0.12), t: "Nothing has happened yet. I do not trust it." },
+          { id: 2, a: "you", p: f(0.26), t: "Chapter ends. I am now angry at a fictional person." },
+          { id: 3, a: "mila", p: f(0.5), t: "Whoever wrote this knew exactly what they were doing." },
+          { id: 4, a: "sofia", p: f(0.68), t: "I need someone to be wrong with me about this." },
+          { id: 5, a: "you", p: f(0.88), t: "Say nothing about this until you get here." }
+        ],
+        qs: [
+          { by: "sofia", to: "you", p: f(0.18), q: "What did the last scene you read end on?", a: "A door, left open on purpose.", r: "verified" },
+          { by: "you", to: "mila", p: f(0.44), q: "Name the last new character you met.", a: "She could not.", r: "bluffing" }
+        ],
+        pick: false, pending: null
+      };
+    }
+    st.N = N; st.title = book.title; st.bookPage = +book.currentPage || 0;
+    if (!st.live) { var rm = rooms()[id]; if (rm) startLive(st, rm); }
+    if (!st.live && !st.youMoved && +book.currentPage > 0) st.pos.you = Math.min(+book.currentPage, N);
+    return st;
+  }
+  function pct(st, p) { return Math.min(100, Math.round(p / st.N * 100)); }
+
+  function sealedFor(st, n) {
+    var names = [], near = Infinity;
+    st.R.forEach(function (r) {
+      if (r.k === n.a) return;
+      if (st.pos[r.k] < n.p) { names.push(r.n); near = Math.min(near, n.p - st.pos[r.k]); }
+    });
+    return { names: names, near: near };
+  }
+
+  function listHtml(st) {
+    var rows = [];
+    rows.push({ w: 0, p: 1, t: "edge", l: "Page 1" });
+    st.R.forEach(function (r) { rows.push({ w: 1, p: st.pos[r.k], t: "mark", r: r }); });
+    st.notes.forEach(function (n) { rows.push({ w: 2, p: n.p, t: "note", n: n }); });
+    rows.push({ w: 3, p: st.N, t: "edge", l: "Page " + st.N + ", last page" });
+    rows.sort(function (a, b) { return a.p - b.p || a.w - b.w; });
+    var all = st.R.map(function (r) { return st.pos[r.k]; });
+    var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+    var sealedNow = {};
+    var out = rows.map(function (x) {
+      var cls = x.p <= lo ? "r2" : x.p <= hi ? "r1" : "r0";
+      var rail = '<div class="br-rail">';
+      var cell = "";
+      if (x.t === "edge") {
+        cell = '<div class="br-edge">' + esc(x.l) + "</div>";
+      } else if (x.t === "mark") {
+        rail += '<i class="br-flag" style="background:' + x.r.c + '"></i>';
+        var same = st.R.some(function (o) { return o.k !== x.r.k && Math.abs(st.pos[o.k] - x.p) <= 3; });
+        cell = '<div class="br-mk"><b>' + esc(x.r.n) + "</b><span>p. " + x.p + " · " + pct(st, x.p) + "%</span>" + (same ? '<span class="br-same">Same page</span>' : "") + "</div>";
+      } else {
+        var n = x.n, au = rr(st, n.a), mine = n.a === "you";
+        var open = mine || n.p <= st.pos.you;
+        if (open) {
+          var ft = "";
+          if (mine) {
+            var sf = sealedFor(st, n);
+            if (sf.names.length) ft = '<div class="br-ft">Sealed for ' + esc(sf.names.join(", ")) + " · " + sf.near + " pages to go</div>";
+          }
+          var just = st.prevSealed[n.id] ? " just" : "";
+          cell = '<article class="br-note is-open' + just + '"><div class="br-note-h"><i class="br-dot" style="background:' + au.c + '">' + esc(au.n.charAt(0)) + "</i><b>" + esc(au.n) + '</b><span class="br-pg">p. ' + n.p + "</span></div><p>" + esc(n.t || "...") + "</p>" + ft + "</article>";
+        } else {
+          sealedNow[n.id] = true;
+          cell = '<article class="br-note is-sealed" data-act="sealed" data-p="' + n.p + '"><span class="br-seal"></span><div class="br-sl-t"><b>Sealed note from ' + esc(au.n) + "</b><span>Opens at p. " + n.p + " · " + (n.p - st.pos.you) + " pages to go</span></div></article>";
+        }
+      }
+      return '<div class="br-row ' + cls + '">' + rail + '</div><div class="br-cell">' + cell + "</div></div>";
+    });
+    st.prevSealed = sealedNow;
+    return out.join("");
+  }
+
+  function avsHtml(st) { return st.R.map(function (r) { return '<i class="br-av" style="background:' + r.c + '">' + esc(r.n.charAt(0)) + "</i>"; }).join(""); }
+  function timelineHtml(st) {
+    var ctl;
+    if (st.live) {
+      ctl = '<div class="br-demo"><div class="br-demo-h">Your page · your buddy sees it live</div><div class="br-step"><button type="button" data-act="pm">\u2212</button><input class="br-pg-in" type="number" inputmode="numeric" min="0" max="' + st.N + '" value="' + st.pos.you + '"><button type="button" data-act="pp">+</button><span class="br-val">of ' + st.N + "</span></div></div>";
+    } else {
+      var chips = st.R.map(function (r) { return '<button type="button" class="br-chip' + (r.k === st.demo ? " on" : "") + '" data-act="who" data-k="' + r.k + '">' + r.n + "</button>"; }).join("");
+      ctl = '<div class="br-demo"><div class="br-demo-h">Demo mode · drag a bookmark and watch notes unseal</div><div class="br-chips">' + chips + '</div><input class="br-range" type="range" min="1" max="' + st.N + '" value="' + st.pos[st.demo] + '"><div class="br-val">' + valText(st) + "</div></div>";
+    }
+    return ctl + '<div class="br-compose"><input class="br-in" type="text" maxlength="140" placeholder="Note for p. ' + st.pos.you + '"><button type="button" class="br-seal-btn" data-act="seal">Seal it</button></div><div class="br-list">' + listHtml(st) + "</div>";
+  }
+  function valText(st) { var d = rd(st.demo); return d.n + " · p. " + st.pos[st.demo] + " of " + st.N; }
+
+  function proofHtml(st) {
+    if (st.live) return '<div class="br-card"><h4>Prove it is next</h4><p>Questions will travel to your buddy live. This part still runs on demo data in the timeline version only.</p></div>';
+    var jump = st.pos.sofia - st.yest.sofia;
+    function cnt(k, r) { return st.qs.filter(function (q) { return q.to === k && q.r === r; }).length; }
+    var score = ["sofia", "mila"].map(function (k) {
+      return '<div><b>' + rd(k).n + "</b><span>" + cnt(k, "verified") + " verified · " + cnt(k, "bluffing") + " bluffing</span></div>";
+    }).join("");
+    var ask;
+    if (st.pending) {
+      ask = '<div class="br-card"><h4>Waiting on Sofia</h4><p>' + esc(st.pending.q) + '</p><div class="br-btn-row"><button type="button" class="br-btn ghost" data-act="ans" data-r="verified">Demo: she is right</button><button type="button" class="br-btn ghost" data-act="ans" data-r="bluffing">Demo: she is wrong</button></div></div>';
+    } else {
+      var picks = st.pick ? '<div class="br-picks">' + TEMPLATES.map(function (t, i) { return '<button type="button" class="br-pick" data-act="pick" data-i="' + i + '">' + esc(t) + "</button>"; }).join("") + "</div>" : "";
+      ask = '<div class="br-card"><h4>' + (jump >= 20 ? "Sofia moved " + jump + " pages" : "Nothing odd from Sofia") + "</h4><p>She is on p. " + st.pos.sofia + ". " + (jump >= 20 ? "That is a big jump since yesterday. Ask one question to check she read it." : "Her pace looks normal since yesterday.") + '</p><button type="button" class="br-btn" data-act="ask">' + (st.pick ? "Never mind" : "Ask her something") + "</button>" + picks + "</div>";
+    }
+    var done = st.qs.slice().reverse().map(function (q) {
+      var who = q.by === "you" ? "You asked " + rd(q.to).n : rd(q.by).n + " asked you";
+      return '<div class="br-q"><div class="br-q-h"><span>' + esc(who) + " · p. " + q.p + '</span><span class="br-stamp ' + (q.r === "verified" ? "ok" : "bad") + '">' + (q.r === "verified" ? "Verified" : "Bluffing") + "</span></div><b>" + esc(q.q) + '</b><span class="br-a">' + esc(q.a) + "</span></div>";
+    }).join("");
+    return '<div class="br-score">' + score + "</div>" + ask + '<div class="br-h5">Settled</div>' + done;
+  }
+
+  function shell(st) {
+    var sub = st.live ? "Reading " + esc(st.title || "this book") + ". A note stays sealed until the other reader reaches its page." : "A note stays sealed until the other reader reaches the page it was written on.";
+    var nm = st.live ? '<input class="br-name" maxlength="16" placeholder="Your name" value="' + esc(myName()) + '">' : "";
+    return '<div class="br-wrap"><section class="br-head"><h3 class="br-title">Buddy Read</h3><p class="br-sub">' + sub + '</p><div class="br-seats"><div class="br-avs">' + avsHtml(st) + '</div><span class="br-seat-t">' + st.R.length + ' of 5 seats</span><button type="button" class="br-inv" data-act="invite">' + (st.live ? "Copy link" : "Invite") + "</button></div>" + nm + (st.live ? "" : '<p class="br-demo-note">Demo data. Tap Invite to open a live room.</p>') + '</section><div class="br-seg" data-i="' + st.sub + '"><button type="button" class="' + (st.sub === 0 ? "on" : "") + '" data-act="sub" data-v="0">Timeline</button><button type="button" class="' + (st.sub === 1 ? "on" : "") + '" data-act="sub" data-v="1">Prove it</button></div><div class="br-pane"></div></div>';
+  }
+
+  function applyLive(st, d) {
+    var me = brFB.uid(), L = st.live, i = 0, mine = d.readers[me] || {};
+    st.R = [{ k: "you", n: "You", c: "var(--choco-deep)" }]; st.pos = { you: +mine.page || 0 };
+    Object.keys(d.readers).forEach(function (u) { if (u === me) return; st.R.push({ k: u, n: d.readers[u].name || "Reader", c: COLORS[i++ % COLORS.length] }); st.pos[u] = +d.readers[u].page || 0; });
+    st.notes = Object.keys(d.metas).map(function (id) { var m = d.metas[id]; return { id: id, a: m.uid === me ? "you" : m.uid, p: +m.p, t: L.texts[id] }; });
+    if (st.bookPage > 0 && st.bookPage !== L.pushed && st.bookPage !== st.pos.you && !st.youMoved) { L.pushed = st.bookPage; brFB.page(L.id, st.bookPage).catch(function () {}); }
+    pull(st); if (L.rerun) L.rerun();
+  }
+  function pull(st) {
+    var L = st.live;
+    st.notes.forEach(function (n) {
+      if (n.t != null || L.asked[n.id] || !(n.a === "you" || n.p <= st.pos.you)) return;
+      L.asked[n.id] = 1;
+      brFB.text(L.id, n.id).then(function (t) { L.texts[n.id] = t == null ? "" : t; n.t = L.texts[n.id]; if (L.rerun) L.rerun(); })
+        .catch(function () { delete L.asked[n.id]; if (L.tries++ < 6) setTimeout(function () { pull(st); }, 1500); });
+    });
+  }
+  function startLive(st, id) {
+    if (st.live) return;
+    var L = st.live = { id: id, texts: {}, asked: {}, rerun: null, tries: 0, pushed: 0 };
+    whenFB(function () { brFB.listen(id, function (d) { applyLive(st, d); }, function () { toast("Cannot read this room. Check the Firestore rules."); }); });
+  }
+  function setMy(st, v) {
+    v = Math.max(0, Math.min(st.N, Math.round(+v) || 0)); st.pos.you = v; st.youMoved = true;
+    if (st.live) brFB.page(st.live.id, v).catch(function () { toast("Could not save your page."); });
+  }
+
+  window.brRender = function (book, bodyEl) {
+    var st = state(book);
+    bodyEl.innerHTML = shell(st);
+    var wrap = bodyEl.querySelector(".br-wrap");
+    var pane = wrap.querySelector(".br-pane");
+    var seg = wrap.querySelector(".br-seg");
+    function paint() {
+      pane.innerHTML = st.sub === 0 ? timelineHtml(st) : proofHtml(st);
+      seg.setAttribute("data-i", st.sub);
+      seg.querySelectorAll("button").forEach(function (b, i) { b.classList.toggle("on", i === st.sub); });
+    }
+    function rerun() {
+      if (!wrap.isConnected || st.sub !== 0) return;
+      var l = wrap.querySelector(".br-list"); if (l) l.innerHTML = listHtml(st);
+      var pi = wrap.querySelector(".br-pg-in"); if (pi && document.activeElement !== pi) pi.value = st.pos.you;
+      var sc = wrap.querySelector(".br-seat-t"); if (sc) sc.textContent = st.R.length + " of 5 seats";
+      var av = wrap.querySelector(".br-avs"); if (av) av.innerHTML = avsHtml(st);
+    }
+    if (st.live) st.live.rerun = rerun;
+    paint();
+    wrap.addEventListener("change", function (e) {
+      if (e.target.classList.contains("br-pg-in")) { setMy(st, e.target.value); e.target.value = st.pos.you; wrap.querySelector(".br-list").innerHTML = listHtml(st); }
+      else if (e.target.classList.contains("br-name") && st.live) { var n = e.target.value.trim().slice(0, 16); try { localStorage.setItem("markd_buddy_name", n); } catch (x) {} brFB.me(st.live.id, n || "Reader"); }
+    });
+    wrap.addEventListener("input", function (e) {
+      if (!e.target.classList.contains("br-range")) return;
+      st.pos[st.demo] = +e.target.value;
+      if (st.demo === "you") st.youMoved = true;
+      var v = wrap.querySelector(".br-val"); if (v) v.textContent = valText(st);
+      var inp = wrap.querySelector(".br-in"); if (inp && st.demo === "you") inp.placeholder = "Note for p. " + st.pos.you;
+      wrap.querySelector(".br-list").innerHTML = listHtml(st);
+    });
+    wrap.addEventListener("click", function (e) {
+      var el = e.target.closest("[data-act]"); if (!el || !wrap.contains(el)) return;
+      var a = el.dataset.act;
+      if (a === "sub") { st.sub = +el.dataset.v; paint(); }
+      else if (a === "who") { st.demo = el.dataset.k; paint(); }
+      else if (a === "invite") {
+        if (!window.brFB) { toast("Live sync could not load. Check your connection."); return; }
+        var go = function (id) { copy(location.origin + location.pathname + "?buddy=" + id); toast("Invite link copied. Send it to your buddy."); };
+        if (st.live) { go(st.live.id); return; }
+        brFB.create(book, myName() || "Reader").then(function (id) { saveRoom(String(book.id), id); startLive(st, id); go(id); st.live.rerun = rerun; paint(); })
+          .catch(function () { toast("Could not create the room. Check the Firestore rules."); });
+      }
+      else if (a === "pm" || a === "pp") { setMy(st, st.pos.you + (a === "pp" ? 1 : -1)); var pi = wrap.querySelector(".br-pg-in"); if (pi) pi.value = st.pos.you; wrap.querySelector(".br-list").innerHTML = listHtml(st); }
+      else if (a === "sealed") { toast("Opens when you reach p. " + el.dataset.p + "."); }
+      else if (a === "seal") {
+        var inp = wrap.querySelector(".br-in"); var t = inp ? inp.value.trim() : "";
+        if (!t) { toast("Write a note first."); return; }
+        if (st.live) {
+          if (!st.pos.you) { toast("Set your page first."); return; }
+          brFB.note(st.live.id, st.pos.you, t).then(function () { inp.value = ""; }).catch(function () { toast("Could not seal the note."); });
+          return;
+        }
+        st.notes.push({ id: ++st.nid, a: "you", p: st.pos.you, t: t });
+        paint();
+      }
+      else if (a === "ask") { st.pick = !st.pick; paint(); }
+      else if (a === "pick") { st.pending = { q: TEMPLATES[+el.dataset.i], p: st.pos.sofia }; st.pick = false; paint(); }
+      else if (a === "ans") {
+        var r = el.dataset.r;
+        st.qs.push({ by: "you", to: "sofia", p: st.pending.p, q: st.pending.q, a: r === "verified" ? "Answered, and it checks out." : "Could not answer.", r: r });
+        st.yest.sofia = st.pos.sofia;
+        st.pending = null; paint();
+      }
+    });
+  };
+
+  function guest() {
+    var id = new URLSearchParams(location.search).get("buddy"); if (!id) return;
+    var ov = document.createElement("div"); ov.id = "br-guest";
+    ov.innerHTML = '<div class="br-gbar"><b>Buddy Read invite</b><button type="button" class="br-inv" id="br-gx">Close</button></div><div class="br-gbody"><p class="br-sub">Joining the room...</p></div>';
+    document.body.appendChild(ov);
+    document.getElementById("br-gx").onclick = function () { ov.remove(); history.replaceState(null, "", location.pathname); };
+    var body = ov.querySelector(".br-gbody");
+    whenFB(function () {
+      brFB.join(id, myName() || "Guest").then(function (rm) {
+        var bid = "room-" + id; saveRoom(bid, id);
+        brRender({ id: bid, title: rm.title, pages: rm.pages, currentPage: 0 }, body);
+      }).catch(function (e) { body.innerHTML = '<p class="br-sub">' + (e && e.message === "full" ? "This room already has 5 readers." : "Could not open this room. The link may be wrong.") + "</p>"; });
+    });
+  }
+  if (document.readyState === "complete") guest(); else window.addEventListener("load", guest);
+})();
+</script>
+<script type="module" id="br-fb">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, onSnapshot, writeBatch, arrayUnion, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+const app = initializeApp({
+  apiKey: "AIzaSyCiaqSVu9FUgmA1Ajnnc2qWoJMbzY0J0ic",
+  authDomain: "markd-655ce.firebaseapp.com",
+  projectId: "markd-655ce",
+  storageBucket: "markd-655ce.firebasestorage.app",
+  messagingSenderId: "143881774660",
+  appId: "1:143881774660:web:ecaf358e4fabcd7f223e11"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const ready = new Promise((res) => onAuthStateChanged(auth, (u) => { if (u) res(u); }));
+signInAnonymously(auth).catch((e) => console.warn("buddy auth failed", e));
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(14)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
+window.brFB = {
+  uid: () => (auth.currentUser ? auth.currentUser.uid : null),
+  async create(book, name) {
+    const u = await ready, id = rid();
+    await setDoc(doc(db, "rooms", id), { title: book.title || "", pages: +book.pages || 0, createdBy: u.uid, members: [u.uid], at: serverTimestamp() });
+    await this.me(id, name, +book.currentPage || 0);
+    return id;
+  },
+  async join(id, name) {
+    const u = await ready, ref = doc(db, "rooms", id), s = await getDoc(ref);
+    if (!s.exists()) throw new Error("missing");
+    const d = s.data();
+    if (!d.members.includes(u.uid)) { if (d.members.length >= 5) throw new Error("full"); await updateDoc(ref, { members: arrayUnion(u.uid) }); }
+    await this.me(id, name);
+    return d;
+  },
+  async me(id, name, page) {
+    const u = await ready, ref = doc(db, "rooms", id, "readers", u.uid), s = await getDoc(ref);
+    await setDoc(ref, { name, page: page != null ? page : (s.exists() ? s.data().page : 0) }, { merge: true });
+  },
+  listen(id, cb, err) {
+    let R = {}, M = {};
+    const out = () => cb({ readers: R, metas: M });
+    const a = onSnapshot(collection(db, "rooms", id, "readers"), (s) => { R = {}; s.forEach((d) => (R[d.id] = d.data())); out(); }, err);
+    const b = onSnapshot(collection(db, "rooms", id, "meta"), (s) => { M = {}; s.forEach((d) => (M[d.id] = d.data())); out(); }, err);
+    return () => { a(); b(); };
+  },
+  async page(id, p) { const u = await ready; await updateDoc(doc(db, "rooms", id, "readers", u.uid), { page: p }); },
+  async note(id, p, t) {
+    const u = await ready, n = doc(collection(db, "rooms", id, "meta")), b = writeBatch(db);
+    b.set(n, { uid: u.uid, p, at: serverTimestamp() });
+    b.set(doc(db, "rooms", id, "texts", n.id), { uid: u.uid, p, t });
+    await b.commit();
+  },
+  async text(id, nid) { const s = await getDoc(doc(db, "rooms", id, "texts", nid)); return s.exists() ? s.data().t : null; }
+};
+window.dispatchEvent(new Event("brfb"));
+</script>
 </body>
 </html>
