@@ -12438,6 +12438,9 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     };
     window.__mkOpen = (id, tab) => { openBookDetail(id); if (tab) { activeDetailTab = tab; renderBookDetailHeader(); renderBookDetailTab(); } };
     window.__mkToast = (m) => showToast(m);
+    window.__mkLib = () => booksData.slice().sort((a, b) => (b.status === "Currently Reading") - (a.status === "Currently Reading"));
+    window.__mkAddBook = () => openAddBookScreen();
+    window.__mkStartRead = (b) => { if (b.status !== "Currently Reading") { applyStatus(b, "Currently Reading", false); afterBooksChanged(); } };
     function openBookDetail(bookId) {
       { const hit = booksData.find((b) => String(b.id) === String(bookId)); activeBookId = hit ? hit.id : bookId; } // data-v dari HTML itu string, id buku angka: tanpa ini getActiveBook() null -> layar putih / detail buku lama kebuka
 
@@ -31030,6 +31033,9 @@ a.br-btn{text-decoration:none;display:inline-block}
   function rooms() { try { return JSON.parse(localStorage.getItem("markd_buddy_rooms") || "{}"); } catch (e) { return {}; } }
   function saveRoom(b, r) { var m = rooms(); m[b] = r; try { localStorage.setItem("markd_buddy_rooms", JSON.stringify(m)); } catch (e) {} }
   function myName() { try { return localStorage.getItem("markd_buddy_name") || ""; } catch (e) { return ""; } }
+  // Guest photo: only small webp/jpeg data URLs are accepted, from storage and from other readers.
+  function picOk(p) { return typeof p === "string" && p.length < 90000 && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(p) ? p : ""; }
+  function myPic() { try { return picOk(localStorage.getItem("markd_buddy_pic") || ""); } catch (e) { return ""; } }
   function whenFB(f) { if (window.brFB) f(); else window.addEventListener("brfb", f, { once: true }); }
   function copy(t) { var fb = function () { var i = document.createElement("input"); i.value = t; document.body.appendChild(i); i.select(); try { document.execCommand("copy"); } catch (e) {} i.remove(); }; try { navigator.clipboard.writeText(t).catch(fb); } catch (e) { fb(); } }
   function toast(m) { try { var f = window.__mkToast || window.showToast; if (typeof f === "function") f(m); } catch (e) {} }
@@ -31788,7 +31794,7 @@ a.br-btn{text-decoration:none;display:inline-block}
     out += '<div class="br-card"><h4>Nudge a buddy</h4>' + inc + (rows || "<p>Invite a buddy to react and nudge each other.</p>") + "</div>";
     return out;
   }
-  function avsHtml(st) { return st.R.map(function (r) { return '<i class="br-av" style="background:' + r.c + '">' + esc(r.n.charAt(0)) + "</i>"; }).join(""); }
+  function avsHtml(st) { return st.R.map(function (r) { return '<i class="br-av" style="background:' + r.c + '">' + (r.pic ? '<img alt="" src="' + esc(r.pic) + '">' : esc(r.n.charAt(0))) + "</i>"; }).join(""); }
   function timelineHtml(st) {
     var ctl;
     if (st.live) {
@@ -32079,9 +32085,9 @@ a.br-btn{text-decoration:none;display:inline-block}
     var pcOf = function (r) { return r.pc != null ? +r.pc : (r.total ? r.page / r.total * 100 : (+r.page || 0) / N * 100); };
     var toP = function (pc) { return Math.round(pc / 100 * N); };
     st.mypc = pcOf(mine) || 0;
-    st.R = [{ k: "you", n: "You", c: "var(--choco-deep)", sp: mine.spEnd ? { end: +mine.spEnd, pc0: +mine.spPc || 0 } : null, wait: !!mine.wait, vote: mine.vote || null, rn: +mine.rn || 0 }]; st.pos = { you: toP(st.mypc) };
+    st.R = [{ k: "you", n: "You", pic: picOk(mine.pic), c: "var(--choco-deep)", sp: mine.spEnd ? { end: +mine.spEnd, pc0: +mine.spPc || 0 } : null, wait: !!mine.wait, vote: mine.vote || null, rn: +mine.rn || 0 }]; st.pos = { you: toP(st.mypc) };
     st.pcs = { you: st.mypc }; st.jump = {}; var day = ymd();
-    Object.keys(d.readers).forEach(function (u) { if (u === me || hide(u)) return; var r = d.readers[u]; st.R.push({ k: u, n: r.name || "Reader", c: COLORS[i++ % COLORS.length], sp: r.spEnd ? { end: +r.spEnd, pc0: +r.spPc || 0 } : null, wait: !!r.wait, vote: r.vote || null, rn: +r.rn || 0 }); st.pcs[u] = pcOf(r) || 0; st.pos[u] = toP(st.pcs[u]); st.jump[u] = (r.day === day && r.ds != null) ? Math.max(0, Math.round((st.pcs[u] - r.ds) / 100 * N)) : 0; });
+    Object.keys(d.readers).forEach(function (u) { if (u === me || hide(u)) return; var r = d.readers[u]; st.R.push({ k: u, n: r.name || "Reader", pic: picOk(r.pic), c: COLORS[i++ % COLORS.length], sp: r.spEnd ? { end: +r.spEnd, pc0: +r.spPc || 0 } : null, wait: !!r.wait, vote: r.vote || null, rn: +r.rn || 0 }); st.pcs[u] = pcOf(r) || 0; st.pos[u] = toP(st.pcs[u]); st.jump[u] = (r.day === day && r.ds != null) ? Math.max(0, Math.round((st.pcs[u] - r.ds) / 100 * N)) : 0; });
     var rxs = [], ngIn = [], ckBest = null, tgAll = {}, tbAll = {}, smRaw = {}, plRaw = {}, rtRaw = {}, shRaw = {};
     Object.keys(d.readers).forEach(function (u) {
       if (hide(u)) return;
@@ -32344,7 +32350,7 @@ a.br-btn{text-decoration:none;display:inline-block}
         var t0 = st.clT0 || (st.clT0 = Date.now()); st.clSeen = st.clSeen || {};
         st.sp.cl.forEach(function (o) {
           if (st.clSeen[o.id]) return; st.clSeen[o.id] = 1;
-          if (o.a !== "you" && o.at > t0 && o.pc > st.mypc + 0.5) toast("\uD83D\uDEA8 " + rr(st, o.a).n + " menandai cliffhanger di p. " + o.p + ". Jangan mulai bab berikutnya kalau belum siap begadang.");
+          if (o.a !== "you" && o.at > t0 && o.pc > st.mypc + 0.5) toast("\uD83D\uDEA8 " + rr(st, o.a).n + " flagged a cliffhanger on p. " + o.p + ". Don't start the next chapter unless you're ready to stay up late.");
         });
       }
       var h = xHtml(st); if (w.dataset.h === h) return;
@@ -32553,7 +32559,7 @@ a.br-btn{text-decoration:none;display:inline-block}
         if (cd.length !== 8) { toast("Codes have 8 letters and numbers."); return; }
         el.disabled = true; var RL2 = st.live;
         brFB.restore(RL2.id, cd).then(function (nd) {
-          rcSave(RL2.id, cd); try { if (nd && nd.name) localStorage.setItem("markd_buddy_name", nd.name); } catch (x) {}
+          rcSave(RL2.id, cd); try { if (nd && nd.name) localStorage.setItem("markd_buddy_name", nd.name); if (nd && nd.pic) localStorage.setItem("markd_buddy_pic", nd.pic); } catch (x) {}
           st.rcOpen = false; st.youMoved = false; el.disabled = false; toast("Progress restored."); infoFill();
         }).catch(function (er) { el.disabled = false; toast(rcErrMsg(er)); });
       }
@@ -32861,6 +32867,51 @@ a.br-btn{text-decoration:none;display:inline-block}
     st.mapPane = pane;
   }
 
+  // Photo for the join form: square crop, webp (jpeg if the browser cannot encode webp), max 60 KB.
+  function brPhoto(file) {
+    var MAX = 60 * 1024;
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("read")); };
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var s = Math.min(img.naturalWidth, img.naturalHeight);
+        if (!s) { rej(new Error("read")); return; }
+        var sx = (img.naturalWidth - s) / 2, sy = (img.naturalHeight - s) / 2, c = document.createElement("canvas"), x = c.getContext("2d");
+        var sizes = [256, 224, 192, 160, 128], qs = [0.82, 0.7, 0.58, 0.46, 0.34], types = ["image/webp", "image/jpeg"];
+        for (var t = 0; t < types.length; t++) {
+          for (var i = 0; i < sizes.length; i++) {
+            c.width = c.height = sizes[i];
+            for (var j = 0; j < qs.length; j++) {
+              x.clearRect(0, 0, c.width, c.height); x.drawImage(img, sx, sy, s, s, 0, 0, c.width, c.height);
+              var u = c.toDataURL(types[t], qs[j]);
+              if (u.indexOf("data:" + types[t]) !== 0) { i = sizes.length; break; }
+              if (Math.floor((u.length - u.indexOf(",") - 1) * 3 / 4) <= MAX) { res(u); return; }
+            }
+          }
+        }
+        rej(new Error("big"));
+      };
+      img.src = url;
+    });
+  }
+  function joinForm(body, nm, done) {
+    body.innerHTML = '<div class="brj"><h3 class="brj-t">Join this Buddy Read</h3><p class="br-sub">Your buddies see this name and photo next to your progress.</p><label class="brj-pic"><input type="file" accept="image/*" hidden><span>Add photo</span></label><input class="brj-name" maxlength="16" autocomplete="nickname" placeholder="Your name" value="' + esc(nm || "") + '"><p class="br-sub brj-msg" role="status"></p><button type="button" class="br-seal-btn brj-go" disabled>Join room</button></div>';
+    var f = body.querySelector("input[type=file]"), lab = body.querySelector(".brj-pic"), nmI = body.querySelector(".brj-name"), go = body.querySelector(".brj-go"), msg = body.querySelector(".brj-msg"), pic = "";
+    function chk() { go.disabled = !(pic && nmI.value.trim()); }
+    nmI.addEventListener("input", chk);
+    f.addEventListener("change", function () {
+      var file = f.files && f.files[0]; if (!file) return;
+      msg.textContent = "Preparing your photo...";
+      brPhoto(file).then(function (u) {
+        pic = u;
+        var im = lab.querySelector("img"); if (!im) { im = document.createElement("img"); im.alt = "Your photo"; lab.appendChild(im); }
+        im.src = u; lab.querySelector("span").hidden = true; msg.textContent = "Tap the photo to change it."; chk();
+      }, function () { pic = ""; msg.textContent = "That photo could not be read. Try a JPG or PNG."; chk(); });
+    });
+    go.addEventListener("click", function () { go.disabled = true; done(nmI.value.trim().replace(/\s+/g, " ").slice(0, 16), pic); });
+  }
+
   function guest() {
     var id = new URLSearchParams(location.search).get("buddy"); if (!id) return;
     var ov = document.createElement("div"); ov.id = "br-guest";
@@ -32868,8 +32919,10 @@ a.br-btn{text-decoration:none;display:inline-block}
     document.body.appendChild(ov);
     document.getElementById("br-gx").onclick = function () { ov.remove(); history.replaceState(null, "", location.pathname); };
     var body = ov.querySelector(".br-gbody");
+    function enter(name, pic) {
+    body.innerHTML = '<p class="br-sub">Joining the room...</p>';
     whenFB(function () {
-      brFB.join(id, myName() || "Guest").then(function (rm) {
+      brFB.join(id, name, pic).then(function (rm) {
         var bid = "room-" + id; saveRoom(bid, id);
         var pub = rm.pub || null;
         var book = { id: bid, title: (pub && pub.title) || rm.title, author: pub && pub.author, coverUrl: pub && pub.cover, pages: rm.pages || (pub && pub.pages) || 0, currentPage: 0 };
@@ -32891,10 +32944,14 @@ a.br-btn{text-decoration:none;display:inline-block}
         if (g2) g2.onclick = function () {
           var c = rcNorm(body.querySelector(".br-rcin").value); if (c.length !== 8) { toast("Codes have 8 letters and numbers."); return; }
           g2.disabled = true;
-          brFB.restore(id, c).then(function (nd) { rcSave(id, c); try { if (nd && nd.name) localStorage.setItem("markd_buddy_name", nd.name); } catch (x) {} location.reload(); }).catch(function (er) { g2.disabled = false; toast(rcErrMsg(er)); });
+          brFB.restore(id, c).then(function (nd) { rcSave(id, c); try { if (nd && nd.name) localStorage.setItem("markd_buddy_name", nd.name); if (nd && nd.pic) localStorage.setItem("markd_buddy_pic", nd.pic); } catch (x) {} location.reload(); }).catch(function (er) { g2.disabled = false; toast(rcErrMsg(er)); });
         };
       });
     });
+    }
+    var n0 = myName(), p0 = myPic();
+    if (n0 && p0) enter(n0, p0);
+    else joinForm(body, n0, function (n, p) { try { localStorage.setItem("markd_buddy_name", n); localStorage.setItem("markd_buddy_pic", p); } catch (e) {} enter(n, p); });
   }
   if (document.readyState === "complete") guest(); else window.addEventListener("load", guest);
   function badges() {
@@ -32939,18 +32996,18 @@ window.brFB = {
     await this.me(id, name, +book.currentPage || 0, +book.pages || 0);
     return id;
   },
-  async join(id, name) {
+  async join(id, name, pic) {
     const u = await ready, ref = doc(db, "rooms", id), s = await getDoc(ref);
     if (!s.exists()) throw new Error("missing");
     const d = s.data();
     if (!d.members.includes(u.uid)) { if (d.members.length >= 5) throw new Error("full"); await updateDoc(ref, { members: arrayUnion(u.uid) }); }
-    await this.me(id, name, null, d.pages);
+    await this.me(id, name, null, d.pages, pic);
     return d;
   },
-  async me(id, name, page, total) {
+  async me(id, name, page, total, pic) {
     const u = await ready, ref = doc(db, "rooms", id, "readers", u.uid), s = await getDoc(ref), o = s.exists() ? s.data() : {};
     const pg = page != null ? page : (o.page || 0), tt = total != null && total > 0 ? total : (o.total || 0);
-    await setDoc(ref, { name, page: pg, total: tt, pc: tt ? Math.round(pg / tt * 10000) / 100 : 0 }, { merge: true });
+    const dd = { name, page: pg, total: tt, pc: tt ? Math.round(pg / tt * 10000) / 100 : 0 }; if (pic) dd.pic = pic; await setDoc(ref, dd, { merge: true });
   },
   async sha(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join(""); },
   async peek(id) {
@@ -33064,16 +33121,32 @@ window.dispatchEvent(new Event("brfb"));
 .brh-dot{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--choco-muted);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .brh-dot.me{width:22px;height:22px;margin:-11px 0 0 -11px;background:var(--choco-deep);z-index:2}
 .brh-s{font-size:12px;color:var(--choco-muted)}
+.brh-plus{display:flex;align-items:center;justify-content:center;font-size:22px;background:none;border:2px dashed var(--border-soft);box-sizing:border-box}
+.brh-go{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;text-decoration:underline}
+.brh-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.4);display:flex;align-items:flex-end}
+.brh-sheet{width:100%;height:65%;display:flex;flex-direction:column;gap:10px;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box;border-radius:22px 22px 0 0;background:var(--cream-bg,#f1eadb);color:var(--choco-deep);transition:height .2s}
+.brh-sheet.tall{height:90%}.brh-grab{touch-action:none;padding:10px 0 4px;text-align:center}.brh-grab i{display:block;width:40px;height:4px;border-radius:4px;background:var(--border-soft);margin:0 auto 12px}
+.brh-q,.brh-add,.brh-list button{font:inherit;color:inherit;border:1px solid var(--border-soft);background:none;border-radius:12px;padding:10px 12px}
+.brh-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}.brh-list button{text-align:left;flex:none}.brh-list small{display:block;color:var(--choco-muted)}
 .brh-copy{border:1px solid var(--border-soft);background:none;border-radius:20px;padding:4px 10px;font:inherit;font-size:12px;color:var(--choco-deep)}
+.br-av{overflow:hidden}.br-av img,.brh-dot img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}.brh-dot{overflow:hidden}
+.brj{max-width:340px;margin:7vh auto 0;padding:0 18px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.brj-t{margin:0;font-size:22px;font-weight:700;color:var(--choco-deep)}
+.brj-pic{position:relative;width:112px;height:112px;border-radius:50%;border:2px dashed var(--border-soft);display:grid;place-items:center;overflow:hidden;cursor:pointer;color:var(--choco-muted);font-size:13px;font-weight:600}
+.brj-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.brj-name{width:100%;box-sizing:border-box;font:inherit;font-size:16px;text-align:center;padding:12px 14px;border:1px solid var(--border-soft);border-radius:12px;background:none;color:var(--choco-deep)}
+.brj-go:disabled{opacity:.45}
 </style>
 <script>
 (function () {
   var car = document.getElementById("currently-reading-carousel"); if (!car) return;
   var sec = document.createElement("section"); sec.id = "brh"; sec.className = "section-block";
   sec.innerHTML = '<div class="section-header-row"><h2 class="section-title">Buddy Read</h2></div><div class="brh-row"></div>';
+  var intro = '<div class="brh-card brh-new" role="button" tabindex="0"><span class="brh-ph brh-plus">+</span><div class="brh-in"><span class="brh-t">Read it together</span><div class="brh-s">Pick a book and invite up to 4 friends.</div><span class="brh-go">Start a Buddy Read</span></div></div>';
   car.closest("section").after(sec);
   var row = sec.querySelector(".brh-row"), last = 0, busy = false;
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function okp(p) { return typeof p === "string" && p.length < 90000 && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(p) ? p : ""; }
   function rooms() { try { return JSON.parse(localStorage.getItem("markd_buddy_rooms") || "{}"); } catch (e) { return {}; } }
   function card(bid, rid, d) {
     var pub = (window.__mkPub && bid.indexOf("room-") !== 0 && window.__mkPub(bid)) || (d && d.room.pub) || {};
@@ -33082,35 +33155,76 @@ window.dispatchEvent(new Event("brfb"));
       var R = d.readers, off = {}; (d.room.gone || []).forEach(function (u) { off[u] = 1; });
       Object.keys(R).forEach(function (u) { if (R[u].repl) off[R[u].repl] = 1; });
       var list = Object.keys(R).filter(function (u) { return u === d.me || !off[u]; }).map(function (u) {
-        return { me: u === d.me, n: R[u].name || "Reader", pc: Math.max(0, Math.min(100, Math.round(+R[u].pc || 0))) };
+        return { me: u === d.me, n: R[u].name || "Reader", pic: okp(R[u].pic), pc: Math.max(0, Math.min(100, Math.round(+R[u].pc || 0))) };
       });
       var me = list.filter(function (r) { return r.me; })[0] || { pc: 0 };
       var top = list.filter(function (r) { return !r.me; }).sort(function (a, b) { return b.pc - a.pc; })[0];
-      body = '<div class="brh-bar">' + list.map(function (r) { return '<span class="brh-dot' + (r.me ? " me" : "") + '" style="left:' + r.pc + '%">' + esc(r.n.charAt(0).toUpperCase()) + "</span>"; }).join("") + "</div>"
-        + '<div class="brh-s">' + (top ? "Lu " + me.pc + "% · " + (list.length > 2 ? "terdepan " : "") + esc(top.n) + " " + top.pc + "%" : 'Ajak buddy <button type="button" class="brh-copy" data-copy="' + esc(rid) + '">Copy link</button>') + "</div>";
+      body = '<div class="brh-bar">' + list.map(function (r) { return '<span class="brh-dot' + (r.me ? " me" : "") + '" style="left:' + r.pc + '%">' + (r.pic ? '<img alt="" src="' + esc(r.pic) + '">' : esc(r.n.charAt(0).toUpperCase())) + "</span>"; }).join("") + "</div>"
+        + '<div class="brh-s">' + (top ? "You " + me.pc + "% · " + (list.length > 2 ? "leader " : "") + esc(top.n) + " " + top.pc + "%" : 'Invite a buddy <button type="button" class="brh-copy" data-copy="' + esc(rid) + '">Copy link</button>') + "</div>";
     }
     return '<div class="brh-card" data-bid="' + esc(bid) + '" data-rid="' + esc(rid) + '">' + (pub.cover ? '<img alt="" src="' + esc(pub.cover) + '">' : '<span class="brh-ph"></span>') + '<div class="brh-in"><button type="button" class="brh-t">' + esc(title) + "</button>" + body + "</div></div>";
   }
   function load(force) {
     var m = rooms(), ids = Object.keys(m).filter(function (b) { return b.indexOf("room-") === 0 || (window.__mkPub && window.__mkPub(b)); });
-    if (!ids.length) { sec.classList.remove("on"); return; }
+    sec.classList.add("on");
+    if (!ids.length) { row.innerHTML = intro; return; }
+    if (!row.children.length) row.innerHTML = intro;
     if (!window.brFB || !window.brFB.peek || busy || (!force && Date.now() - last < 30000)) return;
     busy = true; last = Date.now();
     Promise.all(ids.map(function (b) {
-      return window.brFB.peek(m[b]).then(function (d) { return d && d.room.members.indexOf(d.me) >= 0 ? card(b, m[b], d) : ""; }, function () { return card(b, m[b], null); });
-    })).then(function (h) { row.innerHTML = h.join(""); sec.classList.toggle("on", !!row.children.length); busy = false; }, function (e) { console.warn(e); busy = false; });
+      return window.brFB.peek(m[b]).then(function (d) { if (!d || d.room.members.indexOf(d.me) < 0) return "";
+        var bk = window.__mkLib().filter(function (x) { return String(x.id) === b; })[0], mine = d.readers[d.me];
+        if (bk && mine && +bk.currentPage > 0 && +bk.pages > 0 && +bk.currentPage !== +mine.page) { window.brFB.page(m[b], +bk.currentPage, +bk.pages).catch(function () {}); mine.pc = bk.currentPage / bk.pages * 100; }
+        return card(b, m[b], d); }, function () { return card(b, m[b], null); });
+    })).then(function (h) { row.innerHTML = intro + h.join(""); busy = false; }, function (e) { console.warn(e); busy = false; });
   }
   row.addEventListener("click", function (e) {
     var c = e.target.closest("[data-copy]");
     if (c) {
       var link = location.origin + location.pathname + "?buddy=" + c.dataset.copy;
-      navigator.clipboard.writeText(link).then(function () { c.textContent = "Disalin"; }, function () { prompt("Salin link ini", link); });
+      navigator.clipboard.writeText(link).then(function () { c.textContent = "Copied"; }, function () { prompt("Copy this link", link); });
       return;
     }
     var k = e.target.closest(".brh-card"); if (!k) return;
+    if (k.classList.contains("brh-new")) { sheet(); return; }
     if (k.dataset.bid.indexOf("room-") === 0) location.search = "?buddy=" + k.dataset.rid;
     else window.__mkOpen(k.dataset.bid, "buddy");
   });
+  row.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.classList.contains("brh-new")) sheet(); });
+  function sheet() {
+    if (!window.__mkLib) return;
+    var ov = document.createElement("div"); ov.className = "brh-ov";
+    ov.innerHTML = '<div class="brh-sheet" role="dialog" aria-label="Start a Buddy Read"><div class="brh-grab"><i></i><b>Choose a book</b></div><input class="brh-q" type="search" placeholder="Search your library"><div class="brh-list"></div><button type="button" class="brh-add">Add a new book</button></div>';
+    document.body.appendChild(ov);
+    var sh = ov.firstChild, list = ov.querySelector(".brh-list"), y = null, books = window.__mkLib();
+    function close() { ov.remove(); }
+    function fill(q) {
+      list.innerHTML = books.filter(function (b) { return String(b.title || "").toLowerCase().indexOf(q) >= 0; }).slice(0, 60).map(function (b) {
+        return '<button type="button" data-id="' + esc(b.id) + '"><b>' + esc(b.title) + "</b><small>" + (b.status === "Currently Reading" ? "Currently reading" : esc(b.author || "In your library")) + "</small></button>";
+      }).join("") || '<p class="brh-s">No books found.</p>';
+    }
+    fill("");
+    ov.querySelector(".brh-q").oninput = function () { fill(this.value.trim().toLowerCase()); };
+    var g = ov.querySelector(".brh-grab");
+    g.ontouchstart = function (e) { y = e.touches[0].clientY; };
+    g.ontouchmove = function (e) { var d = e.touches[0].clientY - y; e.preventDefault(); if (d < -40) sh.classList.add("tall"); sh.style.transform = d > 0 ? "translateY(" + d + "px)" : ""; };
+    g.ontouchend = function (e) { var d = e.changedTouches[0].clientY - y; sh.style.transform = ""; if (d > 100) close(); };
+    ov.onclick = function (e) {
+      if (e.target === ov) return close();
+      if (e.target.closest(".brh-add")) { close(); window.__mkAddBook(); return; }
+      var it = e.target.closest("[data-id]"); if (!it) return;
+      var b = books.filter(function (x) { return String(x.id) === it.dataset.id; })[0], id = String(b.id);
+      if (rooms()[id]) { close(); window.__mkOpen(id, "buddy"); return; }
+      if (!window.brFB) { window.__mkToast("Live sync could not load. Check your connection."); return; }
+      it.disabled = true;
+      var name = "Reader"; try { name = localStorage.getItem("markd_buddy_name") || name; } catch (x) {}
+      window.brFB.create(b, name, window.__mkPub(b.id)).then(function (rid) {
+        var m = rooms(); m[id] = rid; localStorage.setItem("markd_buddy_rooms", JSON.stringify(m));
+        window.__mkStartRead(b); close(); load(true); window.__mkOpen(id, "buddy");
+        window.__mkToast("Room ready. Tap Copy link to invite.");
+      }).catch(function (er) { it.disabled = false; window.__mkToast("Could not create the room. [" + (er.code || er.message) + "]"); });
+    };
+  }
   var t; new MutationObserver(function () { clearTimeout(t); t = setTimeout(load, 400); }).observe(car, { childList: true });
   window.addEventListener("brfb", function () { load(true); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
