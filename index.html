@@ -32232,7 +32232,7 @@ a.br-btn{text-decoration:none;display:inline-block}
           saveRoom(String(book.id), id); startLive(st, id);
           copy(location.origin + location.pathname + "?buddy=" + id); toast("Invite link copied. Send it to your buddy.");
           brRender(book, bodyEl);
-        }).catch(function () { eb.disabled = false; toast("Could not create the room. Check the Firestore rules."); });
+        }).catch(function (e) { eb.disabled = false; toast("Could not create the room. [" + String((e && (e.code || e.message)) || e) + "]"); });
       });
       return;
     }
@@ -32406,7 +32406,7 @@ a.br-btn{text-decoration:none;display:inline-block}
         var go = function (id) { copy(location.origin + location.pathname + "?buddy=" + id); toast("Invite link copied. Send it to your buddy."); };
         if (st.live) { go(st.live.id); return; }
         brFB.create(book, myName() || "Reader", window.__mkPub ? window.__mkPub(book.id) : null).then(function (id) { saveRoom(String(book.id), id); startLive(st, id); go(id); st.live.rerun = rerun; paint(); })
-          .catch(function () { toast("Could not create the room. Check the Firestore rules."); });
+          .catch(function (e) { toast("Could not create the room. [" + String((e && (e.code || e.message)) || e) + "]"); });
       }
       else if (a === "del" || a === "leave") {
         if (!el.dataset.arm) { el.dataset.arm = "1"; el.dataset.t = el.textContent; el.textContent = "Tap again to confirm"; setTimeout(function () { if (el.isConnected) { delete el.dataset.arm; el.textContent = el.dataset.t; } }, 3000); return; }
@@ -32886,7 +32886,7 @@ a.br-btn{text-decoration:none;display:inline-block}
         });
       }).catch(function (e) {
         var full = e && e.message === "full";
-        body.innerHTML = '<p class="br-sub">' + (full ? "This room already has 5 readers. If one of them was you on another phone, restore your seat with your recovery code." : "Could not open this room. The link may be wrong.") + "</p>" + (full ? '<div class="br-compose"><input class="br-rcin" maxlength="9" autocapitalize="characters" placeholder="Recovery code (XXXX-XXXX)"><button type="button" class="br-seal-btn" id="br-rcgo">Restore</button></div>' : "");
+        body.innerHTML = '<p class="br-sub">' + (full ? "This room already has 5 readers. If one of them was you on another phone, restore your seat with your recovery code." : "Could not open this room. The link may be wrong. [" + esc(String((e && (e.code || e.message)) || e)) + "]") + "</p>" + (full ? '<div class="br-compose"><input class="br-rcin" maxlength="9" autocapitalize="characters" placeholder="Recovery code (XXXX-XXXX)"><button type="button" class="br-seal-btn" id="br-rcgo">Restore</button></div>' : "");
         var g2 = document.getElementById("br-rcgo");
         if (g2) g2.onclick = function () {
           var c = rcNorm(body.querySelector(".br-rcin").value); if (c.length !== 8) { toast("Codes have 8 letters and numbers."); return; }
