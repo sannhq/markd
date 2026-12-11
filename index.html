@@ -18717,7 +18717,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       whimsical: { n: "Flourish", dq: "'Berkshire Swash',Georgia,serif", bq: "'Nunito',sans-serif", dw: 400 },
       gothic: { n: "Noir", dq: "'Pirata One','Old English Text MT',Georgia,serif", bq: "'Plus Jakarta Sans',sans-serif", dw: 400 }
     };
-    window.__mkLook = () => ({ themes: MP_THEMES, fonts: MP_FONTS });
+    window.__mkLook = () => ({ themes: MP_THEMES, fonts: MP_FONTS, rules: mdBuildFontRules });
     // Builds, once, the per-element overrides the font themes need (display weight/tracking, mono micro labels)
     let mdFontRulesBuilt = false;
     function mdBuildFontRules() {
@@ -20708,7 +20708,38 @@ ZW 716 AF Zimbabwe`;
         }
       } catch (_) {} finally { alBusy = false; }
     }
-    const alSoon = () => { clearTimeout(alTimer); alTimer = setTimeout(alHydrate, 450); };
+    // Backup photo sources for authors the main catalog has no picture for: Wikipedia first, then Open Library
+    const alFbBusy = new Set();
+    async function alJson(u, ms) { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms || 7000); try { const r = await fetch(u, { signal: ctl.signal }); return r.ok ? await r.json() : null; } catch (_) { return null; } finally { clearTimeout(tm); } }
+    const alImgOk = (u) => new Promise((res) => { const im = new Image(), t = setTimeout(() => res(false), 8000); im.referrerPolicy = "no-referrer"; im.onload = () => { clearTimeout(t); res(im.naturalWidth > 40); }; im.onerror = () => { clearTimeout(t); res(false); }; im.src = u; });
+    const alNm = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    async function alWikiPhoto(name) {
+      const j = await alJson("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(String(name).trim().replace(/ /g, "_")) + "?redirect=true");
+      if (!j || j.type !== "standard" || !j.thumbnail || !j.thumbnail.source) return "";
+      const last = alNm(name).split(" ").pop();
+      if (!alNm(j.title).includes(last)) return "";
+      if (!/author|writer|novelist|poet|essayist|journalist|screenwriter|playwright|illustrator|romance|fantasy/i.test((j.description || "") + " " + String(j.extract || "").slice(0, 240))) return "";
+      return String(j.thumbnail.source).replace(/^http:/, "https:");
+    }
+    async function alOLPhoto(name) {
+      const j = await alJson("https://openlibrary.org/search/authors.json?q=" + encodeURIComponent(String(name).trim()) + "&limit=6");
+      const nm = alNm(name), hit = ((j && j.docs) || []).filter((d) => alNm(d.name) === nm && d.key).sort((a, b) => (b.work_count || 0) - (a.work_count || 0))[0];
+      return hit ? "https://covers.openlibrary.org/a/olid/" + hit.key + "-L.jpg?default=false" : "";
+    }
+    async function alFallback() {
+      const todo = [];
+      document.querySelectorAll(".al-av[data-an]").forEach((el) => { const n = el.dataset.an, st = alGet(n); if (n && !st.h && !st.u && st.m !== "color" && !(st.fm > 1 && Date.now() - st.fm < 14 * 864e5) && !alFbBusy.has(n) && !todo.includes(n)) todo.push(n); });
+      if (!todo.length) return;
+      const batch = todo.slice(0, 12); batch.forEach((n) => alFbBusy.add(n));
+      let i = 0;
+      const worker = async () => { while (i < batch.length) { const n = batch[i++]; let url = "";
+        for (const f of [alWikiPhoto, alOLPhoto]) { try { const u = await f(n); if (u && await alImgOk(u)) { url = u; break; } } catch (_) {} }
+        alSet(n, url ? { h: url, fm: Date.now() } : { fm: Date.now() }); alFbBusy.delete(n); } };
+      await Promise.all([worker(), worker(), worker()]);
+      alRepaint();
+      if (todo.length > batch.length) alSoon();
+    }
+    const alSoon = () => { clearTimeout(alTimer); alTimer = setTimeout(() => { alHydrate().then(alFallback).catch(() => {}); }, 450); };
     ["search-results-list", "mp-body"].forEach((id) => { const el = document.getElementById(id); if (el) new MutationObserver(alSoon).observe(el, { childList: true }); });
 
     async function alGql(query, variables) {
@@ -24164,7 +24195,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
       if (!(await mdConfirm(`Import ${nb.length} book${nb.length === 1 ? "" : "s"}?`, `From ${file.name}.${dup ? ` ${dup} duplicate${dup === 1 ? "" : "s"} skipped.` : ""}`, "Import", "Cancel"))) return;
       const snap = snapshotLibrary(); nb.forEach((b) => { b.shelves.forEach((s) => { if (!userShelves.includes(s)) userShelves.push(s); }); b.tropes.forEach((t) => { if (!availableTropes.includes(t)) availableTropes.push(t); }); });
       booksData.unshift(...nb); persistLibraryState(); refreshAllVisibleViews(); try { refreshMyPageIfOpen(); } catch (e) { console.warn("refreshMyPageIfOpen failed:", e); }
-      showToastUndo(`Imported ${nb.length} book${nb.length === 1 ? "" : "s"}.`, () => restoreSnapshot(snap));
+      mkImportFinish(nb.map((b) => b.id), `Imported ${nb.length} book${nb.length === 1 ? "" : "s"}.`, () => restoreSnapshot(snap));
     }
     const imInp = document.createElement("input"); imInp.type = "file"; imInp.accept = ".csv,.json,.md,.markdown,.txt,.xlsx,.xls"; imInp.style.display = "none"; document.body.appendChild(imInp);
     imInp.addEventListener("change", () => { const f = imInp.files[0]; imInp.value = ""; if (f) imRun(f); });
@@ -26061,7 +26092,7 @@ body.stg-open .toast{z-index:9500}
         const parts = []; if (nw.length) parts.push(`${nw.length} book${nw.length === 1 ? "" : "s"} imported`); if (r.merged) parts.push(`${r.merged} merged`);
         const rep = window.__imRep || []; window.__imRep = null;
         if (rep.length || dups.length) { try { await imxModal(`<div style="font-weight:800;font-size:16px">Import summary</div><div style="margin:8px 0;line-height:1.7">${nw.length} book${nw.length === 1 ? "" : "s"} imported<br>⧉ ${dups.length} duplicate${dups.length === 1 ? "" : "s"} merged into existing books<br>✕ ${rep.length} row${rep.length === 1 ? "" : "s"} failed</div>${rep.length ? `<div style="max-height:160px;overflow:auto;font-size:12px;line-height:1.5">${rep.slice(0, 40).map((x) => "• " + stgE(x)).join("<br>")}${rep.length > 40 ? `<br>…and ${rep.length - 40} more` : ""}</div>` : ""}`, [["Done", 1, "ok"]]); } catch (e) {} }
-        showToastUndo(parts.join(" · "), () => { restoreSnapshot(r.snap); stgDraftRestore(sel); showToast("Import undone."); }, nw.length ? () => tidyOpen() : null, "Tidy Up", nw.length ? "Missing covers or genres?" : "");
+        mkImportFinish(nw.map((b) => b.id), parts.join(" · "), () => { restoreSnapshot(r.snap); stgDraftRestore(sel); showToast("Import undone."); }, nw.length ? () => tidyOpen() : null, "Tidy Up", nw.length ? "Missing covers or genres?" : "");
       } finally { STG.busy = false; }
     }
     async function stgOpen(books, name) {
@@ -29455,6 +29486,325 @@ function wtHead(x, T, n, eye, title, px = 100) {
       else if (a === "retry") { BRW.disc = null; BRW.discAt = 0; brwRender(); }
     });
 
+
+    // ==========================================
+    // LIBRARY SEARCH > CATALOG RESULTS + BOOK PREVIEW (book not in library yet)
+    // ==========================================
+    const PV_ID = -777;
+    let PV = null, libCatSeq = 0, libCatTimer = null, libCatQ = "", libCatItems = [], libCatState = "";
+    const bdPvOn = () => !!PV && activeBookId === PV.id;
+    const pvHash = (s) => Math.abs([...String(s)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7));
+
+    // getActiveBook also knows the preview book (it is never put in booksData until a status is chosen)
+    getActiveBook = function () { return booksData.find((b) => b.id === activeBookId) || (bdPvOn() ? PV : null); };
+
+    function libCatEl() {
+      let el = document.getElementById("lib-catalog");
+      if (!el) { el = document.createElement("div"); el.id = "lib-catalog"; el.hidden = true; document.getElementById("search-results-list").after(el); }
+      return el;
+    }
+    function libCatNorm(raw) {
+      return raw.map((x) => ({ title: String(x.title || "").trim(), author: String(x.author || "").trim(), authors: x.authors || [], cover: x.cover || "", synopsis: x.synopsis || "", pages: +x.pages || 0, year: x.year ? String(x.year) : "", isbn: x.isbn || "", publisher: x.publisher || "", series: x.series || "", num: x.num || "", genres: x.genres || [], tags: x.tags || [] })).filter((x) => x.title && x.author);
+    }
+    async function libCatFetch(q) {
+      let items = [];
+      try { items = libCatNorm(await window.hcSearch(q)); } catch (_) {}
+      if (!items.length) {
+        try {
+          const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=10&fields=key,title,author_name,cover_i,first_publish_year,number_of_pages_median,publisher,isbn`);
+          items = libCatNorm(((await res.json()).docs || []).map((d) => ({ title: d.title, author: (d.author_name || [])[0], authors: d.author_name || [], cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : "", year: d.first_publish_year, pages: d.number_of_pages_median, publisher: (d.publisher || [])[0], isbn: (d.isbn || [])[0] })));
+        } catch (_) { throw new Error("offline"); }
+      }
+      const seen = new Set();
+      return items.filter((x) => { const k = bookKey(x.title, x.author); if (seen.has(k)) return false; seen.add(k); return true; });
+    }
+    function libCatDraw() {
+      const el = libCatEl();
+      if (libCatState === "loading") { el.innerHTML = `<div class="lc-h"><b>From our catalog</b></div><div class="lc-note">${window.mkLd ? window.mkLd.inline("Searching catalog…") : "Searching catalog…"}</div>`; return; }
+      if (libCatState === "error") { el.innerHTML = `<div class="lc-h"><b>From our catalog</b></div><div class="lc-note">Couldn't load our catalog. Check your connection.</div>`; return; }
+      const rows = libCatItems.map((it, i) => ({ it, i })).slice(0, 8);
+      if (!rows.length) { el.innerHTML = `<div class="lc-h"><b>From our catalog</b></div><div class="lc-note">No matches in our catalog.</div>`; return; }
+      el.innerHTML = `<div class="lc-h"><b>From our catalog</b></div><div class="lc-list">` + rows.map(({ it, i }) => {
+        const bg = it.cover ? `background-image:url('${String(it.cover).replace(/["'()\s]/g, (c) => encodeURIComponent(c))}');background-color:#1E1815` : `background:${coverPalettes[pvHash(it.title) % coverPalettes.length]}`;
+        const meta = [it.year, it.pages ? it.pages + " pages" : ""].filter(Boolean).join(" · "), own = findDupe(it.title, it.author);
+        return `<button type="button" class="lc-row" data-lc="${i}"><span class="lc-cv" style="${bg}">${it.cover ? "" : bdE(it.title)}</span><span class="lc-t"><b>${bdE(it.title)}</b><small>${bdE(it.author)}</small>${meta ? `<small>${bdE(meta)}</small>` : ""}${own ? `<small class="lc-own">In library · ${bdE(statusLabel(own.status))}</small>` : ""}</span><span class="lc-go" aria-hidden="true">›</span></button>`;
+      }).join("") + `</div>`;
+    }
+    function libCatSync(query) {
+      const el = libCatEl(), q = String(query || "").trim();
+      const inGroup = libMode !== "all" && !!libGroup;
+      if (q.length < 3 || inGroup || selMode) { libCatSeq++; clearTimeout(libCatTimer); el.hidden = true; el.innerHTML = ""; libCatQ = ""; libCatItems = []; libCatState = ""; return; }
+      el.hidden = false;
+      if (q === libCatQ) { libCatDraw(); return; } // same search: just redraw (hides books that were added meanwhile)
+      libCatQ = q; libCatItems = []; libCatState = "loading"; libCatDraw();
+      const seq = ++libCatSeq; clearTimeout(libCatTimer);
+      libCatTimer = setTimeout(async () => {
+        try { const items = await libCatFetch(q); if (seq !== libCatSeq) return; libCatItems = items; libCatState = "ok"; }
+        catch (_) { if (seq !== libCatSeq) return; libCatState = "error"; libCatQ = ""; }
+        libCatDraw();
+      }, 450);
+    }
+    { const _rsr = renderSearchResults; renderSearchResults = function (q) { const r = _rsr.apply(this, arguments); try { libCatSync(q); } catch (e) { console.warn("catalog search failed:", e); } return r; }; }
+    libCatEl().addEventListener("click", (e) => {
+      const row = e.target.closest("[data-lc]"); if (!row) return;
+      const it = libCatItems[+row.dataset.lc]; if (!it) return; const own = findDupe(it.title, it.author); if (own) openBookDetail(own.id); else bdPvOpen(it);
+    });
+
+    // ----- preview book -----
+    function bdPvMake(it) {
+      const idx = pvHash(it.title) % 5, rawG = (it.genres || []).filter(Boolean);
+      return { id: PV_ID, title: it.title, author: it.author, pages: +it.pages || 0, currentPage: 0, status: "", shelves: [], rating: 0, gradient: coverPalettes[idx], pidx: idx, coverUrl: it.cover || "", isLightCover: false,
+        synopsis: it.synopsis || "", spiceLevel: 0, genres: mkGenres(rawG), rawGenres: rawG, tags: it.tags || [], tropes: [], series: it.series || "", seriesNum: parseFloat(it.num) || 0, readLogs: [], reviews: [], quotes: [],
+        selectedFormat: "", selectedStoryType: "", selectedApp: "", unit: "pages", language: "", publisher: it.publisher || "", isbn: it.isbn || "", year: it.year || "", loading: true };
+    }
+    function bdPvOpen(it) {
+      PV = bdPvMake(it);
+      openBookDetail(PV_ID);
+      const me = PV;
+      Promise.resolve().then(() => mkMeta(me.title, me.author)).then((m) => {
+        if (PV !== me) return;
+        if (!me.pages && +m.pages > 0) me.pages = +m.pages;
+        if (!me.publisher && m.publisher) me.publisher = m.publisher;
+        if (!me.isbn && m.isbn) me.isbn = m.isbn;
+        if (!me.year && m.year) me.year = String(m.year);
+        if (!me.language && m.language) me.language = m.language;
+        if (!me.synopsis && m.synopsis) me.synopsis = m.synopsis;
+        if (!me.coverUrl && m.cover) me.coverUrl = m.cover;
+        if (!me.series && m.series) { me.series = m.series; me.seriesNum = parseFloat(m.seriesNum) || 0; }
+        if ((m.cats || []).length) { me.rawGenres = [...new Set([...me.rawGenres, ...m.cats])]; me.genres = mkGenres(me.rawGenres); }
+        if ((m.tags || []).length) me.tags = m.tags;
+      }).catch(() => {}).then(() => { if (PV !== me) return; me.loading = false; if (bdPvOn()) { renderBookDetailHeader(); renderBookDetailTab(); } });
+    }
+    function bdPvHeader(b) {
+      const coverEl = document.getElementById("detail-cover-art");
+      coverEl.style = "";
+      if (b.coverUrl) {
+        coverEl.style.backgroundImage = `url('${String(b.coverUrl).replace(/["'()\s]/g, (c) => encodeURIComponent(c))}')`;
+        document.getElementById("detail-cover-title").textContent = ""; document.getElementById("detail-cover-author").textContent = "";
+      } else {
+        coverEl.style.background = b.gradient; coverEl.style.color = "#FFFDF9";
+        document.getElementById("detail-cover-title").textContent = b.title; document.getElementById("detail-cover-author").textContent = b.author;
+      }
+      document.getElementById("detail-reads-badge").style.display = "none";
+      document.getElementById("detail-title").textContent = b.title;
+      document.getElementById("detail-author").textContent = b.author;
+      const nn = +b.seriesNum > 0 ? " #" + (+b.seriesNum) : "";
+      document.getElementById("detail-overline").textContent = b.series ? b.series + nn : "Standalone";
+      document.getElementById("pill-status-label").textContent = "Set status";
+      const old = document.getElementById("k2-seq-pill"); if (old) old.remove();
+      const sh = b.shelves || [];
+      document.getElementById("pill-shelf-label").textContent = sh.length === 0 ? "Shelf: None" : sh.length === 1 ? `Shelf: ${sh[0]}` : `Shelves (${sh.length})`;
+    }
+    function bdPvBody(b) {
+      const bodyEl = document.getElementById("detail-tab-body");
+      const gen = [...b.genres]; (b.rawGenres || []).forEach((g) => { if (gen.length < 6 && !gen.some((x) => x.toLowerCase() === String(g).toLowerCase())) gen.push(g); });
+      const shown = gen.slice(0, 6), empty = b.loading ? "…" : "—";
+      const syn = String(b.synopsis || "").trim();
+      const row = (k, v) => `<div><small>${k}</small><b>${v ? bdE(v) : empty}</b></div>`;
+      bodyEl.innerHTML = `<div class="pv-body">
+        <p class="pv-note">Not in your library yet. Pick a status or shelf above to add it.</p>
+        <section class="bd-syn">
+          <div class="bd-sec-h"><span class="meta-panel-label">Synopsis</span></div>
+          ${syn ? `<p class="bd-syn-text" id="bd-syn-text">${bdE(syn).replace(/\n/g, "<br>")}</p><button type="button" class="bd-more" id="bd-syn-toggle" hidden></button>`
+                : `<p class="plot-text" style="opacity:.55;font-style:italic">${b.loading ? "Loading synopsis…" : "No synopsis available for this book."}</p>`}
+        </section>
+        <div class="bd-bento">
+          <div class="meta-panel-card bd-span6">
+            <span class="meta-panel-label">Genres</span>
+            <div class="trope-tags-wrap">${shown.length ? shown.map((g) => `<span class="bd-chip">${bdE(g)}</span>`).join("") : `<span style="font-size:11px;color:var(--choco-muted)">${b.loading ? "Loading…" : "No genre info"}</span>`}</div>
+          </div>
+          <div class="meta-panel-card bd-span6">
+            <span class="meta-panel-label">Edition Details</span>
+            <div class="pv-ed">${row("Published", b.year)}${row("Pages", b.pages ? String(b.pages) : "")}${row("Publisher", b.publisher)}${row("ISBN", b.isbn)}${b.language ? row("Language", b.language) : ""}</div>
+          </div>
+        </div></div>`;
+      const st = document.getElementById("bd-syn-text"), tg = document.getElementById("bd-syn-toggle");
+      if (st && tg) {
+        const paint = () => { st.classList.toggle("is-open", bdSynOpen); if (bdSynOpen) st.classList.remove("is-clamped"); tg.textContent = bdSynOpen ? "Show less ▴" : "Read more ▾"; };
+        paint();
+        tg.addEventListener("click", () => { bdSynOpen = !bdSynOpen; paint(); bdSynMeasure(); });
+        requestAnimationFrame(() => requestAnimationFrame(bdSynMeasure));
+      }
+    }
+    { const _h = renderBookDetailHeader, _t = renderBookDetailTab;
+      renderBookDetailHeader = function () { const on = bdPvOn(); bookDetailView.classList.toggle("bd-pv", on); if (on) { bdPvHeader(PV); return; } return _h.apply(this, arguments); };
+      renderBookDetailTab = function () { if (bdPvOn()) { bdPvBody(PV); return; } return _t.apply(this, arguments); }; }
+
+    // Choosing a status turns the preview into a real library book (as Want to Read first), then the normal status flow continues on it
+    function bdPvCommit() {
+      const p = PV; if (!p) return null;
+      const swap = (id) => { activeBookId = id; if (bdIds.length && bdIds[bdIds.length - 1] === PV_ID) bdIds[bdIds.length - 1] = id; PV = null; };
+      const dupe = findDupe(p.title, p.author);
+      if (dupe) { swap(dupe.id); return dupe; }
+      const ts = Math.floor(Date.now() / 1000), idx = p.pidx;
+      const PC = [["#2D4A3E", "#192B24"], ["#5B3228", "#2C1510"], ["#3D3B54", "#1E1D2B"], ["#8B4936", "#462116"], ["#3B5C6B", "#1B2D36"]][idx];
+      let series = p.series ? serCanon(p.series) : "Standalone", autoNum = 0;
+      { const sp = series === "Standalone" ? seriesFromTitle(p.title) : null; if (sp) { series = serCanon(sp.series); autoNum = parseFloat(sp.num) || 0; } }
+      const nb = { id: Date.now(), title: p.title, author: p.author, pages: p.pages || 300, currentPage: 0,
+        startedDate: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+        status: "Want to Read (WTR)", shelves: [...(p.shelves || [])], rating: 0, updatedAt: ts, addedAt: ts, gradient: coverPalettes[idx],
+        coverUrl: p.coverUrl || createBookCoverSvg(p.title, p.author, PC[0], PC[1], "#D9A14A"), isLightCover: false,
+        synopsis: p.synopsis || "Added to your reading library.", spiceLevel: 0, genres: [...p.genres], tropes: mkTropes(p.tags || []),
+        series, seriesNum: p.seriesNum || autoNum || 0, readLogs: [], selectedFormat: "", selectedStoryType: "", selectedApp: "", unit: "pages",
+        editionInfo: { publisher: p.publisher || "—", isbn: p.isbn || "—", language: p.language || "English", publishedYear: p.year || "—" }, reviews: [], quotes: [] };
+      booksData.unshift(nb);
+      swap(nb.id);
+      persistLibraryState();
+      try { refreshAllVisibleViews(); } catch (_) {}
+      return nb;
+    }
+    document.getElementById("status-options-list").addEventListener("click", (e) => {
+      if (!bdPvOn() || !e.target.closest(".option-row-btn")) return;
+      const picked = e.target.closest(".option-row-btn").dataset.status;
+      bdPvCommit();
+      if (picked === "Want to Read (WTR)") showToast("Added to Want to Read");
+    }, true); // capture: runs before the normal status handler, which then finds the new library book
+    // Picking or creating a shelf on a book that is not in the library yet adds it as Want to Read first
+    const pvShelfFirst = (e) => { if (!bdPvOn()) return; bdPvCommit(); showToast("Added to Want to Read"); };
+    document.getElementById("shelf-options-list").addEventListener("click", (e) => { if (e.target.closest(".option-row-btn")) pvShelfFirst(e); }, true);
+    document.getElementById("form-create-shelf").addEventListener("submit", (e) => { if (document.getElementById("input-new-shelf-name").value.trim()) pvShelfFirst(e); }, true);
+
+
+    // ==========================================
+    // BACKGROUND COMPLETION: quietly fills EMPTY book details + author photos (never overwrites what you typed)
+    // ==========================================
+    const ENR = { busy: new Set(), pri: 0 };
+    const enrSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const enrEmpty = (v) => !v || v === "—";
+    const enrCool = 30 * 864e5;
+    function enrCan() {
+      try { if (localStorage.getItem("markd_enr_off") === "1") return false; } catch (_) {}
+      if (navigator.onLine === false) return false;
+      try { const c = navigator.connection; if (c && c.saveData) return false; } catch (_) {}
+      return true;
+    }
+    function enrNeeds(b) {
+      if (!b || (b.unit && b.unit !== "pages")) return false; // stories / chapters are not in book catalogs
+      const e = b.editionInfo || {}, sk = b.tidySkip || [];
+      return tdMissing(b).length > 0 || (synEmpty(b) && !sk.includes("synopsis")) || enrEmpty(e.publishedYear) || enrEmpty(e.isbn);
+    }
+    // one book: look it up once, then fill only what is empty. Returns { found, changed } or null (skipped)
+    async function enrOne(id) {
+      let b = booksData.find((x) => x.id === id);
+      if (!b || ENR.busy.has(id)) return null;
+      if (bookDetailView.style.display === "flex" && activeBookId === id) return null; // don't touch the book that is open
+      ENR.busy.add(id);
+      try {
+        const sft = seriesFromTitle(b.title), title = sft ? sft.title : b.title, au = libAuthorNames(b.author)[0] || b.author;
+        let m = null; try { m = await mkMeta(title, au); } catch (_) {}
+        let cover = "", coverErr = false;
+        if (tdMissing(b).includes("cover")) {
+          cover = (m && m.cover) || "";
+          if (!cover && !b.coverTried) { try { const u = await mkCoverBest(title, au); if (u === "ERR") coverErr = true; else cover = u || ""; } catch (_) { coverErr = true; } }
+        }
+        b = booksData.find((x) => x.id === id); if (!b) return null; // undone / deleted while we were looking
+        const sk = b.tidySkip || [], ed = (b.editionInfo = b.editionInfo || {});
+        let changed = false;
+        if (m) {
+          if (!(+b.pages > 0) && +m.pages > 0 && !sk.includes("pages")) { b.pages = +m.pages; if (b.status === "Finished") b.currentPage = b.pages; changed = true; }
+          if (enrEmpty(ed.publisher) && m.publisher && !sk.includes("publisher")) { ed.publisher = m.publisher; changed = true; }
+          if (enrEmpty(ed.publishedYear) && m.year) { ed.publishedYear = String(m.year); changed = true; }
+          if (enrEmpty(ed.isbn) && m.isbn) { ed.isbn = String(m.isbn); changed = true; }
+          if (synEmpty(b) && m.synopsis && !sk.includes("synopsis")) { b.synopsis = m.synopsis; changed = true; }
+          if (!(b.genres || []).length && !sk.includes("genres")) { const g = mkGenres(m.cats || []); if (g.length) { b.genres = g; changed = true; } }
+          if (!(b.tropes || []).length && !sk.includes("tropes")) { const t = mkTropes(m.tags || []); if (t.length) { b.tropes = t; changed = true; } }
+          if ((!b.series || b.series === "Standalone") && m.series && !sk.includes("series")) { b.series = serCanon(m.series); b.seriesNum = parseFloat(m.seriesNum) || b.seriesNum || 0; changed = true; }
+        }
+        if (cover) { b.coverUrl = cover; b.isLightCover = false; b.coverTried = true; changed = true; }
+        else if (tdMissing(b).includes("cover") && !coverErr) b.coverTried = true;
+        b.enrichAt = Date.now(); // not updatedAt: sorting by "recently updated" must not change
+        const found = !!(cover || (m && (m.pages || m.synopsis || m.publisher || m.year || m.isbn || m.series || (m.cats || []).length)));
+        return { found, changed };
+      } finally { ENR.busy.delete(id); }
+    }
+    // run many books at once-ish (gentle: 2 at a time, short pauses). guard = stop if the catalogs look unreachable
+    async function enrPool(ids, o) {
+      o = o || {}; let i = 0, done = 0, found = 0, changed = 0, miss = [], stop = false;
+      const worker = async () => {
+        while (!stop && i < ids.length) {
+          if (o.cancel && o.cancel()) { stop = true; break; }
+          const id = ids[i++], r = await enrOne(id).catch(() => null);
+          if (r) { done++; if (r.found) { found++; miss = []; } else { miss.push(id); if (o.guard && miss.length >= 10) stop = true; } if (r.changed) changed++; }
+          if (o.step) o.step(done, found);
+          await enrSleep(250);
+        }
+      };
+      await Promise.all(Array.from({ length: o.conc || 2 }, worker));
+      if (o.guard && miss.length >= 10) miss.forEach((id) => { const b = booksData.find((x) => x.id === id); if (b) delete b.enrichAt; }); // catalogs were probably unreachable: try again next time
+      return { done, found, changed, total: ids.length };
+    }
+    // author photos: main catalog in one batch, then Wikipedia / Open Library for the rest
+    async function enrAuthors(names, o) {
+      o = o || {}; const todo = [], seen = new Set();
+      names.forEach((n) => { n = String(n || "").trim(); const k = alKey(n); if (!n || seen.has(k)) return; seen.add(k); const st = alGet(n); if (!st.u && !st.h && st.m !== "color") todo.push(n); });
+      for (let i = 0; i < todo.length; i += 40) {
+        if (o.cancel && o.cancel()) break;
+        const ch = todo.slice(i, i + 40).filter((n) => !alGet(n).hm); if (!ch.length) continue;
+        const d = await alGql("query($n:[String!]!){authors(where:{name:{_in:$n}}){name cached_image}}", { n: ch });
+        if (d && Array.isArray(d.authors)) { d.authors.forEach((a) => { const u = alImgUrl(a.cached_image); if (u) alSet(a.name, { h: u }); }); ch.forEach((n) => alSet(n, { hm: 1 })); }
+      }
+      const rest = todo.filter((n) => { const st = alGet(n); return !st.h && !(st.fm > 1 && Date.now() - st.fm < 14 * 864e5); }); let j = 0, tried = 0;
+      const worker = async () => { while (j < rest.length) { if (o.cancel && o.cancel()) return; const n = rest[j++]; let url = "";
+        for (const f of [alWikiPhoto, alOLPhoto]) { try { const u = await f(n); if (u && await alImgOk(u)) { url = u; break; } } catch (_) {} }
+        alSet(n, url ? { h: url, fm: Date.now() } : { fm: Date.now() }); tried++; if (o.step) o.step(tried, rest.length); } };
+      await Promise.all([worker(), worker(), worker()]);
+      try { alRepaint(); } catch (_) {}
+      return { found: todo.filter((n) => alGet(n).h).length, total: todo.length };
+    }
+    function enrCommit(changed) {
+      if (!changed) return;
+      try { persistLibraryState(); } catch (_) {}
+      const a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return; // typing: views refresh on the next screen change
+      try { refreshAllVisibleViews(); } catch (_) {}
+    }
+
+    // After an import: Markd. loading first; if it takes over 10 s, show what was found and keep going in the background
+    async function mkImportFinish(ids, msg, onUndo, onView, viewLabel, sub) {
+      const books = ids.map((id) => booksData.find((b) => b.id === id)).filter(Boolean);
+      const toast = (m, sb) => showToastUndo(m, onUndo, onView || null, viewLabel, sb || sub || "");
+      if (!books.length || !enrCan()) { toast(msg); return; }
+      ENR.pri++; // pause the quiet library sweep while this runs
+      const todo = books.filter(enrNeeds).map((b) => b.id), names = [...new Set(books.flatMap((b) => libAuthorNames(b.author)))];
+      const S = { bd: 0, bf: 0, ad: 0, at: names.length, af: 0 }; let over = false, finished = false;
+      const label = () => `Completing book details… ${Math.min(S.bd, todo.length)}/${todo.length}`;
+      mkLd.show(label(), { delay: 0, max: 15000 });
+      const tick = setInterval(() => { try { mkLd.set(label(), todo.length ? (S.bd / todo.length) * 100 : null); } catch (_) {} }, 300);
+      const job = (async () => {
+        const r = await enrPool(todo, { conc: 3, step: (d, f) => { S.bd = d; S.bf = f; } });
+        S.bd = r.done; S.bf = r.found; enrCommit(r.changed);
+        const a = await enrAuthors(names, {}); S.af = a.found; S.at = a.total;
+        enrCommit(true);
+      })().catch(() => {}).then(() => { finished = true; });
+      await Promise.race([job, enrSleep(10000)]);
+      clearInterval(tick); mkLd.drop();
+      const stat = () => `${S.bf} of ${todo.length} books` + (S.at ? ` and ${S.af} of ${S.at} author photos` : "");
+      if (finished) { ENR.pri--; toast(msg, todo.length || S.at ? `Found details for ${stat()} in our catalog.` : sub); return; }
+      over = true;
+      toast(msg, `Found ${S.bf} of ${todo.length} books so far in our catalog. Still working on the rest in the background, you can keep using the app.`);
+      job.then(() => { ENR.pri--; showToast(`Background update done: found ${stat()} in our catalog.`); });
+    }
+
+    // Quiet sweep of the whole library: a few books per run, only when idle, online, and not too often
+    let enrSweeping = false;
+    async function enrSweep() {
+      if (enrSweeping || cloudLoading || document.hidden || ENR.pri > 0 || !enrCan() || !booksData.length) return;
+      enrSweeping = true;
+      try {
+        const now = Date.now(), ids = booksData.filter((b) => enrNeeds(b) && (!b.enrichAt || now - b.enrichAt > enrCool)).slice(0, 20).map((b) => b.id);
+        const cancel = () => document.hidden || ENR.pri > 0 || !enrCan();
+        const r = await enrPool(ids, { conc: 1, guard: true, cancel });
+        if (cancel()) { enrCommit(r.changed); return; }
+        const names = [...new Set(booksData.flatMap((b) => libAuthorNames(b.author)))].filter((n) => { const st = alGet(n); return !st.u && !st.h && st.m !== "color" && !(st.fm > 1 && now - st.fm < 14 * 864e5); }).slice(0, 30);
+        if (names.length) await enrAuthors(names, { cancel });
+        enrCommit(r.changed);
+        try { localStorage.setItem("markd_enr_sweep", String(Date.now())); } catch (_) {}
+      } catch (e) { console.warn("background completion failed:", e); } finally { enrSweeping = false; }
+    }
+    const enrIdle = (fn, ms) => setTimeout(() => { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 15000 }); else fn(); }, ms);
+    const enrDue = () => { let t = 0; try { t = +localStorage.getItem("markd_enr_sweep") || 0; } catch (_) {} return Date.now() - t > 6 * 36e5; };
+    enrIdle(() => { if (enrDue()) enrSweep(); }, 15000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && enrDue()) enrIdle(enrSweep, 6000); });
+
     mkStartSession();
   </script>
 
@@ -31853,20 +32203,53 @@ html[data-dark] .br-ra.br-leave{color:var(--br-rose,#E58C97)}
   function lookEff(st) { var o = {}, a = st.look || {}, b = st.lookPrev || {}; if (a.th) o.th = a.th; if (a.fn) o.fn = a.fn; if (a.sv) o.sv = a.sv; if (b.th) o.th = b.th; if (b.fn) o.fn = b.fn; /* streak view: only the host can change it (Overview), previews never touch it */ return o; }
   function lookSvList() { var A = window.__mkBuddySkv; return [["classic", "Classic", ""]].concat(A ? A.list : []); }
   function lookValid(api, k, v) { return k === "th" ? !!api.themes[v] : k === "fn" ? !!api.fonts[v] : k === "sv" ? lookSvList().some(function (x) { return x[0] === v; }) : false; }
+  // Buddy Read has its own look (theme + font set by the host). While the full-page overlay is open, the page behind it
+  // is fully covered, so we switch <html data-dark / data-font> to the room's look. That way every Markd rule that keys off
+  // those attributes (font sizes, mono labels, dark card surfaces) behaves exactly like the normal app. Restored on close.
+  var LH = null, LHO = null;
+  var LOOK_MESH_L = "radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--terracotta) 13%, transparent) 0%, transparent 62%), radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, var(--sage-accent) 15%, transparent) 0%, transparent 62%), var(--cream-card)";
+  var LOOK_PAGE_L = "radial-gradient(75% 38% at 100% 0%, color-mix(in srgb, var(--terracotta) 16%, transparent) 0%, transparent 72%), radial-gradient(65% 34% at 0% 100%, color-mix(in srgb, var(--sage-accent) 17%, transparent) 0%, transparent 72%), var(--cream-bg)";
+  function lookLum(h) { var c = lookRgb(h).split(",").map(function (x) { x = x / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function lookHostBack() {
+    if (LHO) { try { LHO.disconnect(); } catch (e) {} LHO = null; }
+    if (!LH) return;
+    var de = document.documentElement;
+    if (LH.dark) de.setAttribute("data-dark", LH.dark); else de.removeAttribute("data-dark");
+    if (LH.font == null) de.removeAttribute("data-font"); else de.setAttribute("data-font", LH.font);
+    LH = null;
+  }
+  function lookHost(api, t, fk) {
+    var de = document.documentElement;
+    if (!t && !fk) { lookHostBack(); return; }
+    if (!LH) {
+      LH = { dark: de.getAttribute("data-dark"), font: de.getAttribute("data-font") };
+      if (window.MutationObserver) { LHO = new MutationObserver(function () { if (!document.getElementById("br-guest")) lookHostBack(); }); LHO.observe(document.body, { childList: true }); }
+    }
+    if (t) { if (t.dark) de.setAttribute("data-dark", "1"); else de.removeAttribute("data-dark"); }
+    else if (LH.dark) de.setAttribute("data-dark", LH.dark); else de.removeAttribute("data-dark");
+    var f2 = fk || LH.font;
+    if (f2 && f2 !== "editorial") { try { if (api && api.rules) api.rules(); } catch (e) {} }
+    if (f2) de.setAttribute("data-font", f2); else de.removeAttribute("data-font");
+  }
   function lookApply(wrap, st) {
     var api = lookApi(), L = lookEff(st), prev = wrap._lk || [];
     prev.forEach(function (k) { wrap.style.removeProperty(k); });
     var set = [], put = function (k, v) { wrap.style.setProperty(k, v); set.push(k); };
-    var t = api && L.th && api.themes[L.th], f = api && L.fn && api.fonts[L.fn] && L.fn !== "editorial" ? L.fn : null;
+    var t = api && L.th && api.themes[L.th], fk = api && L.fn && api.fonts[L.fn] ? L.fn : null, f = fk && fk !== "editorial" ? fk : null;
     if (t) {
       Object.keys(t.v).forEach(function (k) { put(k, t.v[k]); });
       put("--choco-deep-rgb", lookRgb(t.v["--choco-deep"])); put("--cream-bg-rgb", lookRgb(t.v["--cream-bg"])); put("--cream-card-rgb", lookRgb(t.v["--cream-card"]));
       put("--border-soft", "rgba(" + lookRgb(t.v["--choco-deep"]) + ", 0.09)"); put("--shadow-rgb", t.dark ? "0,0,0" : lookRgb(t.v["--choco-deep"]));
       put("--mesh-dark", t.dark ? LOOK_MESH_DK : LOOK_MESH); put("--stk-on", t.dark ? t.bg : "#FFFDF9");
       put("--br-cta-fg", t.dark ? t.v["--choco-deep"] : "#FFFDF9"); put("--br-cta-bg", t.dark ? "radial-gradient(110% 130% at 0% 0%, color-mix(in srgb, var(--terracotta) 48%, transparent) 0%, transparent 62%), radial-gradient(100% 130% at 100% 100%, color-mix(in srgb, var(--sage-accent) 38%, transparent) 0%, transparent 62%), var(--cream-bg)" : LOOK_MESH); put("--br-rose", t.dark ? "#E58C97" : "#9E3F4C");
+      /* --mesh-light / --page-bg are declared on :root, so they resolve to the HOST theme unless re-declared here (this is what kept every tab but Live on the host's colours) */
+      put("--mesh-light", t.dark ? "var(--cream-card)" : LOOK_MESH_L); put("--page-bg", t.dark ? "var(--cream-bg)" : LOOK_PAGE_L);
+      put("--mp-primary", t.pr); put("--mp-primary-rgb", lookRgb(t.pr)); put("--mp-on", lookLum(t.pr) > 0.4 ? (t.dark ? t.bg : "#2A1B10") : "#FFFDF9");
+      if (t.dark) { put("--hero-ink", t.v["--choco-deep"]); put("--hero-ink-rgb", lookRgb(t.v["--choco-deep"])); }
     }
     if (f) { var F = api.fonts[f]; put("--font-display", F.dq); put("--font-body", F.bq); put("--font-mono", LOOK_MONO[f] || F.bq); }
-    wrap._lk = set; wrap.classList.toggle("br-look", !!(t || f)); wrap.classList.toggle("dk", !!(t && t.dark));
+    wrap._lk = set; wrap.classList.toggle("br-look", !!(t || fk)); wrap.classList.toggle("dk", !!(t && t.dark));
+    if (wrap.id === "br-guest") lookHost(api, t, fk);
   }
   function lookReqs(st, d, me, hide) {
     var out = [], look = st.look || {}, dn = look.dn || {};
@@ -34961,6 +35344,10 @@ window.dispatchEvent(new Event("brfb"));
 .brh-dot.sh-squircle,.brh-dot.sh-squircle img{border-radius:30%}.brh-dot.sh-arch,.brh-dot.sh-arch img{border-radius:50% 50% 10% 10% / 46% 46% 10% 10%}.brh-dot.sh-scallop,.brh-dot.sh-scallop img{border-radius:0;clip-path:url(#mp-flower-clip)}
 .br-name-fix{font-size:12.5px;color:var(--choco-muted)}
 
+/* About (guest) + Buddy Read tab wrappers: cards were stacking with no gap */
+.br-gp[data-p="ov"]:not([hidden]){display:flex;flex-direction:column;gap:14px}
+.br-jw>*+*,.br-xc>*+*,.br-shw>*+*,.br-chmap>*+*,.br-stkw>*+*,.br-moodw>*+*{margin-top:14px}
+
 /* ===== Buddy guest page = Book Detail look (hero, sticky tabs, same overview cards) ===== */
 html.mk-buddy-guest #login-view,html.mk-buddy-guest #mk-splash{visibility:hidden!important}
 html.mk-buddy-guest,html.mk-buddy-guest body{background:var(--cream-bg,#faf6ef)}
@@ -35122,6 +35509,129 @@ html.mk-buddy-guest,html.mk-buddy-guest body{background:var(--cream-bg,#faf6ef)}
   document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
   setInterval(function () { if (!document.hidden && car.offsetParent) load(); }, 5000);
   load(true);
+})();
+</script>
+<style id="mk-pv-css">
+/* Empty states in Library: span the whole grid (Covers/Grid views) so text and buttons are centered, not squeezed into one column */
+#search-results-list>.lib-empty{grid-column:1/-1;width:100%;box-sizing:border-box;justify-self:stretch}
+#search-results-list .lib-empty .btn-pill-dark{white-space:nowrap;width:auto;max-width:100%}
+/* ===== Library search: catalog results + book preview (not in library yet) ===== */
+#lib-catalog{flex:none;display:flex;flex-direction:column;gap:8px;margin-top:4px}
+#lib-catalog[hidden]{display:none!important}
+#lib-catalog .lc-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:7px;border-bottom:1px solid var(--border-soft)}
+#lib-catalog .lc-h b{font:400 18px/1.1 var(--font-display);color:var(--choco-deep)}
+#lib-catalog .lc-h span{font:800 9.5px var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--choco-muted)}
+#lib-catalog .lc-list{display:flex;flex-direction:column;gap:8px}
+#lib-catalog .lc-row{display:flex;align-items:center;gap:12px;width:100%;min-height:78px;padding:8px 12px 8px 8px;border-radius:14px;border:1px solid var(--border-soft);background:var(--cream-card);color:var(--choco-deep);text-align:left;cursor:pointer;font:inherit}
+#lib-catalog .lc-row:active{transform:scale(.99)}
+#lib-catalog .lc-cv{flex:none;width:46px;height:69px;border-radius:6px;border:1px solid var(--border-soft);background-size:cover;background-position:center;background-repeat:no-repeat;display:flex;align-items:flex-end;padding:4px;box-sizing:border-box;overflow:hidden;color:#FFFDF9;font:400 8px/1.1 var(--font-display)}
+#lib-catalog .lc-t{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+#lib-catalog .lc-t b{font:800 13px/1.25 var(--font-body);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#lib-catalog .lc-t small{font:600 11px var(--font-body);color:var(--choco-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lib-catalog .lc-t small.lc-own{color:var(--terracotta);font-weight:800}
+#lib-catalog .lc-go{flex:none;color:var(--choco-muted);font-size:20px;line-height:1}
+#lib-catalog .lc-note{padding:14px 4px;text-align:center;font:600 12px var(--font-body);color:var(--choco-muted)}
+
+/* Book detail in preview mode: no tabs, sticky header, About only */
+#book-detail-view.bd-pv #btn-share-book,#book-detail-view.bd-pv #btn-book-more{display:none}
+#book-detail-view.bd-pv>:not(.detail-top-nav):not(.detail-hero-section):not(#detail-tab-body):not(.ov-backwrap){display:none!important}
+#book-detail-view.bd-pv .detail-hero-section.bd-hero{position:sticky;top:calc(61px + var(--safe-top,0px));z-index:11;padding:4px 20px 12px;background:var(--page-bg);border-bottom:1px solid var(--border-soft)}
+#book-detail-view.bd-pv .bd-hero::after{display:none}
+#book-detail-view.bd-pv .bd-hero-main{gap:14px}
+#book-detail-view.bd-pv .bd-hero .detail-cover-large{width:72px;height:108px;padding:6px 5px;border-radius:9px;box-shadow:0 8px 16px -6px rgba(var(--shadow-rgb),.4)}
+#book-detail-view.bd-pv .bd-hero .detail-cover-large .cover-art-title{font-size:9px}
+#book-detail-view.bd-pv .bd-hero .detail-cover-large .cover-art-author{font-size:7px}
+#book-detail-view.bd-pv .bd-hero .detail-book-title{font-size:20px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#book-detail-view.bd-pv .bd-hero .detail-rating-trigger{display:none}
+#book-detail-view.bd-pv .bd-hero .detail-pills-row{margin-top:12px}
+.pv-note{margin:0 0 14px;padding:10px 12px;border-radius:12px;border:1px dashed rgba(var(--choco-deep-rgb),.25);background:var(--cream-card);font:600 12px/1.4 var(--font-body);color:var(--choco-muted)}
+.pv-body .bd-span6{grid-column:span 6}
+.pv-body .bd-bento{margin-top:16px}
+.pv-body .meta-panel-card{justify-content:flex-start}
+.pv-ed{display:flex;flex-direction:column;gap:7px;margin-top:2px}
+.pv-ed>div{display:flex;flex-direction:column;gap:1px;min-width:0;padding-bottom:7px;border-bottom:1px solid var(--border-soft)}
+.pv-ed>div:last-child{border-bottom:0;padding-bottom:0}
+.pv-ed small{font:700 9.5px var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--choco-muted)}
+.pv-ed b{font:700 12.5px var(--font-body);color:var(--choco-deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<style id="mk-ptr-css">
+#mk-ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:100000;width:38px;height:38px;margin-left:-19px;border-radius:50%;display:grid;place-items:center;background:var(--cream-card,#fff);color:var(--choco-deep,#26140D);border:1px solid var(--border-soft,rgba(0,0,0,.1));box-shadow:0 6px 18px rgba(0,0,0,.18);opacity:0;pointer-events:none;transform:translateY(-64px);will-change:transform,opacity}
+#mk-ptr svg{width:18px;height:18px}
+#mk-ptr.snap{transition:transform .22s cubic-bezier(.2,.9,.3,1),opacity .2s}
+#mk-ptr.spin svg{animation:mkPtrSpin .8s linear infinite}
+@keyframes mkPtrSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#mk-ptr.spin svg{animation-duration:2s}}
+</style>
+<script id="mk-ptr-js">
+/* Pull-to-refresh for the installed app (PWA). Browsers already have their own, so this only runs when installed.
+   Test in a normal browser by adding ?ptr=1 to the address. */
+(function () {
+  var PTR_SLOW_MS = 2500; // refresh taking longer than this: the Markd. loading logo shows right away
+  var THRESH = 56, MAXD = 110;
+  var inApp = (window.matchMedia && (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: minimal-ui)").matches)) || navigator.standalone === true || /[?&]ptr=1\b/.test(location.search);
+  if (!inApp) return;
+  var SKIP = 'input,textarea,select,[contenteditable="true"],[data-noptr],canvas,.skv-track,[role="dialog"],[aria-modal="true"],.bottom-sheet,.mk-ld-ov,#mk-splash';
+  var el = null, sy = 0, sx = 0, pulling = false, lock = null, dist = 0, busy = false;
+  function mk() {
+    if (el) return el;
+    el = document.createElement("div"); el.id = "mk-ptr"; el.setAttribute("aria-hidden", "true");
+    el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>';
+    document.body.appendChild(el); return el;
+  }
+  // 0 = at the very top and nothing scrolled; >0 = something is scrolled; -1 = a drag area (never pull here)
+  function topState(t) {
+    for (var n = t; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      var cs = getComputedStyle(n);
+      if (cs.touchAction && cs.touchAction.indexOf("none") > -1) return -1;
+      var oy = cs.overflowY;
+      if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight + 1 && n.scrollTop > 0) return n.scrollTop;
+    }
+    var se = document.scrollingElement || document.documentElement;
+    return se.scrollTop || window.pageYOffset || 0;
+  }
+  function draw(d) {
+    var e = mk(); e.classList.remove("snap");
+    e.style.opacity = Math.min(1, d / 36);
+    e.style.transform = "translateY(" + (d - 64 + 40) + "px)";
+    var sv = e.firstChild; if (sv) sv.style.transform = "rotate(" + Math.round(d * 4.2) + "deg)";
+    e.style.color = d >= THRESH ? "var(--terracotta,#C85A44)" : "";
+  }
+  function reset() {
+    if (!el) return; el.classList.add("snap"); el.classList.remove("spin");
+    el.style.opacity = 0; el.style.transform = "translateY(-64px)"; el.style.color = "";
+    var sv = el.firstChild; if (sv) sv.style.transform = "";
+  }
+  function run() {
+    busy = true; var e = mk(); e.classList.add("snap", "spin");
+    e.style.opacity = 1; e.style.transform = "translateY(40px)"; e.style.color = "";
+    var sv = e.firstChild; if (sv) sv.style.transform = "";
+    try { if (window.mkLd) window.mkLd.show("Refreshing…", { delay: PTR_SLOW_MS, max: 60000 }); } catch (x) {}
+    try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update().catch(function () {}); }).catch(function () {}); } catch (x) {}
+    setTimeout(function () { location.reload(); }, 350);
+    setTimeout(function () { busy = false; reset(); try { if (window.mkLd) window.mkLd.drop(); } catch (x) {} }, 25000); // reload never happened (offline?): back to normal
+  }
+  document.addEventListener("touchstart", function (e) {
+    pulling = false; lock = null; dist = 0;
+    if (busy || e.touches.length !== 1) return;
+    var t = e.target; if (!t || !t.closest || t.closest(SKIP)) return;
+    if (topState(t) !== 0) return;
+    sy = e.touches[0].clientY; sx = e.touches[0].clientX; pulling = true;
+  }, { passive: true });
+  document.addEventListener("touchmove", function (e) {
+    if (!pulling) return;
+    var y = e.touches[0].clientY - sy, x = e.touches[0].clientX - sx;
+    if (lock === null) { if (Math.abs(y) < 6 && Math.abs(x) < 6) return; lock = (y > 0 && Math.abs(y) > Math.abs(x) * 1.2) ? "v" : "x"; }
+    if (lock !== "v") { pulling = false; reset(); return; }
+    if (y <= 0) { pulling = false; reset(); return; }
+    dist = Math.min(MAXD, y * 0.5); draw(dist);
+  }, { passive: true });
+  function end() {
+    if (!pulling) return; pulling = false;
+    if (dist >= THRESH) run(); else reset();
+    dist = 0;
+  }
+  document.addEventListener("touchend", end, { passive: true });
+  document.addEventListener("touchcancel", function () { if (pulling) { pulling = false; dist = 0; reset(); } }, { passive: true });
 })();
 </script>
 </body>
