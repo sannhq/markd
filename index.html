@@ -5543,7 +5543,9 @@ body.plus-open .dock-item-btn.is-center-plus svg{transform:rotate(45deg)}
         var ok = l && (l.plan === "LIFETIME" || (l.plan === "YEARLY" && Number(l.expiresAt) > Date.now()));
         if (ok) {
           document.documentElement.classList.add("mk-licensed");
-          if (localStorage.getItem("markd_c_onboarded") === "1" && localStorage.getItem("markd_c_user_name")) document.documentElement.classList.add("mk-returning");
+          var seen = false; try { seen = sessionStorage.getItem("mk_splash_seen") === "1"; sessionStorage.setItem("mk_splash_seen", "1"); } catch (e2) {}
+          try { var lastUse = Number(localStorage.getItem("mk_splash_last") || 0); if (Date.now() - lastUse < 30 * 60 * 1000) seen = true; localStorage.setItem("mk_splash_last", String(Date.now())); } catch (e3) {}
+          if (!seen && localStorage.getItem("markd_c_onboarded") === "1" && localStorage.getItem("markd_c_user_name")) document.documentElement.classList.add("mk-returning");
         }
       } catch (e) {}
     })();
@@ -7937,13 +7939,19 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
 
     // A7: cukup SATU entri guard di riwayat browser. Semua "back" ditangani internal
     // lewat viewHistoryStack, jadi entri pushState nggak numpuk/bocor lagi.
-    let histGuard = false;
+    // Chrome/Android membuang entri riwayat yang dibuat TANPA sentuhan user (history manipulation intervention).
+    // Dulu guard cuma 1 dan dipasang lagi di dalam popstate (tanpa sentuhan) -> back kedua dilewati / keluar app.
+    // Sekarang: simpan beberapa guard sekaligus dan isi ulang di setiap tap/swipe (yang dihitung sebagai sentuhan user).
+    let histGuard = false, guardCount = 0, guardDraining = false;
+    const GUARD_MAX = 4;
     function armHistoryGuard() {
-      if (!histGuard && window.history && window.history.pushState) {
-        window.history.pushState({ guard: 1 }, "");
-        histGuard = true;
-      }
+      if (!(window.history && window.history.pushState)) return;
+      try { while (guardCount < GUARD_MAX) { window.history.pushState({ guard: 1 }, ""); guardCount++; } } catch (e) {}
+      histGuard = guardCount > 0;
     }
+    ["click", "touchend", "pointerup", "keydown"].forEach((ev) => document.addEventListener(ev, () => {
+      if (guardCount < GUARD_MAX && viewHistoryStack.length > 1 && loginView.style.display === "none") armHistoryGuard();
+    }, { capture: true, passive: true }));
 
     let discardBypass = false, addFormDirty = false;
     function navBackNoGuard() { discardBypass = true; try { return navigateBackOneStep(); } finally { discardBypass = false; } }
@@ -8070,10 +8078,13 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     }
 
     window.addEventListener("popstate", () => {
-      histGuard = false; // entri guard barusan kepakai
+      if (guardDraining) { guardDraining = false; guardCount = 0; histGuard = false; return; } // selesai nguras guard sisa
+      guardCount = Math.max(0, guardCount - 1); histGuard = guardCount > 0; // satu entri guard barusan kepakai
       if (loginView.style.display === "none") {
-        edgeBack(); // edgeBack: kalau swipe tepi dan popstate datang barengan, cuma dihitung satu kali back
-        armHistoryGuard(); // pasang lagi, jadi back berikutnya tetap ketangkep
+        const dup = Date.now() - lastEdgeBackAt < 300; // swipe tepi barusan sudah menangani back ini
+        const ok = edgeBack(); // edgeBack: kalau swipe tepi dan popstate datang barengan, cuma dihitung satu kali back
+        if (ok || dup) armHistoryGuard(); // pasang lagi (kalau browser nolak, tap berikutnya yang isi ulang)
+        else if (guardCount > 0) { guardDraining = true; try { window.history.go(-guardCount); } catch (e) { guardDraining = false; } } // sudah di Home: kuras sisa guard, back berikutnya keluar app
       }
     });
 
@@ -12197,6 +12208,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     function renderAnnualChallenges() {
       const c = document.getElementById("challenge-container"), top = document.getElementById("btn-add-challenge-top"), cnt = document.getElementById("rq-count");
       top.style.display = annualChallenges.length >= RQ_MAX ? "none" : "inline-block";
+      clearTimeout(window.__mkQT); window.__mkQT = setTimeout(() => { try { mdQuestInbox(); } catch (e) {} }, 900);
       if (!annualChallenges.length) {
         cnt.style.display = "none";
         c.innerHTML = `<div class="empty-challenge-box"><div class="empty-challenge-title">No quests yet</div><p class="empty-challenge-sub">Start a Reading Quest: a books, pages or genre target for a month, a quarter or the whole year. Up to 5 at once.</p><button type="button" class="btn-pill-dark" id="btn-empty-create-goal">Start a Quest</button></div>`;
@@ -12496,6 +12508,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     window.__mkOpen = (id, tab) => { openBookDetail(id); if (tab) { activeDetailTab = tab; renderBookDetailHeader(); renderBookDetailTab(); } };
     window.__mkToast = (m) => showToast(m);
     window.__mkConfirm = mdConfirm;
+    window.__mkToastUndo = showToastUndo;
     // true = sudah dicatat diam-diam; false = tidak ada perubahan / diserahkan ke layar Log Session
     window.__mkRoomLog = (id, page, o = {}) => {
       const b = booksData.find((x) => String(x.id) === String(id));
@@ -15332,6 +15345,12 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       sp.classList.add("go"); setTimeout(mkSplashEnd, 1250);
     }
     setTimeout(() => { const sp = document.getElementById("mk-splash"); if (sp && !sp.classList.contains("go")) mkSplashEnd(); }, 7000);
+    // Tirai cuma buat buka app dari nol: catat terakhir app dipakai, jadi reload / buka lagi dalam 30 menit nggak nampilin tirai
+    (function () {
+      const touch = () => { try { localStorage.setItem("mk_splash_last", String(Date.now())); } catch (e) {} };
+      document.addEventListener("visibilitychange", touch); window.addEventListener("pagehide", touch);
+      setInterval(() => { if (document.visibilityState === "visible") touch(); }, 60000);
+    })();
 
     function enterApp(displayName) {
       mkSplashOpen();
@@ -15947,7 +15966,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     // ----- App updates: check in the background, apply when it's safe -----
     const MK_VERSION = "1.1";
     const mkUpd = { reg: null, ready: false, asked: false, reloading: false, wired: false };
-    function mkUpdReady() { mkUpd.ready = true; setTimeout(mkRemPrompt, 600); }
+    function mkUpdReady() { mkUpd.ready = true; mkUpdNote(); setTimeout(mkRemPrompt, 600); }
     function mkUpdWire(reg) {
       if (!reg || mkUpd.wired) return; mkUpd.wired = true; mkUpd.reg = reg;
       const watch = (w) => { if (w) w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) mkUpdReady(); }); };
@@ -23381,7 +23400,9 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
         ["Streak check: " + n + " days on the line.", "Read a little before midnight and keep it going."]];
       return b[n % 3];
     }
+    function stkInbox() { try { const r = rmGet(); if (r.streak === false) return; const n = new Date(); if (n.getHours() * 60 + n.getMinutes() < 1290) return; const risk = stkRisk(); if (!risk) return; const t = stkCopy(risk); mdInbox("streak", "streak|" + mpDay(n), t[0], t[1]); } catch (e) {} }
     async function stkTick() {
+      stkInbox(); mdStreakMilestone();
       try {
         const r = rmGet(); if (r.streak === false || typeof Notification === "undefined" || Notification.permission !== "granted" || document.visibilityState === "visible") return;
         const n = new Date(), tk = mpDay(n); if (n.getHours() * 60 + n.getMinutes() < 1290) return;
@@ -23510,7 +23531,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
       if (mkTm.running) { mkTm.accMs = mkTmMs(); mkTm.running = false; mkTm.startedAt = 0; } else { mkTm.running = true; mkTm.startedAt = Date.now(); }
       mkTmSave(); mkTmRender(); mkTmWlSync(); mkTmTick();
     }
-    function mkTmClear() { mkTm = null; mkTmStale = false; mkTmSave(); mkTmHide(); mkTmNote(); }
+    function mkTmClear() { mkTm = null; mkTmStale = false; mkTmSave(); mkTmHide(); mkTmNote(); mdInboxDrop("timer"); }
     async function mkTmDiscard() {
       if (mkTmBusy) return; mkTmBusy = true;
       try { if (await mdConfirm("Discard timer?", "The time you tracked won't be saved.", "Discard", "Keep reading", true)) { mkTmClear(); showToast("Timer discarded."); } } finally { mkTmBusy = false; }
@@ -23537,7 +23558,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
         u.pill.querySelector(".t").textContent = t; u.pill.querySelector(".n").textContent = b ? b.title : "";
         const el = document.getElementById("mk-tm-time"); if (el && mkTmOpen_) el.textContent = t;
       }
-      mkTmStaleCheck();
+      mkTmStaleCheck(); mkTmInbox();
     }
     // Timer left running for 3h+: ask how long you really read (at most once an hour, only while you are on Home).
     function mkTmStaleCheck() {
@@ -23576,6 +23597,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { mkTmTick(); mkTmWlSync(); } if (mkTm) mkTmNote(); });
     setTimeout(() => { if (mkTm) mkTmTick(); }, 1500);
     // ---- Notification engine: banner pop-ups, copy bank, loan timers ----
+    function mdInbox(c, k, t, b, g) { const e = { c, k, t, b, g: g || "", at: Date.now() }; try { const B = window.__mkBN; if (B && B.inbox && B.inbox.add) B.inbox.add(e); else (window.__mkInboxQ = window.__mkInboxQ || []).push(e); } catch (x) {} }
     async function sendMarkdNotification({ title, body, tag, iconUrl, actionLabel, actionId, data }) {
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return false;
       const o = {
@@ -23685,7 +23707,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
       return mdFmt(mdPick("loan" + (lent ? "L" : "B") + (diff > 0 ? "p" : diff === 0 ? "d" : "o"), bank), x);
     }
     function checkLoanTimers() {
-      if (typeof Notification === "undefined" || Notification.permission !== "granted" || !rmGet().loans) return;
+      if (!rmGet().loans) return;
       const today = markdTodayIso(); let sent = {}, daily = [];
       try { sent = JSON.parse(localStorage.getItem("markd_loan_sent_v1") || "{}"); } catch (e) {}
       try { daily = JSON.parse(localStorage.getItem("markd_loan_notified_" + today) || "[]"); } catch (e) {}
@@ -23700,6 +23722,7 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
         if (!kind) return;
         if (kind !== "over" && sent[k + "|" + kind]) return;
         const c = getLoanNotificationCopy(loan, diff);
+        mdInbox("loan", "loan|" + k + "|" + kind + (kind === "over" ? "|" + today : ""), c.title, c.body);
         sendMarkdNotification({ title: c.title, body: c.body, tag: "loan-" + k, actionLabel: "Mark Returned", actionId: "return", data: { url: "./", loanKey: k } });
         if (kind === "over") daily.push(k); else sent[k + "|" + kind] = today;
         if (kind === "due") sent[k + "|pre"] = today;
@@ -23741,6 +23764,161 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
         }, 500);
       }
     } catch (e) {}
+    // ---- Bell: On Hold lama, Reading Quest, update siap, timer kelupaan ----
+    function mdInboxDrop(c) { try { const B = window.__mkBN; if (B && B.inbox) B.inbox.list().filter((x) => x.c === c).forEach((x) => B.inbox.del(x.k, x.r)); } catch (e) {} }
+    // On Hold 14+ days: one nudge per book, and at most one per day so the bell doesn't fill up.
+    function mdHoldInbox() {
+      try {
+        const B = window.__mkBN; if (!B || !B.inbox || !B.has) return;
+        const today = markdTodayIso(); if (localStorage.getItem("markd_hold_day") === today) return;
+        const nowS = Date.now() / 1000;
+        const b = booksData.filter((x) => x && x.status === "On Hold" && x.updatedAt && (nowS - x.updatedAt) / 86400 >= 14 && !B.has("app", "hold|" + x.id + "|" + x.updatedAt)).sort((p, q) => p.updatedAt - q.updatedAt)[0];
+        if (!b) return;
+        const days = Math.floor((nowS - b.updatedAt) / 86400);
+        const c = mdFmt(mdPick("hold", [
+          ["Still thinking about this one?", "{held} has been On Hold for {d}. Resume it, or life's too short — DNF it."],
+          ["Permission to move on.", "{held} has sat untouched for {d}. It might be a sign to mark it DNF."]
+        ]), { held: b.title, d: mdPlural(days, "day") });
+        mdInbox("hold", "hold|" + b.id + "|" + b.updatedAt, c.title, c.body, String(b.id));
+        localStorage.setItem("markd_hold_day", today);
+      } catch (e) {}
+    }
+    // Reading Quest: done, last 3 days, behind with 14 days left, and window closed short. One entry per quest and stage.
+    function mdQuestInbox() {
+      try {
+        if (!Array.isArray(annualChallenges) || !annualChallenges.length) return;
+        const now = new Date();
+        annualChallenges.forEach((g) => {
+          if (!g || !(g.target > 0)) return;
+          const u = rqUnit(g);
+          if (u !== "chapters" && u !== "hours" && !booksData.length) return; // library not loaded yet: progress would read as 0
+          const base = rqBase(g), cur = base + Math.max(-base, Math.round(+g.adj || 0)), t = Object.assign({}, g, { current: cur });
+          const sp = rqSpan(t), end = rqRange(t)[1];
+          if (sp.ended && (now - end) / 864e5 > 8) return; // old quest: stay quiet
+          const id = String(g.name || "") + "|" + (g.start || "") + "|" + (g.end || ""), rem = g.target - cur, nm = g.name || "Reading Quest";
+          if (rem <= 0) { mdInbox("quest", "quest|" + id + "|done", "Quest complete!", nm + ": " + g.target.toLocaleString() + " " + u + " done. Well read."); return; }
+          if (sp.upcoming) return;
+          if (sp.ended) { mdInbox("quest", "quest|" + id + "|end", "Quest time's up.", nm + " closed " + rem.toLocaleString() + " " + u + " short. Start a new one whenever you're ready."); return; }
+          const days = Math.max(1, sp.left), bd = rqBadgeOf(t)[0];
+          if (days <= 3) mdInbox("quest", "quest|" + id + "|late3", "Only " + mdPlural(days, "day") + " left.", nm + ": " + rem.toLocaleString() + " " + u + " to go. " + rqPaceText(t) + ".");
+          else if (days <= 14 && (bd === "Slightly Behind" || bd === "Far Behind")) mdInbox("quest", "quest|" + id + "|late14", "Quest running behind.", nm + " has " + mdPlural(days, "day") + " left and " + rem.toLocaleString() + " " + u + " to go. " + rqPaceText(t) + ".");
+        });
+      } catch (e) {}
+    }
+    // Update ready: one entry per update (marker cleared once the app is running the new version).
+    function mkUpdNote() {
+      try {
+        let k = localStorage.getItem("markd_upd_note"); if (!k) { k = String(Date.now()); localStorage.setItem("markd_upd_note", k); }
+        mdInbox("update", "update|" + k, "Update ready", "A new version of Markd. is ready. Tap to see what's new and update.", "1");
+      } catch (e) {}
+    }
+    setTimeout(() => { if (!mkUpd.ready) { try { localStorage.removeItem("markd_upd_note"); } catch (e) {} mdInboxDrop("update"); } }, 30000);
+    // The reading timer counts up (no end point), so the bell flags one left running 3h+, same threshold as the "how long did you really read" prompt.
+    var mkTmNoted = 0;
+    function mkTmInbox() {
+      try {
+        if (!mkTm || !mkTm.running || mkTmMs() < 3 * 36e5 || mkTmNoted === (mkTm.since || mkTm.startedAt)) return;
+        mkTmNoted = mkTm.since || mkTm.startedAt;
+        const b = mkTmBook(), h = Math.floor(mkTmMs() / 36e5);
+        mdInbox("timer", "timer|" + mkTmNoted, "Your reading timer is still running", (b ? b.title : "Your book") + " has been counting for " + h + "h. Open it to log the minutes you really read.", "1");
+      } catch (e) {}
+    }
+    window.__mkGo = {
+      recap: () => { mpRHub = true; mpRHubY = null; mpP.tab = "recap"; mpSaveLocal(); openMyPage(); },
+      capsule: (g) => {
+        const p = String(g || "").split("|"), b = tcBook(p[0]), c = b && (b.capsules || []).find((x) => String(x.id) === p[1] && !x.opened);
+        if (!c) { showToast("That capsule is already opened."); return; }
+        tcOpen(b.id, c.id);
+      },
+      sync: async () => {
+        if (!driveConnected()) { showToast("Google Drive isn't connected."); return; }
+        await driveSyncNow(); if (lsGet(K_DDIRTY) !== "1") mdInboxDrop("sync");
+      },
+      timer: () => { if (!mkTm) { showToast("That timer is already finished."); mdInboxDrop("timer"); return; } mkTmShow(); },
+      update: async () => {
+        if (!mkUpd.ready) { showToast("You're on the latest version."); mdInboxDrop("update"); return; }
+        if (mkPromptBusy) return; mkPromptBusy = true;
+        try { mkUpd.snoozeUntil = 0; await mkUpdPrompt(); } finally { mkPromptBusy = false; }
+      }
+    };
+    // Recap ready: Yearly Tarot (all December), last month (first week of the month), quarter / mid-year (10 days after unlock). Only when there is something to recap.
+    function mdRecapInbox() {
+      try {
+        const n = new Date(), y = n.getFullYear(), t0 = new Date(y, n.getMonth(), n.getDate());
+        if (n.getMonth() === 11 && rhState("year", y, 0).open && wtData(y).n > 0) mdInbox("recap", "recap|year|" + y, "Your " + y + " Yearly Tarot is ready", "Your cards are dealt from your own shelf. Come read your fortune.", "1");
+        if (n.getDate() <= 7) {
+          const pm = n.getMonth() === 0 ? 11 : n.getMonth() - 1, py = n.getMonth() === 0 ? y - 1 : y, c = wtData(py, pm, pm, "month").n;
+          if (c > 0) mdInbox("recap", "recap|month|" + py + "-" + pm, MP_MONTHS_FULL[pm] + " in review", "Your " + MP_MONTHS_FULL[pm] + " recap is ready: " + mdPlural(c, "book") + " finished.", "1");
+        }
+        [y - 1, y].forEach((yy) => [["quarter", 0], ["quarter", 1], ["quarter", 2], ["quarter", 3], ["half", 0]].forEach((q) => {
+          const type = q[0], i = q[1], st = rhState(type, yy, i);
+          if (!st.open || (t0 - st.u) / 864e5 > 10) return;
+          const m0 = type === "half" ? 0 : i * 3, m1 = type === "half" ? 5 : i * 3 + 2;
+          if (wtData(yy, m0, m1, type).n > 0) mdInbox("recap", "recap|" + type + "|" + yy + "-" + i, rhName(type, yy, i) + " is ready", "Your reading from " + MP_MONTHS_FULL[m0] + " to " + MP_MONTHS_FULL[m1] + " is wrapped up. Come take a look.", "1");
+        }));
+      } catch (e) {}
+    }
+    // Time capsules whose date has come (same ones as the Home banner).
+    function mdCapsuleInbox() {
+      try { tcDue().forEach((o) => mdInbox("capsule", "capsule|" + o.c.id, "Time capsule from " + o.b.title, "Your capsule is ready to open.", o.b.id + "|" + o.c.id)); } catch (e) {}
+    }
+    // Backup piling up: Drive connected, changes not synced, last sync 2+ days ago. Clears itself once synced.
+    function mdSyncInbox() {
+      try {
+        if (!driveConnected()) return;
+        if (lsGet(K_DDIRTY) !== "1") { mdInboxDrop("sync"); return; }
+        const when = Number(lsGet(K_DWHEN) || 0), now = Date.now();
+        if (!when || now - when < 2 * 864e5) return;
+        mdInbox("sync", "sync|" + when, "Your backup is getting old", "Last sync was " + mkRemAgo(now - when) + " ago and your latest changes aren't on Google Drive yet. Tap to sync now.", "1");
+      } catch (e) {}
+    }
+    // Finished a series book in the last 14 days and the next one is already on Want to Read.
+    function mdSeriesInbox() {
+      try {
+        const d0 = new Date(Date.now() - 14 * 864e5), from = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-" + String(d0.getDate()).padStart(2, "0");
+        booksData.forEach((b) => {
+          if (!b || b.status !== "Finished" || !shSer(b)) return;
+          const fin = (b.readLogs || []).map((r) => String((r && r.finishedDate) || "").slice(0, 10)).filter(Boolean).sort().pop(), n = libSeriesNum(b);
+          if (!fin || fin < from || !(n > 0)) return;
+          const k = shSer(b), nx = booksData.filter((x) => x && x.id !== b.id && x.status === "Want to Read (WTR)" && shSer(x) === k && libSeriesNum(x) > n).sort((p, q) => libSeriesNum(p) - libSeriesNum(q))[0];
+          if (!nx) return;
+          mdInbox("series", "series|" + b.id + "|" + nx.id, "Next up in " + String(b.series).trim() + "?", b.title + " is done and " + nx.title + " is already on your Want-to-Read list. Start it while the story is fresh.", String(nx.id));
+        });
+      } catch (e) {}
+    }
+    // Streak milestones: the highest one reached, once per streak run, within 2 days of hitting it (an old streak won't replay every step).
+    var MD_MS = [7, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 1000];
+    var MD_MS_COPY = {
+      7: ["A full week.", "7 days in a row. The habit is officially forming."],
+      14: ["Two weeks strong.", "14 days of reading without a miss."],
+      21: ["Three weeks in.", "21 days straight. This is a habit now."],
+      30: ["One month of reading.", "30 days in a row. That's a real habit."],
+      50: ["50 days and counting.", "Half a hundred days of reading in a row."],
+      75: ["75 days in.", "Three quarters of the way to triple digits."],
+      100: ["Triple digits.", "100 days in a row. Few readers get here."],
+      150: ["150-day streak.", "Five months of reading, and you're still going."],
+      200: ["200 days.", "Two hundred days in a row. Your shelf is proud of you."],
+      250: ["250 days strong.", "A quarter of a thousand days of reading."],
+      300: ["300 days.", "The finish line of the year is in sight."],
+      365: ["One full year.", "365 days in a row. Every single day."],
+      500: ["500 days.", "Five hundred days in a row. Legendary."],
+      1000: ["1,000 days.", "A thousand days of reading. There's no word big enough."]
+    };
+    function mdStreakMilestone() {
+      try {
+        if (rmGet().streak === false) return;
+        const s = stkCompute(); if (!(s.cur >= 7)) return;
+        const m = MD_MS.filter((x) => x <= s.cur).pop(); if (!m || s.cur - m > 2) return;
+        let last = ""; s.read.forEach((k) => { if (k > last) last = k; });
+        if (!last) return;
+        const a = new Date(last + "T12:00:00"); a.setDate(a.getDate() - (s.cur - 1));
+        const c = MD_MS_COPY[m];
+        mdInbox("streak", "streakms|" + m + "|" + mpDay(a), c[0], c[1]);
+      } catch (e) {}
+    }
+    function mdBellScan() { mdHoldInbox(); mdQuestInbox(); mdRecapInbox(); mdCapsuleInbox(); mdSyncInbox(); mdSeriesInbox(); mdStreakMilestone(); }
+    setTimeout(mdBellScan, 5000); setInterval(mdBellScan, 30 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(mdBellScan, 800); });
     setTimeout(checkLoanTimers, 4000); setInterval(checkLoanTimers, 30 * 60 * 1000);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(checkLoanTimers, 600); });
     let rmTickBusy = false;
@@ -31943,6 +32121,125 @@ html[data-dark] .br-ra.br-leave{color:var(--br-rose,#E58C97)}
   function copy(t) { var fb = function () { var i = document.createElement("input"); i.value = t; document.body.appendChild(i); i.select(); try { document.execCommand("copy"); } catch (e) {} i.remove(); }; try { navigator.clipboard.writeText(t).catch(fb); } catch (e) { fb(); } }
   function toast(m) { try { var f = window.__mkToast || window.showToast; if (typeof f === "function") f(m); } catch (e) {} }
 
+  // ---------- Buddy Read notifications: banner atas (swipe buat ilangin) + pop up tengah (X / Okay) ----------
+  var BN = (function () {
+    var live = {}, mq = [], bq = [], mOpen = false, wrap = null, KEY = "markd_buddy_bn_";
+    var st0 = document.createElement("style");
+    st0.textContent = ".bn-wrap{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(92vw,420px);z-index:2147483200;display:flex;flex-direction:column;gap:8px;pointer-events:none}"
+      + ".bn-b{pointer-events:auto;touch-action:none;user-select:none;background:var(--choco-deep,#3b2a22);color:var(--cream-bg,#faf6ef);padding:12px 16px;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.28);cursor:pointer;animation:bnIn .35s cubic-bezier(.22,1,.36,1)}"
+      + ".bn-b b{display:block;font-size:13px;font-weight:700;margin-bottom:2px}.bn-b span{display:block;font-size:12.5px;line-height:1.4;opacity:.9}.bn-b i{display:block;width:36px;height:4px;border-radius:2px;background:currentColor;opacity:.28;margin:8px auto 0}"
+      + "@keyframes bnIn{from{transform:translateY(-130%);opacity:0}to{transform:none;opacity:1}}"
+      + ".bn-ov{position:fixed;inset:0;z-index:2147483300;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;animation:bnFade .2s}@keyframes bnFade{from{opacity:0}to{opacity:1}}"
+      + ".bn-m{position:relative;width:min(100%,340px);background:var(--cream-surface,#fffaf2);color:var(--choco-deep,#3b2a22);border-radius:22px;padding:26px 22px 20px;box-shadow:0 20px 50px rgba(0,0,0,.3);text-align:center;animation:bnPop .3s cubic-bezier(.2,1.3,.4,1)}@keyframes bnPop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}"
+      + ".bn-m h4{margin:0 0 8px;font-size:16px;font-weight:800}.bn-m p{margin:0 0 18px;font-size:13.5px;line-height:1.5;opacity:.85;word-break:break-word}"
+      + ".bn-x{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:22px;line-height:1;cursor:pointer;opacity:.6}"
+      + ".bn-r{display:flex;gap:8px}.bn-r button{flex:1;border:0;border-radius:14px;padding:12px 10px;font-size:13.5px;font-weight:700;cursor:pointer;background:var(--choco-deep,#3b2a22);color:var(--cream-bg,#faf6ef)}.bn-r button.g{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.75}"
+      + "@media (prefers-reduced-motion:reduce){.bn-b,.bn-m,.bn-ov{animation:none}}";
+    document.head.appendChild(st0);
+    var IK = "markd_buddy_inbox";
+    function il() { try { var a = JSON.parse(localStorage.getItem(IK) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function isv(a) { try { localStorage.setItem(IK, JSON.stringify(a.slice(0, 40))); } catch (e) {} try { window.dispatchEvent(new Event("mkbn")); } catch (e) {} }
+    function log(o) {
+      if (!o.key) return; var a = il();
+      if (a.some(function (x) { return x.k === o.key && x.r === (o.rid || ""); })) return;
+      a.push({ k: o.key, r: o.rid || "", t: o.t, b: o.b, at: o.at || Date.now(), u: 1, c: o.c || "", g: o.g || "" });
+      a.sort(function (x, y) { return y.at - x.at; }); isv(a.filter(function (x) { return Date.now() - x.at < 14 * 864e5; }));
+    }
+    function rd(k) { var a = il(), ch = 0; a.forEach(function (x) { if (x.k === k && x.u) { x.u = 0; ch = 1; } }); if (ch) isv(a); }
+    function add(e) { if (!e || !e.k || has("app", e.k)) return; mark("app", e.k); log({ rid: "", key: e.k, t: e.t, b: e.b, at: e.at, c: e.c, g: e.g }); }
+    function del(k, r) { var g = null, a = il().filter(function (x) { if (!g && x.k === k && x.r === (r || "")) { g = x; return false; } return true; }); if (g) isv(a); return g; }
+    function put(g) { var a = il(); a.push(g); a.sort(function (x, y) { return y.at - x.at; }); isv(a); }
+    function rdAll() { var a = il(); a.forEach(function (x) { x.u = 0; }); isv(a); }
+    function sg(r) { try { return JSON.parse(localStorage.getItem(KEY + r) || "{}"); } catch (e) { return {}; } }
+    function has(r, k) { return !!(r && k && sg(r)[k]); }
+    function mark(r, k) { if (!r || !k) return; try { var o = sg(r), ks = Object.keys(o); if (ks.length > 300) delete o[ks[0]]; o[k] = 1; localStorage.setItem(KEY + r, JSON.stringify(o)); } catch (e) {} }
+      function host() { if (!wrap) { wrap = document.createElement("div"); wrap.className = "bn-wrap"; document.body.appendChild(wrap); } return wrap; }
+    function pump() { while (bq.length && host().children.length < 3) show(bq.shift()); }
+    function show(o) {
+      var el = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span"), g = document.createElement("i"), x0 = 0, y0 = 0, dx = 0, dy = 0, dn = false, tm = 0, gone = false;
+      el.className = "bn-b"; el.setAttribute("role", "status"); b.textContent = o.t; s.textContent = o.b; el.appendChild(b); el.appendChild(s); el.appendChild(g);
+      function close(fx, auto) {
+        if (gone) return; gone = true; clearTimeout(tm); mark(o.rid, o.key); if (!auto) rd(o.key);
+        el.style.transition = "transform .25s,opacity .25s"; el.style.opacity = "0"; el.style.transform = fx || "translateY(-140%)";
+        setTimeout(function () { el.remove(); delete live[o.key]; pump(); }, 260);
+      }
+      el.addEventListener("pointerdown", function (e) { dn = true; x0 = e.clientX; y0 = e.clientY; dx = dy = 0; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+      el.addEventListener("pointermove", function (e) { if (!dn) return; dx = e.clientX - x0; dy = Math.min(0, e.clientY - y0); el.style.transition = "none"; el.style.transform = "translate(" + dx + "px," + dy + "px)"; el.style.opacity = String(Math.max(.2, 1 - Math.max(Math.abs(dx) / 220, Math.abs(dy) / 90))); });
+      el.addEventListener("pointerup", function () {
+        if (!dn) return; dn = false;
+        if (dy < -35) close(); else if (Math.abs(dx) > 80) close("translateX(" + (dx < 0 ? -120 : 120) + "%)");
+        else if (Math.abs(dx) < 6 && Math.abs(dy) < 6) { close(); if (o.onTap) o.onTap(); }
+        else { el.style.transition = "transform .2s,opacity .2s"; el.style.transform = ""; el.style.opacity = "1"; }
+      });
+      el.addEventListener("pointercancel", function () { dn = false; el.style.transform = ""; el.style.opacity = "1"; });
+      host().appendChild(el);
+      if (!o.sticky) tm = setTimeout(function () { close(null, true); }, 7500);
+    }
+    function banner(o) { if (o.key) { if (live[o.key] || has(o.rid, o.key)) return false; live[o.key] = 1; } log(o); bq.push(o); pump(); return true; }
+    function next() {
+      var o = mq.shift(); if (!o) { mOpen = false; return; } mOpen = true;
+      var ov = document.createElement("div"), m = document.createElement("div"), h = document.createElement("h4"), p = document.createElement("p"), r = document.createElement("div");
+      ov.className = "bn-ov"; m.className = "bn-m"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); h.textContent = o.t; p.textContent = o.b; r.className = "bn-r";
+      function done(fn) { ov.remove(); mark(o.rid, o.key); rd(o.key); delete live[o.key]; if (fn) { try { fn(); } catch (e) {} } next(); }
+      if (o.x) { var xb = document.createElement("button"); xb.type = "button"; xb.className = "bn-x"; xb.setAttribute("aria-label", "Close"); xb.textContent = "\u00D7"; xb.onclick = function () { done(); }; m.appendChild(xb); ov.addEventListener("click", function (e) { if (e.target === ov) done(); }); }
+      (o.btns && o.btns.length ? o.btns : [{ l: "Okay" }]).forEach(function (bt, i, a) { var bb = document.createElement("button"); bb.type = "button"; bb.textContent = bt.l; if (a.length > 1 && i < a.length - 1) bb.className = "g"; bb.onclick = function () { done(bt.fn); }; r.appendChild(bb); });
+      m.appendChild(h); m.appendChild(p); m.appendChild(r); ov.appendChild(m); document.body.appendChild(ov);
+    }
+    function modal(o) { if (o.key) { if (live[o.key] || has(o.rid, o.key)) return false; live[o.key] = 1; } log(o); mq.push(o); if (!mOpen) next(); return true; }
+    return { banner: banner, modal: modal, has: has, mark: mark, log: log, inbox: { list: il, read: rd, readAll: rdAll, add: add, del: del, put: put, clear: function () { isv([]); } } };
+  })();
+  window.__mkBN = BN;
+  (window.__mkInboxQ || []).forEach(function (e) { BN.inbox.add(e); }); window.__mkInboxQ = [];
+  function nbGo(st) { try { if (!st.guest && window.__mkOpen) window.__mkOpen(st.bid, "buddy"); } catch (e) {} }
+  function nb(st, t, b, o) { o = o || {}; return BN.banner({ rid: st.live && st.live.id, key: o.key, t: t, b: b, sticky: !!o.sticky, at: o.at, onTap: function () { nbGo(st); } }); }
+  function nmod(st, t, b, o) { o = o || {}; return BN.modal({ rid: st.live && st.live.id, key: o.key, t: t, b: b, x: !!o.x, btns: o.go ? [{ l: "Okay" }, { l: o.go, fn: function () { nbGo(st); } }] : null }); }
+
+  // ---------- Buddy Read di luar room: watcher ringan (readers + proofs) per room + push saat app ditutup ----------
+  function openRid(r) {
+    var m = rooms(), bid = null; Object.keys(m).forEach(function (k) { if (m[k] === r) bid = k; });
+    if (bid == null || bid.indexOf("room-") === 0) { location.search = "?buddy=" + r; return; }
+    if (window.__mkOpen) window.__mkOpen(bid, "buddy");
+  }
+  var GW = {};
+  function gwStart() {
+    var m = rooms();
+    Object.keys(m).forEach(function (bid) {
+      var r = m[bid]; if (GW[r]) return;
+      var first = true, go = function () { openRid(r); };
+      var bn = function (t, b, k, sticky, at) { return BN.banner({ rid: r, key: k, t: t, b: b, sticky: !!sticky, at: at, onTap: go }); };
+      var tm = function (x) { return x && x.toMillis ? x.toMillis() : 0; };
+      var md = function (t, b, k, at) { BN.modal({ rid: r, key: k, t: t, b: b, at: at, btns: [{ l: "Okay" }, { l: "Open", fn: go }] }); };
+      var once = function (k, keep, fn) { if (BN.has(r, k)) return; if (first && !keep) { BN.mark(r, k); return; } fn(k); };
+      GW[r] = window.brFB.glob(r, function (d) {
+        var me = window.brFB.uid(); if (!me || !d.readers[me]) return;
+        var nmOf = function (u) { return (d.readers[u] && d.readers[u].name) || "Your buddy"; };
+        Object.keys(d.readers).forEach(function (u) {
+          if (u === me) return; var x = d.readers[u];
+          if (x.ng && +x.ng[me]) { var at = +x.ng[me], ago = Math.floor((Date.now() - at) / 60000);
+            if (bn(nmOf(u) + " nudged you \uD83D\uDC4B", "Come read together." + (ago >= 1 ? " " + (ago < 60 ? ago + " min ago" : ago < 1440 ? Math.floor(ago / 60) + " h ago" : Math.floor(ago / 1440) + " d ago") : ""), "ng|" + u + "|" + at, true, at)) { try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {} } }
+          once("j|" + u, false, function (k) { bn(nmOf(u) + " joined", nmOf(u) + " joined the room.", k); });
+          if (x.spEnd && +x.spEnd > Date.now()) once("sp|" + u + "|" + x.spEnd, false, function (k) { bn(nmOf(u) + " started a sprint", "Join the reading sprint before it ends.", k); });
+        });
+        Object.keys(d.proofs || {}).forEach(function (id) {
+          var q = d.proofs[id];
+          if (q.to === me && q.a == null) once("q|" + id, true, function (k) { md(nmOf(q.by) + " asked you", String(q.q || ""), k, tm(q.at) || 0); });
+          else if (q.by === me && q.a != null && !q.r) once("a|" + id, true, function (k) { md(nmOf(q.to) + " answered", "Verified or Bluffing? The stamp is yours to give.", k, tm(q.aat) || 0); });
+          else if (q.to === me && q.r) {
+            var sk = "s|" + id + "|" + q.r, st1 = nmOf(q.by) + " stamped your answer", st2 = q.r === "verified" ? "Verified." : "Bluffing.";
+            if (first && !BN.has(r, sk)) { BN.log({ rid: r, key: sk, t: st1, b: st2, at: tm(q.rat) || 0 }); BN.mark(r, sk); }
+            else once(sk, false, function (k) { bn(st1, st2, k, false, tm(q.rat) || 0); });
+          }
+        });
+        first = false;
+      }, function () { delete GW[r]; });
+    });
+  }
+  function gwBoot() {
+    whenFB(function () { window.brFB.who().then(function () { gwStart(); setInterval(gwStart, 15000); }).catch(function () {}); });
+  }
+  window.__mkBuddyOpen = openRid;
+  gwBoot();
+
 
   function isGuestBook(book) { return String(book.id).indexOf("room-") === 0; }
   function syncPub(bid, roomId) {
@@ -33427,8 +33724,8 @@ html[data-dark] .br-ra.br-leave{color:var(--br-rose,#E58C97)}
     ((d.room && d.room.gone) || []).forEach(function (u) { gone[u] = 1; });
     (function () { var c = d.readers[me], g = 0; while (c && c.repl && !chain[c.repl] && g++ < 10) { chain[c.repl] = 1; c = d.readers[c.repl]; } })();
     var isMe = function (u) { return !!chain[u]; }, hide = function (u) { return u !== me && !!(replaced[u] || gone[u] || chain[u]); };
-    if (replaced[me] && !L.supToast) { L.supToast = 1; toast("This seat was restored on another device."); }
-    if (gone[me] && !L.goneToast) { L.goneToast = 1; toast("The host removed you from this room."); }
+    if (replaced[me] && !L.supToast) { L.supToast = 1; nmod(st, "Seat restored elsewhere", "This seat was restored on another device.", { x: true }); }
+    if (gone[me] && !L.goneToast) { L.goneToast = 1; nmod(st, "Removed from the room", "The host removed you from this room.", { x: true }); }
     var pcOf = function (r) { return r.pc != null ? +r.pc : (r.total ? r.page / r.total * 100 : (+r.page || 0) / N * 100); };
     var toP = function (pc) { return Math.round(pc / 100 * N); };
     st.mypc = pcOf(mine) || 0;
@@ -33473,13 +33770,13 @@ html[data-dark] .br-ra.br-leave{color:var(--br-rose,#E58C97)}
     st.R.forEach(function (r) {
       if (r.k === "you") return;
       var jj = st.jump[r.k] || 0, jk = r.k + "|" + day;
-      if (jj >= (curUnit === "pages" ? 50 : Math.max(5, Math.round(st.N * 0.15))) && !L.jtSeen[jk]) { L.jtSeen[jk] = 1; if (L.jtInit) toast(r.n + " jumped " + jj + U(" pages today. Ask them one question in Prove it.")); }
-      if (r.rn > Date.now()) { var rk = r.k + "|" + r.rn; if (!L.rnSeen[rk]) { L.rnSeen[rk] = 1; if (L.jtInit) toast(r.n + " is reading right now."); } }
+      if (jj >= (curUnit === "pages" ? 50 : Math.max(5, Math.round(st.N * 0.15))) && !L.jtSeen[jk]) { L.jtSeen[jk] = 1; if (L.jtInit) nb(st, r.n + " jumped far", r.n + " jumped " + jj + U(" pages today. Ask them one question in Prove it.")); }
+      if (r.rn > Date.now()) { var rk = r.k + "|" + r.rn; if (!L.rnSeen[rk]) { L.rnSeen[rk] = 1; if (L.jtInit) nb(st, r.n + " is reading", r.n + " is reading right now."); } }
     });
     L.rtSeen = L.rtSeen || {};
     [25, 50, 75, 100].forEach(function (cp) {
       if (L.rtSeen[cp] || !st.R.length || !st.R.every(function (r) { return (st.out || {})[r.k] || (st.pcs[r.k] || 0) >= (cp === 100 ? 99.5 : cp); })) return;
-      L.rtSeen[cp] = 1; if (L.jtInit && st.R.length > 1) toast("Everyone passed " + cp + "%. The blind ratings are revealed.");
+      L.rtSeen[cp] = 1; if (L.jtInit && st.R.length > 1) nb(st, "Blind ratings revealed", "Everyone passed " + cp + "%. The blind ratings are revealed.");
     });
     L.jtInit = true;
     st.jump.you = (mine.day === day && mine.ds != null) ? Math.max(0, Math.round((st.mypc - mine.ds) / 100 * st.tot.you)) : 0;
@@ -33508,32 +33805,31 @@ html[data-dark] .br-ra.br-leave{color:var(--br-rose,#E58C97)}
       });
     });
     L.prev = {}; Object.keys(st.pcs).forEach(function (k) { L.prev[k] = st.pcs[k]; });
-    if (opened.length) toast(opened[0] + (opened.length > 1 ? " +" + (opened.length - 1) + " more." : ""));
+    if (opened.length) nb(st, "Your note was opened", opened[0] + (opened.length > 1 ? " +" + (opened.length - 1) + " more." : ""));
     L.rxSeen = L.rxSeen || {}; L.ngSeen = L.ngSeen || {};
     var freshRx = [];
     rxs.forEach(function (x) { if (x.u === "you") return; var kk = x.u + "|" + x.pc + "|" + x.e; if (L.rxSeen[kk]) return; L.rxSeen[kk] = 1; if (L.rxInit && x.pc <= st.mypc + 1e-9) freshRx.push(x); });
     L.rxInit = true;
-    if (freshRx.length) toast(rr(st, freshRx[0].u).n + " reacted " + freshRx[0].e + U(" on p. ") + freshRx[0].p + (freshRx.length > 1 ? " +" + (freshRx.length - 1) + " more." : ""));
+    if (freshRx.length) nb(st, rr(st, freshRx[0].u).n + " reacted " + freshRx[0].e, "On p. " + freshRx[0].p + (freshRx.length > 1 ? " +" + (freshRx.length - 1) + " more." : ""));
     ngIn.forEach(function (g) {
-      if (g.at <= (L.ngSeen[g.u] || 0)) return; L.ngSeen[g.u] = g.at;
-      if (Date.now() - g.at > 120000) return;
-      var wn = rr(st, g.u).n, wp = st.pos[g.u] || 0;
-      toast(wn + " nudged you. " + (wp > st.pos.you ? wn + U(" is on p. ") + wp + U(", you are on p. ") + st.pos.you + "." : "Come read, " + wn + U(" is on p. ") + wp + "."));
-      try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (x) {}
+      // Nudge tetap muncul sampai kamu swipe/tap (tersimpan per room), berapa pun umurnya.
+      var nk = "ng|" + g.u + "|" + g.at, wn = rr(st, g.u).n, wp = st.pos[g.u] || 0, ago = Math.floor((Date.now() - g.at) / 60000);
+      var msg = (wp > st.pos.you ? wn + U(" is on p. ") + wp + U(", you are on p. ") + st.pos.you + "." : "Come read, " + wn + U(" is on p. ") + wp + ".") + (ago >= 1 ? " " + (ago < 60 ? ago + " min ago" : ago < 1440 ? Math.floor(ago / 60) + " h ago" : Math.floor(ago / 1440) + " d ago") : "");
+      if (nb(st, wn + " nudged you \uD83D\uDC4B", msg, { key: nk, sticky: true, at: g.at })) { try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (x) {} }
     });
     var ckc = st.ck; L.ckDone = L.ckDone || {};
     if (ckc) {
-      if (L.ckInit && L.ckAt !== ckc.at && ckc.by !== "you") toast(rr(st, ckc.by).n + U(" set a target: p. ") + toP(ckc.pc) + " by " + fmtD(ckc.d) + ".");
+      if (L.ckInit && L.ckAt !== ckc.at && ckc.by !== "you") nb(st, "New reading target", rr(st, ckc.by).n + U(" set a target: p. ") + toP(ckc.pc) + " by " + fmtD(ckc.d) + ".");
       L.ckAt = ckc.at;
       st.R.forEach(function (r) {
         var kk2 = ckc.at + "|" + r.k; if (L.ckDone[kk2] || (st.pcs[r.k] || 0) < ckc.pc - 1e-9) return;
         L.ckDone[kk2] = 1; if (!L.ckInit) return;
-        toast(r.k === "you" ? "You reached the checkpoint." : r.n + U(" reached the checkpoint (p. ") + toP(ckc.pc) + ").");
+        nb(st, "Checkpoint reached", r.k === "you" ? "You reached the checkpoint." : r.n + U(" reached the checkpoint (p. ") + toP(ckc.pc) + ").");
       });
     }
     L.ckInit = true;
     var dn2 = isDone(st);
-    if (L.doneInit && dn2 && !L.wasDone) { st.recapOpen = true; toast("Everyone finished. Your recap is ready."); }
+    if (L.doneInit && dn2 && !L.wasDone) { st.recapOpen = true; nmod(st, "Everyone finished \uD83C\uDF89", "Your recap is ready. Open the room to see it.", { x: true, go: "Open recap" }); }
     L.wasDone = dn2; L.doneInit = true;
     if (lb) st.bookPage = +lb.currentPage || 0;
     var lp0 = lpGet(L.id);
@@ -33552,6 +33848,27 @@ html[data-dark] .br-ra.br-leave{color:var(--br-rose,#E58C97)}
       else if (x.k === "l") cl.push({ id: cid, uid: u, a: x.a, b: x.b, l: x.l || "", d: x.d || "" });
     });
     st.castNodes = cn; st.castLinks = cl;
+    (function () {
+      var rid = L.id, first = !L.bnInit; L.bnInit = true; L.bnK = L.bnK || {}; L.bnW = L.bnW || {};
+      // keep=true: kondisi yang masih nunggu kamu (muncul lagi sampai ditutup). Selain itu: kejadian baru, yang lama diam-diam ditandai.
+      var once = function (k, keep, fn) { if (L.bnK[k]) return; L.bnK[k] = 1; if (BN.has(rid, k)) return; if (first && !keep) { BN.mark(rid, k); return; } fn(k); };
+      (st.proofs || []).forEach(function (q) {
+        if (q.to === "you" && q.a == null) once("q|" + q.id, true, function (k) { nmod(st, nm(st, q.by) + " asked you", (q.q || "") + U(" (p. ") + q.p + ")", { key: k, go: "Answer" }); });
+        else if (q.by === "you" && q.a != null && !q.r) once("a|" + q.id, true, function (k) { nmod(st, nm(st, q.to) + " answered", "Verified or Bluffing? The stamp is yours to give.", { key: k, go: "Give stamp" }); });
+        else if (q.to === "you" && q.r) once("s|" + q.id + "|" + q.r, false, function (k) { nb(st, nm(st, q.by) + " stamped your answer", q.r === "verified" ? "Verified." : "Bluffing.", { key: k }); });
+      });
+      st.R.forEach(function (r) {
+        if (r.k === "you") return;
+        once("j|" + r.k, false, function (k) { nb(st, r.n + " joined", r.n + " joined the room.", { key: k }); });
+        if (r.sp && +r.sp.end > Date.now()) once("sp|" + r.k + "|" + r.sp.end, false, function (k) { nb(st, r.n + " started a sprint", "Join the reading sprint before it ends.", { key: k }); });
+        if (r.wait && !L.bnW[r.k] && !first) nb(st, r.n + " asked you to wait", "Hold your pace so " + r.n + " can catch up.");
+        L.bnW[r.k] = !!r.wait;
+        if ((st.out || {})[r.k]) once("dnf|" + r.k, false, function (k) { nb(st, r.n + " stopped reading", r.n + " left this read.", { key: k }); });
+      });
+      (st.notes || []).forEach(function (n) { if (n.a === "you") return; once("nt|" + n.id, false, function (k) { nb(st, rr(st, n.a).n + " left a " + (n.th ? "theory" : "note"), n.pc > st.mypc + 1e-9 ? "It opens when you reach its page." : U("On p. ") + n.p + ".", { key: k }); }); });
+      (st.next || []).forEach(function (x) { if (x.by === "you") return; once("nx|" + x.id, false, function (k) { nb(st, nm(st, x.by) + " proposed a book", x.t + (x.a ? " \u00B7 " + x.a : ""), { key: k }); }); });
+      if (st.isHost) (st.lreq || []).forEach(function (x) { if (x.u === st.myUid) return; once("lk|" + x.u + "|" + x.at, true, function (k) { nmod(st, x.n + " wants a new look", "A theme, font or streak view change was requested. Review it in Overview.", { key: k, x: true, go: "Open room" }); }); });
+    })();
     pull(st); if (L.rerun) L.rerun();
     if (st.mapRedraw) { try { st.mapRedraw(); } catch (e) {} }
   }
@@ -35190,6 +35507,13 @@ window.brFB = {
   async unpropose(id, pid) { const b = writeBatch(db); b.delete(doc(db, "rooms", id, "next", pid)); await b.commit(); },
   async look(id, o) { await ready; const upd = {}; Object.keys(o).forEach((k) => { upd["look." + k] = o[k]; }); await updateDoc(doc(db, "rooms", id), upd); },
   async fields(id, o) { const u = await ready; await updateDoc(doc(db, "rooms", id, "readers", u.uid), o); },
+  glob(id, cb, err) {
+    let R = {}, P = {};
+    const out = () => cb({ readers: R, proofs: P });
+    const a = onSnapshot(collection(db, "rooms", id, "readers"), (s) => { R = {}; s.forEach((d) => (R[d.id] = d.data())); out(); }, err || (() => {}));
+    const c = onSnapshot(collection(db, "rooms", id, "proofs"), (s) => { P = {}; s.forEach((d) => (P[d.id] = d.data())); out(); }, () => {});
+    return () => { a(); c(); };
+  },
   listen(id, cb, err) {
     let R = {}, M = {}, P = {}, K = null, C = {}, X = {};
     const out = () => cb({ readers: R, metas: M, proofs: P, room: K, cast: C, next: X });
@@ -35318,6 +35642,19 @@ window.dispatchEvent(new Event("brfb"));
 </script>
 <style>
 #brh{display:none}#brh.on{display:block}
+.brh-bell{position:relative;width:36px;height:36px;padding:0;border:1px solid var(--border-soft);background:var(--cream-card);display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex-shrink:0;color:var(--choco-deep);cursor:pointer}
+.brh-bell b{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--terracotta);color:#fff;font-size:10px;line-height:17px;font-weight:800;text-align:center}.brh-bell b[hidden]{display:none}
+.brh-lay{display:block;column-span:all;margin:8px auto 0;min-height:40px;padding:0 20px;border-radius:999px;border:1.5px dashed var(--border-soft);background:transparent;color:var(--choco-muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.brh-ns{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center;animation:bnFade .2s}
+.brh-nsb{width:min(100%,520px);max-height:80vh;display:flex;flex-direction:column;background:var(--cream-bg);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+.brh-nsh{display:flex;align-items:center;gap:6px;margin-bottom:10px;color:var(--choco-deep)}.brh-nsh b{flex:1;font-size:16px;font-weight:800}.brh-nsh span{display:flex}
+.brh-nsh button{background:none;border:0;color:var(--terracotta);font-size:12.5px;font-weight:700;padding:6px;cursor:pointer}.brh-nsh .brh-nsx{color:var(--choco-deep);font-size:24px;line-height:1;padding:0 6px}
+.brh-nsl{overflow:auto;-webkit-overflow-scrolling:touch}.brh-ne{margin:18px 6px;font-size:13px;color:var(--choco-muted);text-align:center}
+.brh-ns-on #undo-toast{z-index:100001!important}.brh-ns-on #md-confirm{z-index:100002!important}
+.brh-ai{touch-action:pan-y;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--cream-surface);border:1px solid var(--border-soft);margin-bottom:6px;cursor:pointer}
+.brh-ai>i{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none}.brh-ai.u>i{background:var(--terracotta)}
+.brh-ai>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.brh-ai b{font-size:13px;color:var(--choco-deep)}
+.brh-ai span,.brh-ai em{font-size:12px;color:var(--choco-muted);font-style:normal;word-break:break-word}.brh-ai time{font-size:11px;color:var(--choco-muted);flex:none;white-space:nowrap}
 .brh-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 20px 8px;scroll-padding:0 20px;scrollbar-width:none}
 .brh-card{flex:0 0 80%;scroll-snap-align:start;box-sizing:border-box;display:flex;gap:12px;padding:12px;border-radius:16px;border:1px solid var(--border-soft);color:var(--choco-deep);cursor:pointer;text-align:left}
 .brh-card:only-child{flex-basis:100%}
@@ -35456,6 +35793,73 @@ html.mk-buddy-guest,html.mk-buddy-guest body{background:var(--cream-bg,#faf6ef)}
         return card(b, m[b], d); }, function () { window.__brAuto(m[b]).then(function (ok) { if (ok) setTimeout(function () { load(true); }, 500); }); return card(b, m[b], null); });
     })).then(function (h) { row.innerHTML = h.join(""); busy = false; }, function (e) { console.warn(e); busy = false; });
   }
+  // ---- Lonceng notifikasi di header (gantiin tombol Home Layout) + tombol layout pindah ke paling bawah Home ----
+  function ago(t) { var m = Math.max(0, Math.floor((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.floor(m / 60) + " h ago" : Math.floor(m / 1440) + " d ago"; }
+  var oldBtn = document.getElementById("btn-customize-home"), bell = document.createElement("button"), ns = null;
+  bell.type = "button"; bell.id = "btn-notif"; bell.className = "brh-bell"; bell.setAttribute("aria-label", "Notifications"); bell.title = "Notifications";
+  bell.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><b hidden></b>';
+  if (oldBtn && oldBtn.parentNode) { oldBtn.parentNode.insertBefore(bell, oldBtn); oldBtn.style.display = "none"; }
+  var lay = document.createElement("button"); lay.type = "button"; lay.className = "brh-lay"; lay.textContent = "Change home layout";
+  lay.addEventListener("click", function () { if (oldBtn) oldBtn.click(); });
+  function layPlace() { if (lay.parentNode !== homeBox || homeBox.lastElementChild !== lay) homeBox.appendChild(lay); }
+  layPlace(); new MutationObserver(layPlace).observe(homeBox, { childList: true });
+  function nsClose() { if (ns) { ns.remove(); ns = null; document.body.classList.remove("brh-ns-on"); } }
+  function act() {
+    var B = window.__mkBN; if (!B || !B.inbox) return;
+    var a = B.inbox.list(), un = a.filter(function (x) { return x.u; }).length, bd = bell.querySelector("b");
+    bd.hidden = !un; bd.textContent = un > 9 ? "9+" : String(un);
+    if (!ns) return;
+    var m = rooms();
+    ns.querySelector(".brh-nsh span").innerHTML = (un ? '<button type="button" data-a="read">Mark read</button>' : "") + (a.length ? '<button type="button" data-a="clear">Clear</button>' : "");
+    ns.querySelector(".brh-nsl").innerHTML = a.length ? a.map(function (x) {
+      var bid = null; Object.keys(m).forEach(function (k) { if (m[k] === x.r) bid = k; });
+      var pub = bid && bid.indexOf("room-") !== 0 && window.__mkPub ? window.__mkPub(bid) : null;
+      return '<div class="brh-ai' + (x.u ? " u" : "") + '" data-k="' + esc(x.k) + '" data-r="' + esc(x.r) + '" data-c="' + esc(x.c || "") + '" data-g="' + esc(x.g || "") + '"><i></i><div><b>' + esc(x.t) + "</b><span>" + esc(x.b) + "</span>" + (pub && pub.title ? "<em>" + esc(pub.title) + "</em>" : ({ loan: "Reading Passes", streak: "Streak", hold: "On Hold", quest: "Reading Quest", update: "App update", timer: "Reading timer", recap: "Recap", capsule: "Time capsule", sync: "Cloud sync", series: "Next in series" }[x.c] ? "<em>" + { loan: "Reading Passes", streak: "Streak", hold: "On Hold", quest: "Reading Quest", update: "App update", timer: "Reading timer", recap: "Recap", capsule: "Time capsule", sync: "Cloud sync", series: "Next in series" }[x.c] + "</em>" : "")) + "</div><time>" + ago(x.at) + "</time></div>";
+    }).join("") : '<p class="brh-ne">Nothing yet. Buddy Read nudges, questions and stamps you miss will show up here.</p>';
+  }
+  bell.addEventListener("click", function () {
+    if (ns) return;
+    ns = document.createElement("div"); ns.className = "brh-ns";
+    ns.innerHTML = '<div class="brh-nsb" role="dialog" aria-label="Notifications"><div class="brh-nsh"><b>Notifications</b><span></span><button type="button" class="brh-nsx" data-a="x" aria-label="Close">\u00D7</button></div><div class="brh-nsl"></div></div>';
+    var sw = null, swClick = false;
+    ns.addEventListener("pointerdown", function (e) { var it = e.target.closest(".brh-ai"); sw = it ? { el: it, x: e.clientX, y: e.clientY, dx: 0, mv: false } : null; });
+    ns.addEventListener("pointermove", function (e) {
+      if (!sw) return; var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+      if (!sw.mv) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } if (Math.abs(dx) > 10) { sw.mv = true; try { sw.el.setPointerCapture(e.pointerId); } catch (x) {} } }
+      if (sw.mv) { sw.dx = dx; sw.el.style.transition = "none"; sw.el.style.transform = "translateX(" + dx + "px)"; sw.el.style.opacity = String(Math.max(.25, 1 - Math.abs(dx) / 260)); }
+    });
+    function swEnd() {
+      if (!sw) return; var q = sw; sw = null; if (!q.mv) return; swClick = true; setTimeout(function () { swClick = false; }, 80);
+      if (Math.abs(q.dx) > 90) {
+        // Hapus satu notif: tanpa konfirmasi, tapi ada Undo
+        var B = window.__mkBN, k = q.el.dataset.k, r = q.el.dataset.r;
+        q.el.style.transition = "transform .2s,opacity .2s"; q.el.style.transform = "translateX(" + (q.dx < 0 ? -110 : 110) + "%)"; q.el.style.opacity = "0";
+        setTimeout(function () { var g = B.inbox.del(k, r); if (g && window.__mkToastUndo) window.__mkToastUndo("Notification deleted", function () { B.inbox.put(g); }); }, 190);
+      } else { q.el.style.transition = "transform .2s,opacity .2s"; q.el.style.transform = ""; q.el.style.opacity = ""; }
+    }
+    ns.addEventListener("pointerup", swEnd); ns.addEventListener("pointercancel", swEnd);
+    ns.addEventListener("click", function (e) {
+      if (swClick) return;
+      var B = window.__mkBN, b = e.target.closest("[data-a]");
+      if (e.target === ns) { nsClose(); return; }
+      if (b) {
+        if (b.dataset.a === "read") B.inbox.readAll();
+        else if (b.dataset.a === "clear") { var n = B.inbox.list().length; if (window.__mkConfirm) window.__mkConfirm("Clear all notifications?", "This removes all " + n + " notification" + (n === 1 ? "" : "s") + " from the list.", "Clear", "Cancel", true).then(function (ok) { if (ok) B.inbox.clear(); }); else B.inbox.clear(); }
+        else nsClose();
+        return;
+      }
+      var it = e.target.closest(".brh-ai");
+      if (it) {
+        B.inbox.read(it.dataset.k); nsClose();
+        if (it.dataset.r) { if (window.__mkBuddyOpen) window.__mkBuddyOpen(it.dataset.r); }
+        else if ((it.dataset.c === "hold" || it.dataset.c === "series") && it.dataset.g) { if (window.__mkOpen) window.__mkOpen(it.dataset.g); }
+        else if (window.__mkGo && window.__mkGo[it.dataset.c]) window.__mkGo[it.dataset.c](it.dataset.g);
+        else { var sc = { loan: "loans", streak: "streak", quest: "challenge" }[it.dataset.c], tg = sc && document.querySelector('[data-home-sec="' + sc + '"]'); if (tg) tg.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      }
+    });
+    document.body.appendChild(ns); document.body.classList.add("brh-ns-on"); act();
+  });
+  window.addEventListener("mkbn", act); setInterval(act, 30000); act();
   row.addEventListener("click", function (e) {
     var c = e.target.closest("[data-copy]");
     if (c) {
