@@ -11,9 +11,23 @@ const THIRD_PARTY = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudfl
 const verOf = (res) => (res.headers.get("etag") || "") + "|" + (res.headers.get("last-modified") || "") + "|" + (res.headers.get("content-length") || "");
 
 // Keep a copy of the app page, tagged with the server version it came from (the app reads this tag to know if it is out of date).
+// Split files (name?v=...) are listed in index.html. The page copy is saved only after all of them are saved, so offline never gets half an app.
+const assetsIn = (html, base) => [...html.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css)\?v=[\w.-]+)"/g)].map((m) => new URL(m[1], base).href);
 async function putShell(cache, res) {
+  const scope = self.registration.scope, key = new URL(scope).href;
+  const html = await res.clone().text(), files = assetsIn(html, scope);
+  const old = await cache.match(key), oldFiles = old ? assetsIn(await old.text(), scope) : [];
+  await Promise.all(files.map(async (u) => {
+    if (await cache.match(u)) return;
+    const r = await fetch(u);
+    if (!r.ok) throw new Error("asset " + u);
+    await cache.put(u, r);
+  }));
   const h = new Headers(res.headers); h.set("x-markd-ver", verOf(res)); h.delete("content-encoding"); h.delete("content-length");
-  await cache.put(new URL(self.registration.scope).href, new Response(res.body, { status: res.status, statusText: res.statusText, headers: h }));
+  await cache.put(key, new Response(res.body, { status: res.status, statusText: res.statusText, headers: h }));
+  // keep the current and previous versions, drop older ones
+  const keep = new Set([...files, ...oldFiles]);
+  for (const q of await cache.keys()) if (q.url.startsWith(scope) && /\.(js|css)\?v=/.test(q.url) && !keep.has(q.url)) await cache.delete(q);
 }
 async function precache() {
   const cache = await caches.open(APP_CACHE), scope = self.registration.scope;
@@ -50,6 +64,7 @@ async function handleNav(event, scope) {
 }
 async function staticSwr(event, req) {
   const cache = await caches.open(APP_CACHE), hit = await cache.match(req);
+  if (hit && new URL(req.url).searchParams.has("v")) return hit;   // versioned file never changes
   const net = fetch(req).then((res) => { if (res && res.ok && res.type === "basic") cache.put(req, res.clone()).catch(() => {}); return res; });
   if (hit) { event.waitUntil(net.catch(() => {})); return hit; }
   return net;
