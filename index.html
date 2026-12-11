@@ -16068,7 +16068,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     setTimeout(mkVerCheck, 3000); setInterval(mkVerCheck, 30 * 60 * 1000);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") mkVerCheck(); });
 
-    // ----- Refresh now (pull down on Home, or Settings → Cloud Sync → Refresh app) -----
+    // ----- Refresh now (Settings → Cloud Sync → Refresh app) -----
     const mkRef = { busy: false };
     async function mkRefreshNow() {
       if (mkRef.busy) return; mkRef.busy = true;
@@ -16084,33 +16084,6 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         showToast(waiting ? "Refreshed. Changes are still waiting to sync." : "Refreshed. You're up to date.");
       } finally { mkRef.busy = false; driveCloudRerender(); }
     }
-    (function () {
-      const hv = document.getElementById("home-view"); if (!hv) return;
-      const ind = document.createElement("div"); ind.id = "mk-ptr"; ind.innerHTML = "<i></i><span>Pull to refresh</span>"; document.body.appendChild(ind);
-      const txt = ind.querySelector("span"), TH = 56;
-      let y0 = 0, x0 = 0, p = 0, on = false;
-      const draw = (v) => { ind.style.opacity = v > 4 ? String(Math.min(1, v / 40)) : "0"; ind.style.transform = "translate(-50%," + (v - 70) + "px)"; txt.textContent = v >= TH ? "Release to refresh" : "Pull to refresh"; };
-      const blocked = () => !mkCalm() || mkRef.busy || document.querySelector("#plus-launcher-backdrop.open, #bottom-sheet.is-expanded");
-      hv.addEventListener("touchstart", (e) => {
-        if (e.touches.length !== 1 || hv.scrollTop > 0 || blocked()) return;
-        const t = e.touches[0]; if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
-        y0 = t.clientY; x0 = t.clientX; p = 0; on = true; ind.classList.remove("go");
-      }, { passive: true });
-      hv.addEventListener("touchmove", (e) => {
-        if (!on) return;
-        const t = e.touches[0], dy = t.clientY - y0, dx = t.clientX - x0;
-        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) { on = false; ind.classList.add("go"); draw(0); return; }
-        if (hv.scrollTop > 0 || dy <= 0) { p = 0; draw(0); return; }
-        p = Math.min(dy * 0.55, 84); draw(p);
-      }, { passive: true });
-      const end = async () => {
-        if (!on) return; on = false; ind.classList.add("go");
-        if (p >= TH) { draw(48); ind.classList.add("spin"); txt.textContent = "Refreshing…"; try { await mkRefreshNow(); } finally { ind.classList.remove("spin"); draw(0); } }
-        else draw(0);
-        p = 0;
-      };
-      hv.addEventListener("touchend", end, { passive: true }); hv.addEventListener("touchcancel", end, { passive: true });
-    })();
     // ----- Send Feedback (mailto, nothing is sent automatically) -----
     const MK_FB_TO = "workwithhsann@gmail.com", MK_FB_MAX = 1200;
     const MK_FB = { type: "bug", text: "", tech: true };
@@ -30931,10 +30904,6 @@ html .surface-card:not(#shelf-view *):not(#shelf-modal *),html .streak-card:not(
 html .streak-card:not(#shelf-view *):not(#shelf-modal *),html[data-tex="acrylic"] .streak-card:not(#shelf-view *):not(#shelf-modal *),html[data-dark] .streak-card:not(#shelf-view *):not(#shelf-modal *){--cream-bg:var(--rc-hero-fg)!important;--cream-bg-rgb:var(--rc-hero-fg-rgb)!important}
 html .bd-chip:not(.is-more){color:var(--choco-deep)}
 /* Pull to refresh */
-#mk-ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:8000;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--cream-card);color:var(--choco-deep);border:1px solid var(--border-soft);box-shadow:0 8px 22px rgba(var(--shadow-rgb),.18);font:700 12px var(--font-body);pointer-events:none;opacity:0;transform:translate(-50%,-70px)}
-#mk-ptr.go{transition:transform .2s ease,opacity .2s ease}
-#mk-ptr i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;flex:none}
-#mk-ptr.spin i{animation:mkPtrSpin .8s linear infinite}
 @keyframes mkPtrSpin{to{transform:rotate(360deg)}}
 </style>
 <style id="br-style">
@@ -31597,6 +31566,7 @@ html[data-dark] .br-ra.br-leave{color:var(--br-rose,#E58C97)}
       return window.brFB.restore(id, code).then(function () { seatMark(id, me); toast("Your Buddy Read seat is back on this device."); return true; });
     }).catch(function () { delete autoTry[id]; return false; }));
   };
+  function rooms() { try { return JSON.parse(localStorage.getItem("markd_buddy_rooms") || "{}"); } catch (e) { return {}; } }
   function saveRoom(b, r) { var m = rooms(); m[b] = r; try { localStorage.setItem("markd_buddy_rooms", JSON.stringify(m)); } catch (e) {} }
   // Small in-app page picker (window.prompt is blank or blocked in some webviews and installed apps).
   function askPage(title, hint, lo, hi, sug) {
@@ -31643,7 +31613,7 @@ html[data-dark] .br-ra.br-leave{color:var(--br-rose,#E58C97)}
     if (!st) {
       var f = function (x) { return Math.max(2, Math.round(N * x)); };
       st = ST[id] = {
-        sub: 1, N: N, R: READERS, demo: "sofia", youMoved: false, nid: 10,
+        sub: 1, N: N, R: READERS, demo: "sofia", youMoved: false, nid: 10, pcs: {}, tot: {}, jump: {},
         pos: { you: f(0.3), sofia: f(0.22), mila: f(0.55) },
         yest: { sofia: f(0.04) },
         prevSealed: {},
@@ -34726,8 +34696,10 @@ const app = initializeApp({
   appId: "1:143881774660:web:ecaf358e4fabcd7f223e11"
 });
 const auth = getAuth(app), db = getFirestore(app);
-const ready = new Promise((res) => onAuthStateChanged(auth, (u) => { if (u) res(u); }));
-signInAnonymously(auth).catch((e) => console.warn("buddy auth failed", e));
+let failReady;
+const ready = new Promise((res, rej) => { failReady = rej; onAuthStateChanged(auth, (u) => { if (u) res(u); }); });
+ready.catch(() => {});
+signInAnonymously(auth).catch((e) => { console.warn("buddy auth failed", e); failReady(e); });
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(14)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 const dayMemo = {}, tzMemo = {};
 const dayAt = (tz, ms) => new Date((ms == null ? Date.now() : ms) + tz * 6e4).toISOString().slice(0, 10);
