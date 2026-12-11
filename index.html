@@ -169,15 +169,17 @@
       margin: 0;
       padding: 0;
       overflow: hidden;
+      position: fixed;
+      inset: 0;
+      min-height: 0;
     }
 
     /* Full-bleed Edge-to-Edge Mobile & Responsive Shell */
     .app-shell {
       position: relative;
-      width: 100vw;
+      width: 100%;
       max-width: 100%;
-      height: 100vh;
-      height: 100dvh;
+      height: 100%;
       max-height: none;
       background-color: var(--cream-bg);
       overflow: hidden;
@@ -6463,6 +6465,30 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
 :root .surface-card .cal-day.is-today{outline-color:var(--rc-hero-fg)}
 :root .mp-card .mp-cal-cell:not(.read) i{color:color-mix(in srgb,var(--rc-hero-a) 70%,transparent)}
 </style>
+<style id="mk-bottom-fix">
+/* Bawah layar: gesture bar Android menimpa konten, jadi sisakan jarak (floor diisi JS saat env(safe-area-inset-bottom) = 0) */
+:root{--safe-bottom:max(env(safe-area-inset-bottom,0px),var(--sb-floor,0px))}
+html,body{height:100%}
+#book-detail-view .detail-tab-body{padding-bottom:calc(64px + var(--safe-bottom))}
+@media (max-width:767px){
+  #book-detail-view::after,#see-all-view::after,#mypage-view::after{content:"";display:block;flex:none;height:calc(var(--safe-bottom) + 16px)}
+}
+</style>
+<script>
+(function(){
+  /* Kalau browser nggak ngasih safe-area bawah (env = 0) tapi ini Android layar penuh, kasih jarak 18px biar tombol terbawah nggak ketutup gesture bar */
+  function fix(){
+    try{
+      var p=document.createElement("div"); p.style.cssText="position:fixed;left:0;bottom:0;width:1px;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none";
+      document.body.appendChild(p); var env=parseFloat(getComputedStyle(p).paddingBottom)||0; p.remove();
+      var android=/Android/i.test(navigator.userAgent), standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;
+      document.documentElement.style.setProperty("--sb-floor",(android&&env===0&&standalone)?"18px":"0px");
+    }catch(e){}
+  }
+  if(document.body) fix(); else document.addEventListener("DOMContentLoaded",fix);
+  window.addEventListener("resize",fix); window.addEventListener("pageshow",fix);
+})();
+</script>
 </head>
 
 
@@ -7914,21 +7940,32 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     let currentScreenName = "home";
     // id buku untuk tiap entri "bookDetail" di riwayat (urut sama), biar back dari buku ke buku / dari Library balik ke buku yang tepat
     let bdIds = [];
+    // tab yang dibuka di detail buku (About / Quotes / ...): back balik ke tab sebelumnya dulu sebelum nutup bukunya
+    let bdTabRet = [];
     // kondisi Library sebelum dibuka dari link (author dll) di atas layar lain, dipulihkan saat back
     let libRet = [];
-    let lastEdgeBackAt = 0;
-    function edgeBack() { const n = Date.now(); if (n - lastEdgeBackAt < 300) return false; lastEdgeBackAt = n; return navigateBackOneStep(); }
+    let lastEdgeBackAt = 0, lastSwipeAt = 0;
+    function edgeBack() { const n = Date.now(); if (n - lastEdgeBackAt < 300) return false; lastEdgeBackAt = n; lastSwipeAt = n; return navigateBackOneStep(); }
     function bdCount() { return viewHistoryStack.filter((x) => x === "bookDetail").length; }
     function bdRestore() {
       const hit = booksData.find((b) => String(b.id) === String(bdIds[bdIds.length - 1]));
       if (!hit) return false;
-      activeBookId = hit.id; activeDetailTab = "about"; showAllGenres = false; showAllTropes = false; showAllSessions = false; bdSynOpen = false; bdTagsAll = false;
+      bdTabRet.length = 0; activeBookId = hit.id; activeDetailTab = "about"; showAllGenres = false; showAllTropes = false; showAllSessions = false; bdSynOpen = false; bdTagsAll = false;
       bookDetailView.style.display = "flex";
       renderBookDetailHeader(); renderBookDetailTab();
       bookDetailView.scrollTop = 0;
       return true;
     }
 
+    // Pindah antar layar utama (Library / Shelf / My Page / Settings) lewat dock: riwayat dipertahankan, jadi back balik ke layar yang dibuka sebelumnya.
+    // Layar tumpuk (detail buku, tambah buku, log) ikut ditutup oleh si pembuka, jadi dibuang dari riwayat. Layar yang sudah pernah dibuka: riwayat dipotong ke titik itu.
+    function navRoot(name) {
+      let st = viewHistoryStack.filter((x) => x !== "bookDetail" && x !== "addBook" && x !== "logSession");
+      const i = st.indexOf(name);
+      if (i > 0) st = st.slice(0, i);
+      if (!st.length || st[0] !== "home") st = ["home"].concat(st.filter((x) => x !== "home"));
+      viewHistoryStack = st; currentScreenName = st[st.length - 1]; bdIds.length = 0; libRet.length = 0;
+    }
     function pushScreenHistory(screenName) {
       if (currentScreenName !== screenName) {
         viewHistoryStack.push(screenName);
@@ -8001,6 +8038,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         }
       }
       const openModal = document.querySelector(".modal-backdrop.open, .tag-picker-sheet-backdrop.open, .mini-session-sheet-backdrop.open, .quick-action-sheet-backdrop.open");
+      if (openModal && openModal.id === "mk-upd") { const lb = openModal.querySelector('[data-a="later"]'); if (lb) { lb.click(); return true; } }
       if (openModal) {
         // dialog konfirmasi harus di-resolve (= Cancel), bukan cuma disembunyiin, biar promise-nya nggak nggantung
         if (openModal.id === "md-confirm") document.getElementById("md-confirm-no").click();
@@ -8015,6 +8053,10 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
           return true;
         }
       }
+      // Di dalam Library: back = batalkan perpindahan grup terakhir (author -> author, series -> series, dst)
+      if (currentScreenName === "search" && searchView.style.display === "flex" && libRet.length && libRet[libRet.length - 1].inl) {
+        libRestore(libRet.pop()); return true;
+      }
       // A1: di dalam grup Library (satu author/series/genre), back = balik ke index dulu
       if (currentScreenName === "search" && searchView.style.display === "flex" && libGroup && window.__libDirect !== libGroup) {
         libGroup = null; libRefresh();
@@ -8022,6 +8064,15 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         return true;
       }
 
+      // Settings: back dari sub-halaman (Notifications, Appearance, dst) = balik ke menu Settings dulu, bukan langsung nutup Settings
+      if (currentScreenName === "mpSettings" && document.getElementById("mp-settings-view").style.display === "flex" && typeof mpS === "object" && mpS &&
+          ((mpS.page === "tags" && mpS.selMode) || (mpS.page && mpS.page !== "menu" && !window.matchMedia("(min-width:768px)").matches))) {
+        document.getElementById("mp-set-back").click(); return true;
+      }
+      if (currentScreenName === "bookDetail" && bookDetailView.style.display === "flex") {
+        while (bdTabRet.length && String(bdTabRet[bdTabRet.length - 1].id) !== String(activeBookId)) bdTabRet.pop();
+        if (bdTabRet.length) { activeDetailTab = bdTabRet.pop().tab; renderBookDetailHeader(); renderBookDetailTab(); bookDetailView.scrollTop = 0; return true; }
+      }
       if (viewHistoryStack.length > 1) {
         const closingScreen = viewHistoryStack.pop();
         const prevScreen = viewHistoryStack[viewHistoryStack.length - 1];
@@ -8061,13 +8112,28 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
           else {
             // Library masih ada di bawah (dibuka dulu, lalu buku, lalu link author dll): pulihkan kondisinya
             const lr = libRet.pop();
-            if (lr) { libMode = lr.m; libGroup = lr.g; document.getElementById("library-search-input").value = lr.q; Object.assign(FL.search, lr.f); fltBadge(); libRefresh(); }
+            if (lr) libRestore(lr);
           }
           if (prevScreen === "bookDetail") { if (!bdRestore()) { bookDetailView.style.display = "none"; } }
           else if (prevScreen === "shelf" || prevScreen === "shelfMore") { document.getElementById("shelf-view").style.display = "flex"; }
           if (prevScreen === "mypage") { libResetRoot(); if (libModeSaved != null) { libMode = libModeSaved; libModeSaved = null; } document.getElementById("mypage-view").style.display = "flex"; refreshMyPageIfOpen(); mpRestorePos(); }
         }
 
+        {
+          const ROOTV = { search: "search-view", shelf: "shelf-view", shelfMore: "shelf-view", mypage: "mypage-view", mpSettings: "mp-settings-view" };
+          if (closingScreen !== "bookDetail" && closingScreen !== "addBook" && closingScreen !== "logSession" && ROOTV[prevScreen]) {
+            const pv = document.getElementById(ROOTV[prevScreen]);
+            if (pv && pv.style.display !== "flex") {
+              pv.style.display = "flex"; homeView.style.display = "flex";
+              try {
+                if (prevScreen === "search") { renderSearchResults(document.getElementById("library-search-input").value); }
+                else if (prevScreen === "mypage") { mpRender(); mpRestorePos(); }
+                else if (prevScreen === "mpSettings") { mpRenderSettings(); }
+                else if (typeof shRender === "function") { shRender(); }
+              } catch (er) { console.warn("restore screen failed:", er); }
+            }
+          }
+        }
         const dockScr = (() => { for (let i = viewHistoryStack.length - 1; i >= 0; i--) { const sc = viewHistoryStack[i]; if (sc !== "bookDetail" && sc !== "logSession" && sc !== "addBook") return sc; } return "home"; })();
         document.querySelectorAll(".dock-item-btn").forEach((btn) => {
           btn.classList.toggle("active", btn.dataset.dock === (dockScr === "search" ? "search" : (dockScr === "shelf" || dockScr === "shelfMore") ? "shelf" : (dockScr === "mypage" || dockScr === "mpSettings") ? "mypage" : "home"));
@@ -8081,8 +8147,8 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       if (guardDraining) { guardDraining = false; guardCount = 0; histGuard = false; return; } // selesai nguras guard sisa
       guardCount = Math.max(0, guardCount - 1); histGuard = guardCount > 0; // satu entri guard barusan kepakai
       if (loginView.style.display === "none") {
-        const dup = Date.now() - lastEdgeBackAt < 300; // swipe tepi barusan sudah menangani back ini
-        const ok = edgeBack(); // edgeBack: kalau swipe tepi dan popstate datang barengan, cuma dihitung satu kali back
+        const dup = Date.now() - lastSwipeAt < 450; // swipe tepi barusan sudah menangani back ini (cuma swipe yang dideduplikasi, back beruntun tetap jalan semua)
+        const ok = dup ? false : navigateBackOneStep();
         if (ok || dup) armHistoryGuard(); // pasang lagi (kalau browser nolak, tap berikutnya yang isi ulang)
         else if (guardCount > 0) { guardDraining = true; try { window.history.go(-guardCount); } catch (e) { guardDraining = false; } } // sudah di Home: kuras sisa guard, back berikutnya keluar app
       }
@@ -12570,6 +12636,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       const bdWas = currentScreenName === "bookDetail", bdPrev = activeBookId;
       { const hit = booksData.find((b) => String(b.id) === String(bookId)); activeBookId = hit ? hit.id : bookId; } // data-v dari HTML itu string, id buku angka: tanpa ini getActiveBook() null -> layar putih / detail buku lama kebuka
 
+      bdTabRet.length = 0;
       activeDetailTab = "about";
       showAllGenres = false;
       showAllTropes = false;
@@ -13179,6 +13246,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     document.getElementById("detail-tabs-bar").addEventListener("click", (e) => {
       const btn = e.target.closest(".detail-tab-btn");
       if (!btn) return;
+      if (btn.dataset.tab !== activeDetailTab) { bdTabRet.push({ id: activeBookId, tab: activeDetailTab }); if (bdTabRet.length > 30) bdTabRet.shift(); }
       activeDetailTab = btn.dataset.tab;
       renderBookDetailHeader();
       renderBookDetailTab();
@@ -14411,7 +14479,32 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       if (!all.length) { list.innerHTML = libEmptyHtml("all"); return; }
       lazyRenderList(list, libVis(libBookSort(all)), (bk) => libBookCard(bk), "se|a|" + viewKey, keepDepth);
     }
-    const libRefresh = (keep) => renderSearchResults(document.getElementById("library-search-input").value, keep);
+    // Riwayat di dalam Library: tiap pindah grup (author -> author, series -> series, index -> grup) dicatat, jadi back mundur satu per satu.
+    let libLast = null, libRestoring = false;
+    const libSnap = () => ({ m: libMode, g: libGroup, q: (document.getElementById("library-search-input") || {}).value || "", f: JSON.parse(JSON.stringify(FL.search)), so: { k: libSort, a: libSortAsc }, inl: true });
+    let libOptAt = 0;
+    function libRestore(lr) {
+      libRestoring = true;
+      try { libMode = lr.m; libGroup = lr.g; document.getElementById("library-search-input").value = lr.q; Object.assign(FL.search, lr.f); if (lr.so) { libSort = lr.so.k; libSortAsc = lr.so.a; try { localStorage.setItem("markd_c_lib_sort", JSON.stringify({ k: libSort, asc: libSortAsc })); } catch (_) {} } fltBadge(); libRefresh(); }
+      finally { libRestoring = false; }
+      const sv = document.getElementById("search-view"); if (sv) sv.scrollTop = 0;
+    }
+    const libRefresh = (keep) => {
+      const sv = document.getElementById("search-view");
+      if (!libRestoring && libLast && sv && sv.style.display === "flex" && currentScreenName === "search") {
+        const sameSpot = libLast.g === libGroup && libLast.m === libMode;
+        if (libGroup == null && libLast.g != null) { while (libRet.length && libRet[libRet.length - 1].inl) libRet.pop(); } // balik ke index lewat crumb: catatan grup dibuang
+        else if (libGroup != null && !sameSpot) libRet.push(libLast);
+        else if (sameSpot && (JSON.stringify(libLast.f) !== JSON.stringify(FL.search) || !libLast.so || libLast.so.k !== libSort || libLast.so.a !== libSortAsc)) {
+          // filter / sort berubah: dicatat, tapi ubahan beruntun dalam 1,5 detik dihitung satu langkah back
+          if (Date.now() - libOptAt > 1500) libRet.push(libLast);
+          libOptAt = Date.now();
+        }
+      }
+      const r = renderSearchResults(document.getElementById("library-search-input").value, keep);
+      libLast = libSnap();
+      return r;
+    };
 
     // A3: empty state yang jujur (library kosong vs hasil filter/search kosong) + jalan keluar
     function libEmptyHtml(kind, q) {
@@ -14450,9 +14543,10 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       window.__libDirect = keepStack && libGroup ? libGroup : null;
       ["shelf-view", "mypage-view", "mp-settings-view", "see-all-view", "add-book-view", "book-detail-view"].forEach((id) => { const el = document.getElementById(id); if (el) el.style.display = "none"; });
       homeView.style.display = "flex";
-      if (!keepStack) { viewHistoryStack = ["home"]; currentScreenName = "home"; bdIds.length = 0; libRet.length = 0; }
+      if (!keepStack) navRoot("search");
       document.querySelectorAll(".dock-item-btn").forEach((b) => b.classList.toggle("active", b.dataset.dock === "search"));
       renderSearchResults(document.getElementById("library-search-input").value);
+      libLast = libSnap();
       searchView.style.display = "flex";
       pushScreenHistory("search");
       if (scrollTop) document.getElementById("search-view").scrollTop = 0;
@@ -15906,7 +16000,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     let mkPromptBusy = false;
     async function mkRemPrompt() {
       if (mkPromptBusy || !mkCalm()) return;
-      if (mkUpd.ready && Date.now() >= (mkUpd.snoozeUntil || 0)) { mkPromptBusy = true; try { await mkUpdPrompt(); } finally { mkPromptBusy = false; } return; }
+      if (mkUpd.ready && Date.now() >= Math.max(mkUpd.snoozeUntil || 0, Number((() => { try { return localStorage.getItem("markd_upd_snooze"); } catch (e) { return 0; } })() || 0))) { mkPromptBusy = true; try { await mkUpdPrompt(); } finally { mkPromptBusy = false; } return; }
       const st = mkRemState(); if (!st) return;
       mkPromptBusy = true;
       try {
@@ -15969,12 +16063,14 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     function mkUpdReady() { mkUpd.ready = true; mkUpdNote(); setTimeout(mkRemPrompt, 600); }
     function mkUpdWire(reg) {
       if (!reg || mkUpd.wired) return; mkUpd.wired = true; mkUpd.reg = reg;
-      const watch = (w) => { if (w) w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) mkUpdReady(); }); };
-      if (reg.waiting && navigator.serviceWorker.controller) mkUpdReady();
+      const hadCtrl = !!navigator.serviceWorker.controller; // controllerchange pertama kali (SW baru ambil alih) bukan update
+      const gate = () => { try { mkVerCheck(); } catch (_) {} };
+      const watch = (w) => { if (w) w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) gate(); }); };
+      if (reg.waiting && navigator.serviceWorker.controller) gate();
       reg.addEventListener("updatefound", () => watch(reg.installing));
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (mkUpd.reloading) return;
-        if (mkUpd.asked) { mkUpd.reloading = true; location.reload(); } else mkUpdReady();
+        if (mkUpd.reloading || !hadCtrl) return;
+        if (mkUpd.asked) { mkUpd.reloading = true; location.reload(); } else { try { mkVerCheck(); } catch (_) {} }
       });
       const check = () => { if (navigator.onLine !== false) reg.update().catch(() => {}); };
       setTimeout(check, 8000); setInterval(check, 30 * 60 * 1000);
@@ -15984,6 +16080,14 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
       if (mkUpd.reloading) return;
       try { await guestFlushNow(); } catch (_) {}
       mkUpd.asked = true;
+      try {
+        let sig = "";
+        try { const r = await Promise.race([fetch(location.pathname, { method: "HEAD", cache: "no-store" }), new Promise((_, no) => setTimeout(no, 2000))]); sig = (r.headers.get("etag") || "") + "|" + (r.headers.get("last-modified") || "") + "|" + (r.headers.get("content-length") || ""); } catch (_) {}
+        if (!sig || sig === "||") sig = mkVer.last || "";
+        if (sig) localStorage.setItem("markd_ver_run", sig);
+        localStorage.removeItem("markd_upd_note"); localStorage.removeItem("markd_upd_note_done");
+      } catch (_) {}
+      try { mdInboxDrop("update"); } catch (_) {}
       const w = mkUpd.reg && mkUpd.reg.waiting;
       if (w) { try { w.postMessage({ type: "SKIP_WAITING" }); } catch (_) {} setTimeout(() => { if (!mkUpd.reloading) { mkUpd.reloading = true; location.reload(); } }, 1500); }
       else { mkUpd.reloading = true; location.reload(); }
@@ -16027,7 +16131,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
           if (busy) return;
           if (e.target === m) { e.target.dataset.a = "later"; }
           const a = (e.target.closest("[data-a]") || e.target).dataset.a; if (!a) return;
-          if (a === "later") { mkUpd.ready = true; mkUpd.snoozeUntil = Date.now() + 2 * 36e5; close(); }
+          if (a === "later") { mkUpd.ready = true; mkUpd.snoozeUntil = Date.now() + 12 * 36e5; try { localStorage.setItem("markd_upd_snooze", String(mkUpd.snoozeUntil)); } catch (_) {} close(); }
           else if (a === "skip") { close(); mkUpdApply(); }
           else if (a === "go") {
             const st = mkSyncState();
@@ -16059,8 +16163,17 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     setInterval(() => { if (document.visibilityState === "visible") mkRemPrompt(); else mkRemNotify(); }, 60000);
     // New app version = the hosted page changed. Ask the server directly (HEAD, no cache) and compare with the version this page came from.
     // The service worker keeps an offline copy, so a page opened without signal may be older than the server: it tells us which version it is.
-    const mkVer = { base: null, busy: false };
-    function mkVerSame(a, b) { const x = String(a).split("|"), y = String(b).split("|"); for (let i = 0; i < 3; i++) { const p = (x[i] || "").replace(/^W\//, ""), q = (y[i] || "").replace(/^W\//, ""); if (p && q && p !== q) return false; } return true; }
+    const mkVer = { base: null, busy: false, last: null };
+    const mkApplied = () => { try { return localStorage.getItem("markd_ver_applied") || ""; } catch (e) { return ""; } };
+    function mkVerSame(a, b) {
+      // Bandingin etag dulu, lalu last-modified. content-length cuma dipakai kalau dua-duanya kosong (nilainya beda-beda tergantung kompresi / HEAD vs GET -> bikin notif update palsu).
+      const norm = (t) => String(t || "").replace(/^W\//, "").replace(/-(gzip|br|df)(?="?$)/i, "").replace(/"/g, "").trim();
+      const x = String(a).split("|"), y = String(b).split("|");
+      const e1 = norm(x[0]), e2 = norm(y[0]); if (e1 && e2) return e1 === e2;
+      const m1 = norm(x[1]), m2 = norm(y[1]); if (m1 && m2) return m1 === m2;
+      const c1 = norm(x[2]), c2 = norm(y[2]); if (c1 && c2) return c1 === c2;
+      return true;
+    }
     function mkCachedVer() {
       return new Promise((res) => {
         const sw = navigator.serviceWorker && navigator.serviceWorker.controller; if (!sw) return res(null);
@@ -16077,11 +16190,13 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
         if (!r.ok) return;
         const v = (r.headers.get("etag") || "") + "|" + (r.headers.get("last-modified") || "") + "|" + (r.headers.get("content-length") || "");
         if (v === "||") return;
-        if (mkVer.base === null) {
-          let cv = null; try { cv = await mkCachedVer(); } catch (_) {}
-          mkVer.base = cv || v;
-          if (cv && !mkVerSame(v, cv)) mkUpdReady();
-        } else if (!mkVerSame(v, mkVer.base)) mkUpdReady();
+        mkVer.last = v;
+        // "run" = versi server yang sudah jalan di perangkat ini (dicatat saat pertama kali, dan saat kamu tekan Update).
+        // Update baru = server beda dari "run". Header cache service worker nggak dipakai lagi (sumber notif update palsu).
+        let run = ""; try { run = localStorage.getItem("markd_ver_run") || ""; } catch (_) {}
+        if (!run) { try { localStorage.setItem("markd_ver_run", v); } catch (_) {} mkVer.base = v; return; }
+        if (mkVerSame(v, run)) { mkVer.base = v; return; }
+        mkUpdReady();
       } catch (_) {} finally { mkVer.busy = false; }
     }
     setTimeout(mkVerCheck, 3000); setInterval(mkVerCheck, 30 * 60 * 1000);
@@ -17183,7 +17298,7 @@ html[data-dark][data-tex="acrylic"] .mp-plan:not(#shelf-view *):not(#shelf-modal
     function openShelfView() {
       ["search-view", "see-all-view", "add-book-view", "book-detail-view", "mypage-view", "mp-settings-view"].forEach((id) => { shq("#" + id).style.display = "none"; });
       homeView.style.display = "flex";
-      viewHistoryStack = ["home"]; currentScreenName = "home";
+      navRoot("shelf");
       shMore = false; shq("#shelf-view").classList.remove("rk");
       shq("#shelf-view").style.display = "flex";
       shq("#shelf-view").scrollTop = 0;
@@ -20999,7 +21114,8 @@ ZW 716 AF Zimbabwe`;
     function alOpenLib(name) {
       const n = libAuthorNames(name)[0] || String(name || "").trim(); if (!n) return;
       const sh = document.getElementById("rd-sheet"); if (sh) sh.classList.remove("open");
-      if (viewHistoryStack.includes("search")) libRet.push({ m: libMode, g: libGroup, q: (document.getElementById("library-search-input") || {}).value || "", f: Object.assign({}, FL.search) });
+      { const sv0 = document.getElementById("search-view"), on0 = sv0 && sv0.style.display === "flex" && document.getElementById("book-detail-view").style.display !== "flex";
+        if (!on0 && viewHistoryStack.includes("search")) libRet.push({ m: libMode, g: libGroup, q: (document.getElementById("library-search-input") || {}).value || "", f: Object.assign({}, FL.search) }); }
       libMode = "authors"; libGroup = libAuthorKey(n);
       const inp = document.getElementById("library-search-input"); if (inp) inp.value = "";
       libClearFilters();
@@ -21867,7 +21983,7 @@ ZW 716 AF Zimbabwe`;
       mpDataVer++;
       ["search-view", "see-all-view", "add-book-view", "book-detail-view", "shelf-view", "mp-settings-view"].forEach((id) => { const el = document.getElementById(id); if (el) el.style.display = "none"; });
       homeView.style.display = "flex";
-      viewHistoryStack = ["home"]; currentScreenName = "home";
+      navRoot("mypage");
       mpq("#mypage-view").style.display = "flex";
       mpq("#mypage-view").scrollTop = 0;
       pushScreenHistory("mypage");
@@ -21882,7 +21998,7 @@ ZW 716 AF Zimbabwe`;
     window.mkRailSettings = function () {
       ["search-view", "see-all-view", "add-book-view", "book-detail-view", "shelf-view", "mypage-view"].forEach((id) => { const el = document.getElementById(id); if (el) el.style.display = "none"; });
       homeView.style.display = "flex";
-      viewHistoryStack = ["home"]; currentScreenName = "home";
+      navRoot("mpSettings");
       openMpSettings("menu");
     };
 
@@ -23809,10 +23925,12 @@ const mpHrLbl = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`, mpHrSel = (k, 
     function mkUpdNote() {
       try {
         let k = localStorage.getItem("markd_upd_note"); if (!k) { k = String(Date.now()); localStorage.setItem("markd_upd_note", k); }
+        if (localStorage.getItem("markd_upd_note_done") === k) return;
+        localStorage.setItem("markd_upd_note_done", k);
         mdInbox("update", "update|" + k, "Update ready", "A new version of Markd. is ready. Tap to see what's new and update.", "1");
       } catch (e) {}
     }
-    setTimeout(() => { if (!mkUpd.ready) { try { localStorage.removeItem("markd_upd_note"); } catch (e) {} mdInboxDrop("update"); } }, 30000);
+    setTimeout(() => { if (!mkUpd.ready) { try { localStorage.removeItem("markd_upd_note"); localStorage.removeItem("markd_upd_note_done"); } catch (e) {} mdInboxDrop("update"); } }, 30000);
     // The reading timer counts up (no end point), so the bell flags one left running 3h+, same threshold as the "how long did you really read" prompt.
     var mkTmNoted = 0;
     function mkTmInbox() {
@@ -31413,9 +31531,14 @@ div.al-bk{cursor:default}
   }
   var mo=new MutationObserver(function(){sync(true);});
   nav.querySelectorAll(".dock-item-btn").forEach(function(b){mo.observe(b,{attributes:true,attributeFilter:["class"]});});
-  if(window.ResizeObserver) new ResizeObserver(function(){sync(false);}).observe(nav);
+  if(window.ResizeObserver){ var ro=new ResizeObserver(function(){sync(false);}); ro.observe(nav); nav.querySelectorAll(".dock-item-btn").forEach(function(b){ro.observe(b);}); }
   window.addEventListener("resize",function(){sync(false);});
+  window.addEventListener("orientationchange",function(){setTimeout(function(){sync(false);},200);});
   window.addEventListener("load",function(){sync(false);});
+  window.addEventListener("pageshow",function(){sync(false);});
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")sync(false);});
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){sync(false);});
+  [150,600,1500].forEach(function(t){setTimeout(function(){sync(false);},t);});
   sync(false);
 })();
 </script>
