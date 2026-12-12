@@ -4,7 +4,7 @@
 // with no signal (or a very slow one) you get the last copy that loaded. Images, icons and the web fonts / libraries it uses are
 // kept after their first use and refreshed in the background.
 
-const APP_CACHE = "markd-app-v1";   // only caches named markd-app-* are managed here; "markd-meta" (reminders) and others are left alone
+const APP_CACHE = "markd-app-v2";   // only caches named markd-app-* are managed here; "markd-meta" (reminders) and others are left alone
 const PRECACHE = ["manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "badge-mono.png",
   "icons/apple-touch-icon.png", "a.webp", "b.webp", "c.webp", "d.webp", "e.webp"];
 const THIRD_PARTY = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", "unpkg.com"];
@@ -19,7 +19,7 @@ async function putShell(cache, res) {
   const old = await cache.match(key), oldFiles = old ? assetsIn(await old.text(), scope) : [];
   await Promise.all(files.map(async (u) => {
     if (await cache.match(u)) return;
-    const r = await fetch(u);
+    const r = await fetch(u, { cache: "reload" });   // skip the browser HTTP cache so a stale copy is never saved
     if (!r.ok) throw new Error("asset " + u);
     await cache.put(u, r);
   }));
