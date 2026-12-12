@@ -2801,7 +2801,7 @@ html,body{height:100%}
 .mp-auto-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px;min-height:52px;font-size:13.5px;font-weight:700;color:var(--choco-deep)}
 .mp-auto-row small{display:block;font-weight:500;font-size:11.5px;color:var(--choco-muted);margin-top:2px}
 </style>
-<script type="module" src="app.js?v=1aa95307"></script>
+<script type="module" src="app.js?v=4b8d2e61"></script>
 
 <script src="extra.js?v=f5831ada"></script>
 
@@ -3571,7 +3571,7 @@ html .bd-chip:not(.is-more){color:var(--choco-deep)}
 .br-avi.sh-circle{border-radius:50%}.br-avi.sh-squircle{border-radius:30%}.br-avi.sh-arch{border-radius:50% 50% 10% 10% / 46% 46% 10% 10%}.br-avi.sh-scallop{border:0;border-radius:0;clip-path:url(#mp-flower-clip)}
 .br-avi img{border-radius:0}
 .brh-dot.sh-squircle,.brh-dot.sh-squircle img{border-radius:30%}.brh-dot.sh-arch,.brh-dot.sh-arch img{border-radius:50% 50% 10% 10% / 46% 46% 10% 10%}.brh-dot.sh-scallop,.brh-dot.sh-scallop img{border-radius:0;clip-path:url(#mp-flower-clip)}
-.br-name-fix{font-size:12.5px;color:var(--choco-muted)}
+.br-name-fix{font-size:13.5px;color:var(--choco-muted)}
 
 /* About (guest) + Buddy Read tab wrappers: cards were stacking with no gap */
 .br-gp[data-p="ov"]:not([hidden]){display:flex;flex-direction:column;gap:14px}
@@ -3581,13 +3581,13 @@ html .bd-chip:not(.is-more){color:var(--choco-deep)}
 html.mk-buddy-guest #login-view,html.mk-buddy-guest #mk-splash{visibility:hidden!important}
 html.mk-buddy-guest,html.mk-buddy-guest body{background:var(--cream-bg,#faf6ef)}
 #br-guest .br-gnav{justify-content:space-between}
-#br-guest .br-gnav-t{font-size:13px;font-weight:700;color:var(--choco-deep)}
+#br-guest .br-gnav-t{font-size:14px;font-weight:700;color:var(--choco-deep)}
 #br-guest .br-gnav-sp{width:38px;flex:none}
 #br-guest .br-gbody>.br-sub{padding:0 20px}
 #br-guest .detail-tabs-bar{top:calc(56px + var(--safe-top,0px));border-top-color:transparent}
 #br-guest .detail-tab-body{padding:18px 20px 44px}
 #br-guest .br-bdbtn{display:inline-block;margin-top:10px}
-#br-guest .br-gpg{margin:6px 0 0;font-size:11.5px;font-weight:600;color:var(--choco-muted)}
+#br-guest .br-gpg{margin:6px 0 0;font-size:12.5px;font-weight:600;color:var(--choco-muted)}
 #br-guest .detail-hero-section.bd-hero{flex:none;position:relative;align-items:stretch;text-align:left;padding:2px 20px 18px;overflow:hidden;isolation:isolate}
 #br-guest .bd-hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-mask-image:none;mask-image:none;
   background:radial-gradient(ellipse 85% 50% at 100% 50%,color-mix(in srgb,var(--terracotta) 13%,transparent) 0%,transparent 100%),
@@ -3645,7 +3645,7 @@ html.mk-buddy-guest,html.mk-buddy-guest body{background:var(--cream-bg,#faf6ef)}
   }
   place();
   new MutationObserver(place).observe(homeBox, { childList: true });
-  var row = sec.querySelector(".brh-row"), last = 0, busy = false, pend = false;
+  var row = sec.querySelector(".brh-row"), last = 0, lastSig = "", busy = false, pend = false;
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function okp(p) { return typeof p === "string" && p.length < 90000 && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(p) ? p : ""; }
   function rooms() { try { return JSON.parse(localStorage.getItem("markd_buddy_rooms") || "{}"); } catch (e) { return {}; } }
@@ -3673,19 +3673,25 @@ html.mk-buddy-guest,html.mk-buddy-guest body{background:var(--cream-bg,#faf6ef)}
     var nb = sec.querySelector(".brh-newbtn"); if (nb) nb.hidden = !ids.length;
     if (!ids.length) { row.innerHTML = intro; return; }
     if (!window.brFB || !window.brFB.peek) return;
-    if (busy) { if (force) pend = true; return; }
-    if (!force && Date.now() - last < 90000) return;
-    busy = true; last = Date.now();
+    // Signature of what should be on screen (rooms map + each book's status). If it changed
+    // (room created/joined/left, book finished), reload now instead of waiting out the 90s throttle.
+    var lib0 = []; try { lib0 = window.__mkLib() || []; } catch (e) {}
+    var sig = ids.map(function (b) { var x = lib0.filter(function (y) { return String(y.id) === b; })[0]; return b + ":" + m[b] + ":" + (x ? x.status : ""); }).join("|");
+    if (busy) { if (force || sig !== lastSig) pend = true; return; }
+    if (!force && sig === lastSig && Date.now() - last < 90000) return;
+    busy = true; last = Date.now(); lastSig = sig;
     Promise.all(ids.map(function (b) {
-      return window.brFB.peek(m[b]).then(function (d) { try { if (!d || d.room.members.indexOf(d.me) < 0) return ""; window.__brMark(m[b], d.me);
+      return Promise.race([window.brFB.peek(m[b]), new Promise(function (_, rej) { setTimeout(function () { rej({ code: "timeout" }); }, 15000); })]).then(function (d) { try { if (!d || d.room.members.indexOf(d.me) < 0) return ""; window.__brMark(m[b], d.me);
         var bk = window.__mkLib().filter(function (x) { return String(x.id) === b; })[0], mine = d.readers[d.me];
         var LP = window.__brLP, lp = LP ? LP.get(m[b]) : null;
         if (bk && mine && !!mine.dnf !== (bk.status === "DNF")) { window.brFB.fields(m[b], { dnf: bk.status === "DNF" }).catch(function () {}); mine.dnf = bk.status === "DNF"; }
         var keep = bk && mine && +mine.pc >= 99.5 && +bk.pages > 0 && bk.currentPage / bk.pages * 100 < 99.5;
         if (!keep && bk && mine && +bk.currentPage > 0 && +bk.pages > 0 && +bk.currentPage !== lp && (lp != null || +bk.currentPage !== +mine.page)) { window.brFB.page(m[b], +bk.currentPage, +bk.pages, window.__mkReadDay && window.__mkReadDay(bk.id)).catch(function () { if (LP) LP.set(m[b], lp || 0); }); if (LP) LP.set(m[b], +bk.currentPage); mine.pc = bk.currentPage / bk.pages * 100; }
         else if (bk && LP && (keep || lp == null) && +bk.currentPage > 0) LP.set(m[b], +bk.currentPage);
+        // Finished / DNF books: keep syncing above, but don't show their room on Home (still reachable from the book's Buddy Read tab)
+        if (bk && (bk.status === "Finished" || bk.status === "DNF")) return "";
         return card(b, m[b], d); } catch (er) { console.warn(er); return card(b, m[b], null); } }, function () { window.__brAuto(m[b]).then(function (ok) { if (ok) setTimeout(function () { load(true); }, 500); }); return card(b, m[b], null); });
-    })).then(function (h) { row.innerHTML = h.join(""); busy = false; if (pend) { pend = false; load(true); } }, function (e) { console.warn(e); busy = false; if (pend) { pend = false; load(true); } });
+    })).then(function (h) { var cards = h.filter(Boolean); row.innerHTML = cards.length ? cards.join("") : intro; if (nb) nb.hidden = !cards.length; busy = false; if (pend) { pend = false; load(true); } }, function (e) { console.warn(e); busy = false; if (pend) { pend = false; load(true); } });
   }
   // ---- Lonceng notifikasi di header (gantiin tombol Home Layout) + tombol layout pindah ke paling bawah Home ----
   function ago(t) { var m = Math.max(0, Math.floor((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.floor(m / 60) + " h ago" : Math.floor(m / 1440) + " d ago"; }
