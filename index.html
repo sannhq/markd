@@ -2808,7 +2808,7 @@ html,body{height:100%}
 .mp-auto-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px;min-height:52px;font-size:13.5px;font-weight:700;color:var(--choco-deep)}
 .mp-auto-row small{display:block;font-weight:500;font-size:11.5px;color:var(--choco-muted);margin-top:2px}
 </style>
-<script type="module" src="app.js?v=walkie23"></script>
+<script type="module" src="app.js?v=walkie27"></script>
 
 <script src="extra.js?v=f5831ada"></script>
 
@@ -3536,9 +3536,9 @@ html .bd-chip:not(.is-more){color:var(--choco-deep)}
 /* Pull to refresh */
 @keyframes mkPtrSpin{to{transform:rotate(360deg)}}
 </style>
-<link rel="stylesheet" href="br.css?v=walkie22" id="br-style">
-<script id="br-script" src="br.js?v=walkie24"></script>
-<script type="module" id="br-fb" src="br-firebase.js?v=walkie18"></script>
+<link rel="stylesheet" href="br.css?v=walkie32" id="br-style">
+<script id="br-script" src="br.js?v=walkie36"></script>
+<script type="module" id="br-fb" src="br-firebase.js?v=walkie19"></script>
 <style>
 #brh{display:none}#brh.on{display:block}
 .brh-bell{position:relative;width:36px;height:36px;padding:0;border:1px solid var(--border-soft);background:var(--cream-card);display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex-shrink:0;color:var(--choco-deep);cursor:pointer}
@@ -3559,7 +3559,7 @@ html .bd-chip:not(.is-more){color:var(--choco-deep)}
 .brh-newbtn{font:700 11px var(--font-body);padding:5px 12px;border-radius:99px;cursor:pointer;color:var(--choco-deep);background:var(--cream-card);border:1px solid color-mix(in srgb,var(--choco-deep) 18%,var(--cream-card));box-shadow:0 2px 0 color-mix(in srgb,var(--choco-deep) 18%,var(--cream-card));transition:transform .08s,box-shadow .08s}.brh-newbtn:active{transform:translateY(2px);box-shadow:none}
 .brh-row{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:2px 20px 6px;scroll-padding:0 20px;scrollbar-width:none}
 .brh-slide{flex:0 0 100%;max-width:420px;scroll-snap-align:center;scroll-snap-stop:always;box-sizing:border-box;cursor:pointer}
-.brh-wt svg{display:block;width:100%;height:auto;font-family:var(--font-body);filter:drop-shadow(0 10px 14px rgba(45,33,56,.22))}
+.brh-wt svg{display:block;width:100%;height:auto;font-family:var(--font-body);filter:drop-shadow(0 10px 14px rgba(var(--shadow-rgb),.22))}
 .wt-h{font-family:var(--font-display)}
 .wt-ant{animation:wtUp .78s cubic-bezier(.34,1.56,.64,1) both}.wt-w1{animation:wtSig 1.8s ease-in-out .55s infinite}.wt-w2{animation:wtSig 1.8s ease-in-out .8s infinite}
 .wt-led{animation:wtLed 1.4s ease-in-out infinite}.wt-ptt{animation:wtPtt 2.6s ease-in-out 1s infinite}
@@ -3774,12 +3774,12 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
   var sec = document.createElement("section"); sec.id = "brh"; sec.className = "section-block"; sec.setAttribute("data-home-sec", "buddy");
   sec.innerHTML = '<div class="section-header-row"><div class="brh-hl"><h2 class="section-title">Buddy Read</h2><span class="brh-count"></span></div><button type="button" class="brh-newbtn">+ New</button></div><div class="brh-row"></div><div class="brh-dots"></div>';
   var W = '<div class="brh-slide brh-wt" role="button" tabindex="0" aria-label="Start a Buddy Read"><svg viewBox="0 -16 340 228">'
-    + '<g class="wt-ant" fill="none" stroke-linecap="round"><g class="wt-w1" stroke="#E87D55" stroke-width="2.2"><path d="M250 24C242 15 242 5 250-4"/><path d="M286 24C294 15 294 5 286-4"/></g><g class="wt-w2" stroke="#D9A760" stroke-width="1.8"><path d="M242 30C230 17 230 1 242-12"/><path d="M294 30C306 17 306 1 294-12"/></g><rect x="265" y="14" width="6" height="44" rx="3" fill="#685878" stroke="none"/><rect x="263" y="34" width="10" height="24" rx="4" fill="#3B2E45" stroke="none"/><circle cx="268" cy="12" r="5.5" fill="#E87D55" stroke="none"/></g>'
-    + '<rect x="212" y="45" width="24" height="14" rx="4" fill="#D9A760"/><path d="M224 45v7" stroke="#2D2138" stroke-width="1.8"/><g class="wt-ptt"><rect x="11" y="84" width="10" height="48" rx="5" fill="#E87D55"/><path d="M14 98v20" stroke="#FAF8F3" stroke-width="1.4"/></g>'
-    + '<path d="M36 58H302C315 58 324 67 324 80V184C324 197 315 206 302 206H36C24 206 18 197 18 184V80C18 67 24 58 36 58Z" fill="#352840" stroke="#23192C" stroke-width="2"/><rect x="23" y="63" width="296" height="138" rx="20" fill="none" stroke="#ffffff12"/>'
-    + '<rect x="30" y="72" width="76" height="120" rx="16" fill="#271C31" stroke="#4D3C5C"/><circle class="wt-led" cx="45" cy="86" r="4" fill="#4ADE80"/><text x="54" y="89" fill="#FAF8F3" font-size="8" font-weight="800">ON AIR</text><path d="M42 103h52M42 113h52M42 123h52M42 133h52" stroke="#524260" stroke-width="4" stroke-linecap="round"/><rect x="40" y="147" width="56" height="33" rx="9" fill="#FAF8F3"/><text x="68" y="160" text-anchor="middle" fill="#E87D55" font-size="7.5" font-weight="800">CH 01–05</text><text x="68" y="172" text-anchor="middle" fill="#26202C" font-size="8.5" font-weight="800">5 SEATS</text>'
-    + '<rect x="118" y="72" width="192" height="84" rx="15" fill="#FAF8F3"/><text x="132" y="90" fill="#E87D55" font-size="8.5" font-weight="800" letter-spacing="1.4">BUDDY FREQUENCY</text><g class="wt-h" fill="#26202C" font-size="19"><text x="132" y="112">Tune in &amp; read</text><text x="132" y="131">together</text></g><text x="132" y="147" fill="#685F70" font-size="9.5">Up to 5 readers · Spoiler-free chat</text>'
-    + '<rect x="118" y="163" width="156" height="29" rx="14.5" fill="#E87D55"/><text x="196" y="181" text-anchor="middle" fill="#FAF8F3" font-size="10.5" font-weight="800">+ Start a Buddy Read</text></svg></div>';
+    + '<g class="wt-ant" fill="none" stroke-linecap="round"><g class="wt-w1" style="stroke:var(--terracotta)" stroke-width="2.2"><path d="M250 24C242 15 242 5 250-4"/><path d="M286 24C294 15 294 5 286-4"/></g><g class="wt-w2" style="stroke:var(--gold-accent,var(--terracotta))" stroke-width="1.8"><path d="M242 30C230 17 230 1 242-12"/><path d="M294 30C306 17 306 1 294-12"/></g><rect x="265" y="14" width="6" height="44" rx="3" style="fill:color-mix(in srgb,var(--choco-deep) 62%,var(--cream-bg))" stroke="none"/><rect x="263" y="34" width="10" height="24" rx="4" style="fill:color-mix(in srgb,var(--choco-deep) 88%,#000)" stroke="none"/><circle cx="268" cy="12" r="5.5" style="fill:var(--terracotta)" stroke="none"/></g>'
+    + '<rect x="212" y="45" width="24" height="14" rx="4" style="fill:var(--gold-accent,var(--terracotta))"/><path d="M224 45v7" style="stroke:var(--choco-deep)" stroke-width="1.8"/><g class="wt-ptt"><rect x="11" y="84" width="10" height="48" rx="5" style="fill:var(--terracotta)"/><path d="M14 98v20" style="stroke:var(--cream-card)" stroke-width="1.4"/></g>'
+    + '<path d="M36 58H302C315 58 324 67 324 80V184C324 197 315 206 302 206H36C24 206 18 197 18 184V80C18 67 24 58 36 58Z" style="fill:var(--choco-deep);stroke:color-mix(in srgb,var(--choco-deep) 70%,#000)" stroke-width="2"/><rect x="23" y="63" width="296" height="138" rx="20" fill="none" stroke="#ffffff12"/>'
+    + '<rect x="30" y="72" width="76" height="120" rx="16" style="fill:color-mix(in srgb,var(--choco-deep) 72%,#000);stroke:color-mix(in srgb,var(--choco-deep) 75%,var(--cream-bg))"/><circle class="wt-led" cx="45" cy="86" r="4" style="fill:var(--sage-accent)"/><text x="54" y="89" style="fill:var(--cream-bg)" font-size="8" font-weight="800">ON AIR</text><path d="M42 103h52M42 113h52M42 123h52M42 133h52" style="stroke:color-mix(in srgb,var(--choco-deep) 68%,var(--cream-bg))" stroke-width="4" stroke-linecap="round"/><rect x="40" y="147" width="56" height="33" rx="9" style="fill:var(--cream-card)"/><text x="68" y="160" text-anchor="middle" style="fill:var(--terracotta)" font-size="7.5" font-weight="800">CH 01–05</text><text x="68" y="172" text-anchor="middle" style="fill:var(--choco-deep)" font-size="8.5" font-weight="800">5 SEATS</text>'
+    + '<rect x="118" y="72" width="192" height="84" rx="15" style="fill:var(--cream-card)"/><text x="132" y="90" style="fill:var(--terracotta)" font-size="8.5" font-weight="800" letter-spacing="1.4">BUDDY FREQUENCY</text><g class="wt-h" style="fill:var(--choco-deep)" font-size="19"><text x="132" y="112">Tune in &amp; read</text><text x="132" y="131">together</text></g><text x="132" y="147" style="fill:var(--choco-muted)" font-size="9.5">Up to 5 readers · Spoiler-free chat</text>'
+    + '<rect x="118" y="163" width="156" height="29" rx="14.5" style="fill:var(--terracotta)"/><text x="196" y="181" text-anchor="middle" style="fill:var(--stk-on,#FFFDF9)" font-size="10.5" font-weight="800">+ Start a Buddy Read</text></svg></div>';
   var homeBox = car.closest(".home-scroll-content") || car.closest("section").parentNode;
   function place() {
     if (sec.parentNode === homeBox) return; // posisinya diatur Home Layout (applyHomeLayout), jangan ditarik balik ke bawah Streak
