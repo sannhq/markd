@@ -1,0 +1,108 @@
+/* ===== Library search · Hybrid look (visual only) =====
+   Layout, shapes and spacing from the "Interactive Library Search Hybrid" prototype.
+   Semua warna + font ikut tema aktif (var(--choco-*), --cream-*, --border-soft, --mp-primary, --font-*).
+   Tidak ada hex yang dikunci. Tidak menyentuh logika: cuma selector yang sudah dipakai app. */
+
+#search-view{--ls-prim:var(--mp-primary,var(--choco-deep));--ls-on:var(--mp-on,var(--cream-bg));--ls-tint:color-mix(in srgb,var(--terracotta) 6%,var(--cream-card));--ls-line:color-mix(in srgb,var(--choco-deep) 13%,transparent);--ls-chip:color-mix(in srgb,var(--terracotta) 14%,var(--cream-card))}
+
+/* ---- header: title + 4-icon view switch ---- */
+#search-view .see-all-title{font-size:25px;line-height:1.1;letter-spacing:-.01em}
+#search-view .view-seg{padding:3px;gap:1px;background:var(--ls-tint);border:1px solid var(--ls-line)}
+#search-view .view-seg button{width:30px;height:26px}
+#search-view .view-seg button.on{box-shadow:0 1px 3px color-mix(in srgb,var(--choco-deep) 22%,transparent)}
+
+/* ---- search pill + inline Filter chip ---- */
+#search-view .search-bar-box{gap:9px;padding:7px 7px 7px 14px;border-width:1px;border-radius:999px;background:var(--ls-tint);border-color:var(--ls-line);transition:border-color .15s}
+#search-view .search-bar-box:focus-within{border-color:var(--ls-prim)}
+#search-view .search-bar-box input{font-weight:500;padding:4px 0}
+#search-view .search-bar-box .flt-chip{padding:6px 13px;font-size:11.5px;font-weight:700;text-transform:none;background:var(--cream-bg);border:1px solid var(--ls-line);color:var(--choco-deep)}
+
+/* ---- index pills ---- */
+#search-view .lib-pill{padding:7px 14px;font-size:11.5px;font-weight:700;background:var(--ls-tint);border-color:var(--ls-line)}
+#search-view .lib-pill.on{background:var(--ls-prim);border-color:var(--ls-prim);color:var(--ls-on)}
+
+/* ---- "N results" bar ---- */
+#search-view .lib-bar{font-size:12px;align-items:center}
+#search-view .lib-bar b{font-size:12.5px;font-weight:800;color:var(--choco-deep)}
+#search-view .lib-sort{font-weight:700;color:var(--choco-deep)}
+
+/* ---- List view (rich card) ---- */
+#search-results-list .see-all-row-card{gap:12px;padding:10px 12px 10px 10px;border-radius:18px}
+#search-results-list .see-all-row-card::after{content:"\203A";flex:none;color:var(--choco-deep);opacity:.8;font:600 22px/1 var(--font-body);padding:0 2px 2px 0}
+#search-results-list.selecting .see-all-row-card::after{display:none}
+#search-results-list .see-all-row-card .mini-cover{width:44px;height:64px;border-radius:7px;padding:5px;font-size:9.5px;box-shadow:0 3px 8px rgba(var(--shadow-rgb,0,0,0),.3)}
+#search-results-list .see-all-row-card .row-book-info{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+#search-results-list .see-all-row-card .row-book-stats{order:-1;margin:0 0 4px;gap:6px;align-items:center;max-width:100%;overflow:hidden;white-space:nowrap}
+#search-results-list .see-all-row-card .row-book-stats>span:first-child{padding:2px 9px;border-radius:999px;background:var(--choco-deep);color:var(--cream-bg);font:700 9.5px/1.5 var(--font-body)}
+#search-results-list .see-all-row-card .row-book-stats>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;color:var(--choco-muted)}
+#search-results-list .see-all-row-card .row-book-title{max-width:100%;font-size:13.5px;font-weight:800;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#search-results-list .see-all-row-card .row-book-author{max-width:100%;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---- 2-column cards ---- */
+#search-results-list.v-grid{gap:10px}
+#search-results-list .sa-tile.card{gap:6px;padding:8px;border-radius:18px}
+#search-results-list .sa-tile.card .sa-cv{border-radius:11px}
+#search-results-list .sa-tile.card .sa-t{font-size:12.5px;font-weight:800;line-height:1.25;-webkit-line-clamp:1}
+#search-results-list .sa-tile.card .sa-a{font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#search-results-list .sa-tile.card .sa-a strong{font-weight:700;color:var(--choco-deep)}
+
+/* ---- 3-column covers ---- */
+#search-results-list.v-covers{gap:12px 10px}
+#search-results-list.v-covers .sa-cv{border-radius:9px}
+
+/* ---- Compact: one grouped sheet with dividers ---- */
+#search-results-list.v-compact:not(.v-authors){gap:0;padding:0 14px;background:var(--ls-tint);border:1px solid var(--ls-line);border-radius:18px}
+#search-results-list.v-compact:not(.v-authors) .lib-compact{background:transparent;border:0;border-radius:0;padding:10px 0}
+#search-results-list.v-compact:not(.v-authors) .lib-compact+.lib-compact{border-top:1px solid var(--ls-line)}
+#search-results-list.v-compact:not(.v-authors) .lib-compact b{font-size:12.5px;font-weight:800}
+#search-results-list.v-compact:not(.v-authors) .lib-badge{padding:3px 10px;font-size:10px;background:var(--ls-chip);border-color:transparent;color:var(--choco-deep)}
+
+/* ---- empty state = dashed "add it yourself" card ---- */
+#search-results-list .lib-empty{border:1px dashed color-mix(in srgb,var(--choco-deep) 26%,transparent);border-radius:18px;background:var(--ls-tint)}
+
+/* ---- From our catalog ---- */
+#lib-catalog{gap:10px;margin-top:6px;padding-top:14px;border-top:1px solid var(--ls-line)}
+#lib-catalog .lc-h{padding-bottom:0;border-bottom:0}
+#lib-catalog .lc-h b{font:800 13.5px/1.2 var(--font-body);letter-spacing:0}
+#lib-catalog .lc-list{gap:8px}
+#lib-catalog .lc-row{gap:12px;min-height:0;padding:10px 12px 10px 10px;border-radius:18px;background:var(--ls-tint);border-color:var(--ls-line)}
+#lib-catalog .lc-cv{width:44px;height:64px;border-radius:7px;box-shadow:0 3px 8px color-mix(in srgb,var(--choco-deep) 18%,transparent)}
+#lib-catalog .lc-t b{font-size:13.5px;font-weight:800}
+#lib-catalog .lc-t small{font-size:11px}
+#lib-catalog .lc-go{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--ls-prim);color:var(--ls-on);font:600 20px/1 var(--font-body);padding-bottom:2px;box-shadow:0 2px 6px color-mix(in srgb,var(--choco-deep) 20%,transparent)}
+#lib-catalog .lc-note{padding:14px 12px;border-radius:18px;background:var(--ls-tint);border:1px solid var(--ls-line);font-size:12px}
+
+/* ===== v2 · perbaikan bentrok + fitur dari prototype ===== */
+
+/* Compact + mode pilih: checkbox tidak boleh nimpa badge (padding-right lama kalah specificity) */
+#search-results-list.v-compact.selecting:not(.v-authors) .lib-compact{padding-right:34px}
+#search-results-list.v-compact:not(.v-authors) .lib-compact.picked{border-radius:12px;outline-offset:-2px}
+
+/* Compact: sheet tidak boleh muncul kosong / dobel kartu saat isinya empty-state atau skeleton */
+#search-results-list.v-compact:not(.v-authors):empty{display:none}
+#search-results-list.v-compact:not(.v-authors):has(>.lib-empty,>.sk-row){padding:0;background:none;border:0;border-radius:0}
+
+/* hasil Library kosong tapi katalog tampil: satu baris ringkas biar katalog tetap kelihatan */
+#search-results-list .lib-empty.lib-empty-s{padding:14px 12px;font-size:12px}
+
+/* pill "Show all N books in Library" (di antara list dan katalog) */
+#lib-more-all{flex:none;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px;padding:9px 14px;border-radius:999px;border:1px solid var(--ls-line);background:var(--ls-tint);color:var(--choco-deep);font:800 12px var(--font-body);cursor:pointer;touch-action:manipulation}
+#lib-more-all[hidden]{display:none}
+#lib-more-all i{font-style:normal;font-size:11px;opacity:.7}
+#lib-more-all:active{transform:scale(.99)}
+
+/* katalog: tombol + simpan cepat; buku yang sudah ada di Library tetap panah */
+#lib-catalog .lc-go{cursor:pointer;touch-action:manipulation}
+#lib-catalog .lc-go:active{transform:scale(.92)}
+#lib-catalog .lc-go.own{background:transparent;color:var(--choco-muted);border:1px solid var(--ls-line);box-shadow:none;font-size:18px;cursor:inherit}
+
+/* kartu "Add manually" di bawah katalog */
+#lib-catalog .lc-add{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;padding:12px;border-radius:18px;border:1px dashed color-mix(in srgb,var(--choco-deep) 26%,transparent);background:var(--ls-tint)}
+#lib-catalog .lc-add-t{min-width:0;display:flex;flex-direction:column;gap:2px}
+#lib-catalog .lc-add-t small{font:600 11px var(--font-body);color:var(--choco-muted)}
+#lib-catalog .lc-add-t b{font:800 12.5px var(--font-body);color:var(--choco-deep);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lib-catalog .lc-add-b{flex:none;padding:9px 14px;border-radius:999px;border:0;background:var(--ls-prim);color:var(--ls-on);font:700 12px var(--font-body);cursor:pointer;touch-action:manipulation}
+#lib-catalog .lc-add-b:active{transform:scale(.96)}
+
+/* mode pilih: katalog + pill "Show all" disembunyikan (tidak relevan saat memilih buku) */
+body.selecting #lib-catalog,body.selecting #lib-more-all{display:none}
