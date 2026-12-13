@@ -381,7 +381,7 @@ if(w._h!==h){w._h=h;w.innerHTML=h}})}
 function run(o,i){var box=q(o,M[i][1]);if(!box)return;if(M[i][2]){var s=sw(o,i);s&&s.click();return}
 var open=box.classList.toggle("open");if(i>2){var b=q(box,i===3?'[data-act="rcopen"]':"button[data-act]");b&&(i===3||open||q(box,".br-lk"))&&b.click()}
 open&&box.scrollIntoView({behavior:"smooth",block:"nearest"})}
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-w]");if(!b)return;var o=b.closest(".br-ov"),k=b.dataset.w;
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-w]");if(!b)return;var o=b.closest(".br-ov"),k=b.dataset.w;if(!o)return;
 if(k==="up"||k==="left")cur=(cur+4)%5;else if(k==="down"||k==="right")cur=(cur+1)%5;else if(k==="ok")run(o,cur);else if(k==="ptt"){var c=q(o,".br-plate .br-cta");if(c){c.click();if(c.dataset.act==="invite"){copied=1;setTimeout(function(){copied=0;draw()},2000)}}}else{cur=+k.slice(1);run(o,cur)}draw()});
 new MutationObserver(draw).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});draw()})();
 

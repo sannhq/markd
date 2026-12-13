@@ -3537,7 +3537,7 @@ html .bd-chip:not(.is-more){color:var(--choco-deep)}
 @keyframes mkPtrSpin{to{transform:rotate(360deg)}}
 </style>
 <link rel="stylesheet" href="br.css?v=walkie37" id="br-style">
-<script id="br-script" src="br.js?v=walkie40"></script>
+<script id="br-script" src="br.js?v=walkie41"></script>
 <script type="module" id="br-fb" src="br-firebase.js?v=walkie19"></script>
 <style>
 #brh{display:none}#brh.on{display:block}
@@ -4243,28 +4243,60 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
 </style>
 <script>
 (function () {
-  var K = "markd_tour_v12", get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var K = "markd_tour_v2", get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var set = function (v) { try { localStorage.setItem(K, v); return true; } catch (e) { return false; } };
-  if (get(K)) return;
-  // Belum pernah onboarding saat halaman dibuka = user baru / baru login: jangan pernah tampilkan.
-  if (get("markd_c_onboarded") !== "1") { set("new"); return; }
-  var S = [
-    ['[data-dock="search"]', "Search Beyond Your Library 🔍", "Looking for your next read? You can now search for any book or author, even if they aren't in your library yet."],
-    ["#btn-notif", "Your New Notification Hub 🔔", "Stay in the loop! All your updates, alerts, and activity now live right here in one place."],
-    ["#brh", "A Better Way to Buddy Read 📚", "We’ve given Buddy Read a fresh new look and upgraded how it works, making reading with friends smoother than ever."],
-    ['[data-dock="mypage"]', "Refreshed Yearly Recap 📊", "Check out your reading stats with a brand-new design, plus a few behind-the-scenes bug fixes."],
-    [".brh-lay", "New Spot for Home Layout 🎨", "Looking to switch up your view? Change Home Layout has moved right here for easier access."],
-    ['[data-dock="mypage"]', "Activation & Device Info ⚙️", "Need your details? You can now view your activation code and manage your active devices inside Settings."]
+  var old = get("markd_tour_v12"), st = get(K);
+  try { localStorage.removeItem("markd_tour_v12"); } catch (e) {}
+  // "new" = belum pernah onboarding saat halaman dibuka (tour pemula), selain itu user lama (tour update). "seen" = selesai.
+  if (!st) { st = get("markd_c_onboarded") !== "1" ? "new" : old === "new" ? "seen" : "upd"; set(st); }
+  if (st === "seen") return;
+  var $ = function (q) { return document.querySelector(q); }, tap = function (q) { var e = $(q); if (e) e.click(); };
+  function home() { var v = $("#mp-settings-view"); if (v && v.style.display === "flex") history.back(); setTimeout(function () { tap('[data-dock="home"]'); }, 120); }
+  function lib() { tap('[data-dock="search"]'); }
+  function recap() { tap('[data-dock="mypage"]'); setTimeout(function () { tap('[data-mp="tab"][data-v="recap"]'); }, 250); }
+  function pass() { if ($(".mkp-code") && $(".mkp-code").getBoundingClientRect().height) return; tap('[data-dock="settings"]'); setTimeout(function () { tap('[data-ms="go"][data-v="pass"]'); }, 250); }
+  var YR = '.rh-tile[data-v^="year"], [data-rc="open"][data-v^="year"], .rh-now';
+  var CODE = [pass, ".mkp-code", "Your Activation Code ⚙️", "Here’s your code. Keep it safe, you’ll need it to unlock Markd. on a new device."];
+  var DEV = [pass, '.mkp-code ~ h2 ~ .mp-glass, .mkp-code ~ h2 ~ div, .mkp-code ~ h2', "Manage Your Devices 📱", "See every device using your code and remove the ones you no longer use. Find it in Settings, Pass & Activation."];
+  var S = st === "upd" ? [
+    [lib, "#library-search-input", "Search Beyond Your Library 🔍", "Looking for your next read? You can now search for any book or author, even if they aren't in your library yet."],
+    [home, "#btn-notif", "Your New Notification Hub 🔔", "Stay in the loop! All your updates, alerts, and activity now live right here in one place."],
+    [home, "#brh", "A Better Way to Buddy Read 📚", "We’ve given Buddy Read a fresh new look and upgraded how it works, making reading with friends smoother than ever."],
+    [recap, YR, "Refreshed Yearly Recap 📊", "Check out your reading stats with a brand-new design, plus a few behind-the-scenes bug fixes. It’s in My Page, Recap."],
+    [home, ".brh-lay", "New Spot for Home Layout 🎨", "Looking to switch up your view? Change Home Layout has moved right here for easier access."],
+    CODE, DEV
+  ] : [
+    [home, '[data-dock="plus"]', "Add Your First Book ➕", "Tap + to add a book or log your reading."],
+    [home, '[data-home-sec="reading"]', "Track Your Progress 📖", "Books you’re reading show up here, ready for a quick page log."],
+    [lib, "#library-search-input", "Your Library 🔍", "Search your books, or look up any new book or author."],
+    [home, "#brh", "Read Together 📚", "Start a Buddy Read with up to 5 readers and chat spoiler-free."],
+    [recap, YR, "Your Recaps 📊", "Your monthly and yearly reading recaps live in My Page, Recap."],
+    CODE, DEV
   ];
   var i = -1, box;
-  function done() { removeEventListener("resize", draw); box.remove(); }
+  function done() { run++; removeEventListener("resize", draw); box.remove(); home(); }
+  var run = 0;
   function draw() {
-    var name = (get("markd_c_user_name") || "Reader").trim().split(" ")[0].replace(/[&<>"]/g, "");
-    var s = S[i], el = s && document.querySelector(s[0]), r = null;
-    if (el) { el.scrollIntoView({ block: "center", inline: "nearest" }); r = el.getBoundingClientRect(); if (!r.width || !r.height) r = null; }
+    var n = ++run, s = S[i];
+    if (!s) return paint(null, null);
+    box.className = "mkt mid"; box.innerHTML = "";
+    s[0]();
+    var tries = 0;
+    (function look() {
+      if (n !== run) return;
+      var el = null;
+      s[1].split(", ").some(function (q) { var e = $(q); if (e && e.getBoundingClientRect().height) el = e; return !!el; });
+      if (!el && ++tries < 20) return setTimeout(look, 150);
+      if (el) el.scrollIntoView({ block: "center", inline: "nearest" });
+      setTimeout(function () { if (n === run) paint(s, el); }, 350);
+    })();
+  }
+  function paint(s, el) {
+    var name = (get("markd_c_user_name") || "Reader").trim().split(" ")[0].replace(/[&<>"]/g, ""), r = el && el.getBoundingClientRect();
+    if (r && !r.height) r = null;
     box.className = "mkt" + (r ? "" : " mid");
-    box.innerHTML = (r ? '<span class="mkt-hole"></span>' : "") + '<div class="mkt-tip" role="dialog" aria-modal="true"><h3>' + (s ? s[1] : "Welcome to v1.2, " + name + "! ✨") + "</h3><p>"
-      + (s ? s[2] : "We’ve rolled out some fresh updates to upgrade your reading experience. Take a quick 30-second tour to see what’s new!")
+    box.innerHTML = (r ? '<span class="mkt-hole"></span>' : "") + '<div class="mkt-tip" role="dialog" aria-modal="true"><h3>' + (s ? s[2] : st === "upd" ? "Welcome to v1.2, " + name + "! ✨" : "Welcome to Markd., " + name + "! ✨") + "</h3><p>"
+      + (s ? s[3] : st === "upd" ? "We’ve rolled out some fresh updates to upgrade your reading experience. Take a quick 30-second tour to see what’s new!" : "Take a quick tour to see where everything is.")
       + '</p><div><button type="button" data-t="skip">' + (s ? "Skip tour" : "Skip") + '</button><button type="button" data-t="next">'
       + (!s ? "Take a Quick Tour" : i === S.length - 1 ? "Got It!" : "Next (" + (i + 1) + "/" + S.length + ")") + "</button></div></div>";
     if (!r) return;
@@ -4279,6 +4311,7 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
     if (!home || home.style.display !== "flex" || document.visibilityState !== "visible") return;
     if (sp && sp.offsetParent !== null) { var c = getComputedStyle(sp); if (c.display !== "none" && c.visibility !== "hidden" && c.opacity !== "0") return; }
     clearInterval(wait);
+    if (st === "new" && window.__mkLib && window.__mkLib().length) { set("seen"); return; }
     if (!set("seen")) return;
     try { localStorage.removeItem("markd_upd_note"); window.mdInboxDrop && window.mdInboxDrop("update"); } catch (e) {}
     box = document.createElement("div"); document.body.appendChild(box); draw();
