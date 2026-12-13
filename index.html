@@ -2808,7 +2808,7 @@ html,body{height:100%}
 .mp-auto-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px;min-height:52px;font-size:13.5px;font-weight:700;color:var(--choco-deep)}
 .mp-auto-row small{display:block;font-weight:500;font-size:11.5px;color:var(--choco-muted);margin-top:2px}
 </style>
-<script type="module" src="app.js?v=walkie27"></script>
+<script type="module" src="app.js?v=walkie28"></script>
 
 <script src="extra.js?v=f5831ada"></script>
 
@@ -3536,8 +3536,8 @@ html .bd-chip:not(.is-more){color:var(--choco-deep)}
 /* Pull to refresh */
 @keyframes mkPtrSpin{to{transform:rotate(360deg)}}
 </style>
-<link rel="stylesheet" href="br.css?v=walkie35" id="br-style">
-<script id="br-script" src="br.js?v=walkie38"></script>
+<link rel="stylesheet" href="br.css?v=walkie37" id="br-style">
+<script id="br-script" src="br.js?v=walkie40"></script>
 <script type="module" id="br-fb" src="br-firebase.js?v=walkie19"></script>
 <style>
 #brh{display:none}#brh.on{display:block}
@@ -3557,9 +3557,9 @@ html .bd-chip:not(.is-more){color:var(--choco-deep)}
 .brh-hl{display:flex;align-items:center;gap:8px}
 .brh-count{font:700 10px var(--font-mono,ui-monospace,monospace);padding:3px 10px;border-radius:99px;background:var(--cream-surface);color:var(--choco-deep);border:1px solid var(--border-soft);box-shadow:inset 0 1px 2px rgba(var(--shadow-rgb),.06);text-transform:uppercase;letter-spacing:.02em}
 .brh-newbtn{font:700 11px var(--font-body);padding:5px 12px;border-radius:99px;cursor:pointer;color:var(--choco-deep);background:var(--cream-card);border:1px solid color-mix(in srgb,var(--choco-deep) 18%,var(--cream-card));box-shadow:0 2px 0 color-mix(in srgb,var(--choco-deep) 18%,var(--cream-card));transition:transform .08s,box-shadow .08s}.brh-newbtn:active{transform:translateY(2px);box-shadow:none}
-.brh-row{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:2px 20px 6px;scroll-padding:0 20px;scrollbar-width:none}
+.brh-row{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px -18px;padding:2px 20px 28px;scroll-padding:0 20px;scrollbar-width:none}
 .brh-slide{flex:0 0 100%;max-width:420px;scroll-snap-align:center;scroll-snap-stop:always;box-sizing:border-box;cursor:pointer}
-.brh-wt svg{display:block;width:100%;height:auto;font-family:var(--font-body);filter:drop-shadow(0 10px 14px rgba(var(--shadow-rgb),.22))}
+.brh-wt svg{display:block;width:100%;height:auto;font-family:var(--font-body);filter:drop-shadow(0 4px 7px rgba(var(--shadow-rgb),.12))}
 .wt-h{font-family:var(--font-display)}
 .wt-ant{animation:wtUp .78s cubic-bezier(.34,1.56,.64,1) both}.wt-w1{animation:wtSig 1.8s ease-in-out .55s infinite}.wt-w2{animation:wtSig 1.8s ease-in-out .8s infinite}
 .wt-led{animation:wtLed 1.4s ease-in-out infinite}.wt-ptt{animation:wtPtt 2.6s ease-in-out 1s infinite}
@@ -4230,5 +4230,65 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
 })();
 </script>
 <link rel="stylesheet" href="libsearch.css?v=ls3" id="libsearch-css">
+<style>
+.mkt{position:fixed;inset:0;z-index:2147483000;font-family:var(--font-body)}
+.mkt.mid{display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.65)}
+.mkt-hole{position:fixed;border-radius:18px;box-shadow:0 0 0 3px var(--gold-accent,#e9a030),0 0 0 200vmax rgba(0,0,0,.65);pointer-events:none}
+.mkt-tip{position:fixed;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 32px));max-height:80vh;overflow:auto;box-sizing:border-box;padding:18px;border-radius:20px;background:var(--cream-card,#fffaf0);color:var(--choco-deep,#331c08)}
+.mkt.mid .mkt-tip{position:static;transform:none}
+.mkt-tip h3{margin:0 0 6px;font-size:18px}.mkt-tip p{margin:0 0 14px;font-size:14px;line-height:1.45}
+.mkt-tip div{display:flex;justify-content:space-between;align-items:center}
+.mkt-tip button{font:700 14px var(--font-body);min-height:42px;border:0;border-radius:999px;cursor:pointer;background:none;color:inherit;padding:0 6px}
+.mkt-tip button[data-t="next"]{background:var(--choco-deep,#331c08);color:var(--cream-card,#fffaf0);padding:0 18px}
+</style>
+<script>
+(function () {
+  var K = "markd_tour_v12", get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var set = function (v) { try { localStorage.setItem(K, v); return true; } catch (e) { return false; } };
+  if (get(K)) return;
+  // Belum pernah onboarding saat halaman dibuka = user baru / baru login: jangan pernah tampilkan.
+  if (get("markd_c_onboarded") !== "1") { set("new"); return; }
+  var S = [
+    ['[data-dock="search"]', "Search Beyond Your Library 🔍", "Looking for your next read? You can now search for any book or author, even if they aren't in your library yet."],
+    ["#btn-notif", "Your New Notification Hub 🔔", "Stay in the loop! All your updates, alerts, and activity now live right here in one place."],
+    ["#brh", "A Better Way to Buddy Read 📚", "We’ve given Buddy Read a fresh new look and upgraded how it works, making reading with friends smoother than ever."],
+    ['[data-dock="mypage"]', "Refreshed Yearly Recap 📊", "Check out your reading stats with a brand-new design, plus a few behind-the-scenes bug fixes."],
+    [".brh-lay", "New Spot for Home Layout 🎨", "Looking to switch up your view? Change Home Layout has moved right here for easier access."],
+    ['[data-dock="mypage"]', "Activation & Device Info ⚙️", "Need your details? You can now view your activation code and manage your active devices inside Settings."]
+  ];
+  var i = -1, box;
+  function done() { removeEventListener("resize", draw); box.remove(); }
+  function draw() {
+    var name = (get("markd_c_user_name") || "Reader").trim().split(" ")[0].replace(/[&<>"]/g, "");
+    var s = S[i], el = s && document.querySelector(s[0]), r = null;
+    if (el) { el.scrollIntoView({ block: "center", inline: "nearest" }); r = el.getBoundingClientRect(); if (!r.width || !r.height) r = null; }
+    box.className = "mkt" + (r ? "" : " mid");
+    box.innerHTML = (r ? '<span class="mkt-hole"></span>' : "") + '<div class="mkt-tip" role="dialog" aria-modal="true"><h3>' + (s ? s[1] : "Welcome to v1.2, " + name + "! ✨") + "</h3><p>"
+      + (s ? s[2] : "We’ve rolled out some fresh updates to upgrade your reading experience. Take a quick 30-second tour to see what’s new!")
+      + '</p><div><button type="button" data-t="skip">' + (s ? "Skip tour" : "Skip") + '</button><button type="button" data-t="next">'
+      + (!s ? "Take a Quick Tour" : i === S.length - 1 ? "Got It!" : "Next (" + (i + 1) + "/" + S.length + ")") + "</button></div></div>";
+    if (!r) return;
+    var h = box.firstChild.style, t = box.lastChild.style;
+    h.left = r.left - 4 + "px"; h.top = r.top - 4 + "px"; h.width = r.width + 8 + "px"; h.height = r.height + 8 + "px";
+    var th = box.lastChild.offsetHeight, y = r.bottom + 16;
+    if (y + th > innerHeight - 8) y = r.top - th - 16;
+    t.top = Math.max(8, y) + "px";
+  }
+  var wait = setInterval(function () {
+    var home = document.getElementById("home-view"), sp = document.getElementById("mk-splash");
+    if (!home || home.style.display !== "flex" || document.visibilityState !== "visible") return;
+    if (sp && sp.offsetParent !== null) { var c = getComputedStyle(sp); if (c.display !== "none" && c.visibility !== "hidden" && c.opacity !== "0") return; }
+    clearInterval(wait);
+    if (!set("seen")) return;
+    try { localStorage.removeItem("markd_upd_note"); window.mdInboxDrop && window.mdInboxDrop("update"); } catch (e) {}
+    box = document.createElement("div"); document.body.appendChild(box); draw();
+    addEventListener("resize", draw);
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-t]"); e.stopPropagation(); if (!b) return;
+      if (b.dataset.t === "skip" || ++i >= S.length) done(); else draw();
+    });
+  }, 500);
+})();
+</script>
 </body>
 </html>
