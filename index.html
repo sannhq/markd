@@ -1218,7 +1218,7 @@ body.plus-open .dock-item-btn.is-center-plus svg{transform:rotate(45deg)}
 .frz-card svg{animation:frzSpin 1.4s cubic-bezier(.2,.8,.2,1) .2s both;filter:drop-shadow(0 0 12px #9FD3F5)}.frz-card b{font:400 26px var(--font-display,serif)}.frz-card span{font-size:13px;font-weight:700;opacity:.85}
 @keyframes frzIn{from{opacity:0}to{opacity:1}}@keyframes frzPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}@keyframes frzSpin{from{transform:rotate(-140deg) scale(.3)}to{transform:rotate(0) scale(1)}}@keyframes frzFall{to{transform:translateY(115vh) rotate(200deg)}}
 </style>
-<link rel="stylesheet" href="shelf3d.css?v=741d94d8" id="shelf3d-css">
+<link rel="stylesheet" href="shelf3d.css?v=6b0d3f9a" id="shelf3d-css">
 <style id="bk-css">
 /* ===== Badge medals: layered SVG, real thickness in 3D, no emoji ===== */
 .mdl{--c:#2F5D46;position:relative;display:block;width:1em;height:1em;margin:0 auto;font-size:80px;flex:none;-webkit-tap-highlight-color:transparent}
@@ -2420,7 +2420,6 @@ html,body{height:100%}
         <div class="sh-hrow">
           <div><h1>S<em>helf</em></h1></div>
           <div class="sh-act">
-            <button type="button" class="sh-pillbtn sh-share-b" id="sh-share" title="Share my Markd."><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg>Share my Markd.</button>
             <button type="button" class="sh-ib" id="sh-shuf" aria-label="Shuffle books" title="Shuffle books"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
             <button type="button" class="sh-ib" id="sh-brush" data-keep aria-label="Shelf style" title="Shelf style"><svg viewBox="0 0 24 24"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/><path d="M14.5 17.5 4.5 15"/></svg></button>
             <button type="button" class="sh-ib" id="sh-flt" aria-label="Filter" title="Filter"><svg viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></button>
@@ -2449,7 +2448,7 @@ html,body{height:100%}
       </div>
       <div id="sh-empty"></div>
       <div class="sh-case" id="sh-case"><div class="sh-crown"></div><div id="sh-deco"></div><div id="sh-layerb"></div><div id="sh-rows"></div><div class="sh-base"></div><div id="sh-vines"></div><div id="sh-layer"></div><div id="sh-mark"></div></div>
-      <button type="button" id="sh-more"></button>
+      <div id="sh-foot"><button type="button" id="sh-more"></button><button type="button" class="sh-pillbtn sh-share-b" id="sh-share" title="Share my Markd."><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg>Share my Markd.</button></div>
       <div class="sh-rk-bar" id="sh-rk-bar"><span class="sh-rk-lbl">All Books</span><span style="display:flex;align-items:center;gap:8px"><button type="button" class="sh-ib" id="sh-rk-sel" data-keep aria-label="Select books" title="Select books"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="8 12.5 11 15.5 16 9"/></svg></button><button type="button" class="sh-ib" id="sh-rk-sort" data-keep aria-label="Sort and filter" title="Sort and filter"><svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></button></span></div>
       <div class="sh-rk-grid" id="sh-rk-grid"></div>
     </div>
@@ -2808,7 +2807,7 @@ html,body{height:100%}
 .mp-auto-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px;min-height:52px;font-size:13.5px;font-weight:700;color:var(--choco-deep)}
 .mp-auto-row small{display:block;font-weight:500;font-size:11.5px;color:var(--choco-muted);margin-top:2px}
 </style>
-<script type="module" src="app.js?v=walkie28"></script>
+<script type="module" src="app.js?v=walkie43"></script>
 
 <script src="extra.js?v=f5831ada"></script>
 
