@@ -1,8 +1,25 @@
 {
-  "version": "1.1",
+  "version": "1.3.1",
   "notes": [
-    "Buddy Read is easier to join and looks like Book Detail.",
-    "Your buddies see book edits right away.",
-    "Updates now remind you to sync first."
+    "Install Markd. to your Home Screen from a small card at the bottom"
+  ],
+  "history": [
+    {
+      "v": "1.3.1",
+      "date": "18 Dec 2026",
+      "notes": [
+        "Install Markd. to your Home Screen from a small card at the bottom"
+      ]
+    },
+    {
+      "v": "1.3",
+      "date": "18 Dec 2026",
+      "notes": [
+        "Pass reminder 7 days before your 1-Year Pass ends",
+        "Renewals and Lifetime upgrades apply by themselves, no sign-out needed",
+        "When a pass ends, Markd. stays open in read-only mode and export keeps working",
+        "New Version History page in Settings"
+      ]
+    }
   ]
 }

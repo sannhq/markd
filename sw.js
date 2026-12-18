@@ -205,13 +205,29 @@ async function updateBadge() {
   if (n > 0) await self.navigator.setAppBadge(n); else if (self.navigator.clearAppBadge) await self.navigator.clearAppBadge();
 }
 
+// Pass ending soon: one notification when 7 days or less are left on a 1-Year Pass (once per expiry date).
+// The app writes {on, exp} into "markd-meta" under /__pass; this only reads it, and stays quiet while the app is open.
+async function passReminder() {
+  if (typeof Notification !== "undefined" && Notification.permission !== "granted") return;
+  const c = await caches.open("markd-meta");
+  const m = await readMeta(c, "/__pass"); if (!m || !m.on || !m.exp) return;
+  const left = m.exp - Date.now(); if (left <= 0 || left > 7 * 864e5) return;
+  const sent = await c.match("/__pass_sent"); if (sent && (await sent.text()) === String(m.exp)) return;
+  if (await appInView()) return;
+  await c.put("/__pass_sent", new Response(String(m.exp)));
+  const d = Math.ceil(left / 864e5);
+  await self.registration.showNotification("Your pass ends soon", Object.assign({}, NOTE_BASE, { body: "Your 1-Year Pass ends in " + d + " day" + (d === 1 ? "" : "s") + ". Renew to keep logging, or download a backup first.", tag: "markd-pass" }));
+}
+
 async function reminderTick() {
   try { await dailyReminder(); } catch (_) {}
   try { await streakReminder(); } catch (_) {}
+  try { await passReminder(); } catch (_) {}
   try { await updateBadge(); } catch (_) {}
 }
 
 self.addEventListener("periodicsync", (event) => {
   if (event.tag === "markd-reminder") event.waitUntil(reminderTick());
   else if (event.tag === "markd-sync-reminder") event.waitUntil(syncReminder().catch(() => {}));
+  else if (event.tag === "markd-pass") event.waitUntil(passReminder().catch(() => {}));
 });

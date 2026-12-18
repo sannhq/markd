@@ -698,9 +698,11 @@ body.plus-open .dock-item-btn.is-center-plus svg{transform:rotate(45deg)}
     (function () {
       try {
         var l = JSON.parse(localStorage.getItem("markd_license") || "null");
-        var ok = l && (l.plan === "LIFETIME" || (l.plan === "YEARLY" && Number(l.expiresAt) > Date.now()));
+        var ok = l && (l.plan === "LIFETIME" || (l.plan === "YEARLY" && Number(l.expiresAt) > 0));
         if (ok) {
           document.documentElement.classList.add("mk-licensed");
+          /* ended 1-Year pass: the app still opens, read-only */
+          if (l.plan === "YEARLY" && Number(l.expiresAt) <= Date.now()) document.documentElement.classList.add("mk-ro");
           var seen = false; try { seen = sessionStorage.getItem("mk_splash_seen") === "1"; sessionStorage.setItem("mk_splash_seen", "1"); } catch (e2) {}
           try { var lastUse = Number(localStorage.getItem("mk_splash_last") || 0); if (Date.now() - lastUse < 30 * 60 * 1000) seen = true; localStorage.setItem("mk_splash_last", String(Date.now())); } catch (e3) {}
           if (!seen && localStorage.getItem("markd_c_onboarded") === "1" && localStorage.getItem("markd_c_user_name")) document.documentElement.classList.add("mk-returning");
@@ -1421,6 +1423,7 @@ html,body{height:100%}
   window.addEventListener("resize",fix); window.addEventListener("pageshow",fix);
 })();
 </script>
+<script>window.__mkIP=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__mkIP=e;});</script>
 </head>
 
 
@@ -2640,6 +2643,7 @@ html,body{height:100%}
 .rk-it.picked .sel-chk{background:#D9A14A;border-color:#fff}
 .sh-rk-grid.selecting .rk-it:not(.picked) .rk-cv{opacity:.85}
   #shelf-view.rk #sh-case .sh-orn{touch-action:none}
+  #shelf-view.rk #sh-case{overflow-x:clip}
   .rk-new{position:absolute;left:6px;bottom:6px;z-index:2;padding:4px 8px;border-radius:999px;background:#D9A14A;color:#2a1b10;font:800 10px/1 var(--font-body,system-ui,sans-serif);letter-spacing:.05em;text-transform:uppercase;box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none}
   /* ===== Shelf v4: custom background, shuffle, ornament chips, depth & material finish ===== */
 #shelf-view.has-bg,#shelf-view.has-bg[data-theme=glass]{background:linear-gradient(rgba(0,0,0,.16),rgba(0,0,0,.32)),var(--shbg) center/cover no-repeat !important}
@@ -2809,8 +2813,9 @@ html,body{height:100%}
 .mp-auto-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px;min-height:52px;font-size:13.5px;font-weight:700;color:var(--choco-deep)}
 .mp-auto-row small{display:block;font-weight:500;font-size:11.5px;color:var(--choco-muted);margin-top:2px}
 </style>
-<script type="module" src="app.js?v=walkie48"></script>
+<script type="module" src="app.js?v=walkie55"></script>
 
+<script src="importext.js?v=imx1"></script>
 <script src="extra.js?v=f5831ada"></script>
 
 <style id="markd-fixes-r1">
@@ -4231,6 +4236,7 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
 })();
 </script>
 <link rel="stylesheet" href="libsearch.css?v=ls3" id="libsearch-css">
+<link rel="stylesheet" href="importext.css?v=imx1" id="importext-css">
 <style>
 .mkt{position:fixed;inset:0;z-index:2147483000;font-family:var(--font-body)}
 .mkt.mid{display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.65)}
