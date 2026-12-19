@@ -1,22 +1,33 @@
 {
-  "version": "1.3",
+  "version": "1.4",
   "notes": [
-    "Lifetime: streak freeze capacity raised from 2 to 5",
-    "Lifetime: keeps your last 5 Google Drive backups, with a picker to restore an older one",
-    "1-Year: keeps your last 2 Google Drive backups",
-    "Lifetime: 45 exclusive ornaments in 3 new Shelf categories (Cottage Core, Coquette, Gothic)",
-    "8 new plant ornaments for everyone"
+    "Scribble font is bigger and easier to read",
+    "Locked Lifetime themes, fonts, stickers and shelf shapes are now dimmed with a padlock, no label",
+    "Shelf: tap a book and use the swap button to put another book in its place",
+    "Shelf: every tab and collection can have its own shape and material",
+    "Shelf: ornaments set to In front now sit in front of the whole shelf",
+    "Tree Branch shelf redrawn: softer, more natural branches, and the built-in plants are gone"
   ],
   "history": [
+    {
+      "v": "1.4",
+      "date": "19 Dec 2026",
+      "notes": [
+        "Scribble font is bigger and easier to read",
+        "Locked Lifetime themes, fonts, stickers and shelf shapes are now dimmed with a padlock, no label",
+        "Shelf: tap a book and use the swap button to put another book in its place",
+        "Shelf: every tab and collection can have its own shape and material",
+        "Shelf: ornaments set to In front now sit in front of the whole shelf",
+        "Tree Branch shelf redrawn: softer, more natural branches, and the built-in plants are gone"
+      ]
+    },
     {
       "v": "1.3",
       "date": "19 Dec 2026",
       "notes": [
         "Lifetime: streak freeze capacity raised from 2 to 5",
         "Lifetime: keeps your last 5 Google Drive backups, with a picker to restore an older one",
-        "1-Year: keeps your last 2 Google Drive backups",
-        "Lifetime: 45 exclusive ornaments in 3 new Shelf categories (Cottage Core, Coquette, Gothic)",
-        "8 new plant ornaments for everyone"
+        "1-Year: keeps your last 2 Google Drive backups"
       ]
     },
     {
