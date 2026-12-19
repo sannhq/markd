@@ -56,9 +56,43 @@ html[data-font=autograph]{--font-display:"La Belle Aurore", "Brush Script MT", c
 
 /* v1.4.1: smoother ornament drag. One light shadow instead of two stacked blur filters, and a compositor hint. */
 .sh-item.mkdrag{will-change:transform;filter:none!important}
-.sh-orn.mkdrag img,.sh-orn.mkdrag svg{filter:drop-shadow(0 9px 6px rgba(0,0,0,.38))}
+.sh-orn.mkdrag img,.sh-orn.mkdrag svg{filter:none}
 
 /* v1.4.1: locked Lifetime ornament categories (same look as locked shelf shapes) */
 .bs-pillc.sh-lkd,.sh-oc button.sh-lkd,.ss-pill.sh-lkd,#ss-menu .oc button.sh-lkd{position:relative;opacity:1;color:color-mix(in srgb,currentColor 38%,transparent)}
 .bs-pillc.sh-lkd .sh-lk,.sh-oc button.sh-lkd .sh-lk,.ss-pill.sh-lkd .sh-lk,#ss-menu .oc button.sh-lkd .sh-lk,.se-chips button.sh-lkd .sh-lk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(24,14,18,.78);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:none}
 .bs-pillc.sh-lkd,.sh-oc button.sh-lkd,.ss-pill.sh-lkd,#ss-menu .oc button.sh-lkd{min-width:64px}
+
+/* v1.4.2: cheap ornament shadow. The per-image drop-shadow filter (re-rendered on the GPU for every ornament) is replaced by a soft elliptical shadow under it: one gradient, no filter. */
+.sh-orn img,.sh-orn svg{filter:none;position:relative}
+.sh-orn::before{content:"";position:absolute;left:6%;right:-8%;bottom:-3%;height:15%;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.46) 0,rgba(0,0,0,.26) 45%,rgba(0,0,0,0) 72%);pointer-events:none}
+.sh-orn.mkdrag::before{bottom:-7%;opacity:.7}
+
+/* v1.4.2: lighter rendering */
+/* long list rows off screen are skipped until near the viewport (auto = remembers the real height once drawn) */
+@supports (content-visibility:auto){
+.see-all-row-card{content-visibility:auto;contain-intrinsic-size:auto 92px}
+.lib-compact{content-visibility:auto;contain-intrinsic-size:auto 64px}
+}
+/* looping decorations (vines, spider, candle flames, glow, steam) hold still while something is being dragged */
+#shelf-view:has(.mkdrag) :is(.sh-vine,.sh-spider,.fl,.gl,.st),.ss-card:has(.ss-drag) :is(.sh-vine,.sh-spider,.fl,.gl,.st){animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){#shelf-view :is(.sh-vine,.sh-spider),.ss-card :is(.sh-vine,.sh-spider){animation:none}}
+
+/* v1.4.2: Lite mode (Settings > Device & Safety): no looping decorations, no soft shadow on vines */
+html.mk-lite :is(.sh-vine,.sh-spider,.fl,.gl,.st,.sk,.wm-skel i),html.mk-lite .sh-item.shine::before{animation:none!important}
+html.mk-lite .sh-vine{filter:none!important}
+/* Device & Safety page */
+.sf-card{padding:14px 14px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.sf-card>b{font:700 15px var(--font-body);color:var(--choco-deep)}
+.sf-card small{font:500 12.5px/1.45 var(--font-body);opacity:.72;display:block}
+.sf-pills,.sf-row{display:flex;gap:8px;flex-wrap:wrap}
+.sf-pill,.sf-btn{font:700 13px var(--font-body);min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--border-soft);background:var(--cream-card);color:var(--choco-deep);cursor:pointer}
+.sf-pill.on,.sf-btn:not(.ghost){background:var(--terracotta);border-color:var(--terracotta);color:#fff}
+.sf-btn.ghost{background:transparent}
+.sf-btn.warn{background:var(--terracotta);border-color:var(--terracotta);color:#fff}
+.sf-btn:disabled{opacity:.5}
+.sf-snap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border-soft)}
+.sf-snap:first-child{border-top:0}
+.sf-snap>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sf-snap b{font:700 13.5px var(--font-body);color:var(--choco-deep)}
+.sf-card .sf-btn{align-self:flex-start}

@@ -11,7 +11,8 @@
     "Shelf: removing an ornament now asks you to confirm first",
     "Tree Branch shelf: all four planks are carved with the same wood grain as the branches",
     "Shelf: Tree Branch shelf now repaints far faster, so dragging stays smooth",
-    "Shelf: ornaments show at their final size right away when you open it"
+    "Shelf: ornaments show at their final size right away when you open it",
+    "Settings: new Device & Safety page with Lite mode, local copies of your library and a debug report"
   ],
   "history": [
     {
@@ -28,7 +29,8 @@
         "Shelf: removing an ornament now asks you to confirm first",
         "Tree Branch shelf: all four planks are carved with the same wood grain as the branches",
         "Shelf: Tree Branch shelf now repaints far faster, so dragging stays smooth",
-        "Shelf: ornaments show at their final size right away when you open it"
+        "Shelf: ornaments show at their final size right away when you open it",
+        "Settings: new Device & Safety page with Lite mode, local copies of your library and a debug report"
       ]
     },
     {

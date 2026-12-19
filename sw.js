@@ -4,7 +4,7 @@
 // with no signal (or a very slow one) you get the last copy that loaded. Images, icons and the web fonts / libraries it uses are
 // kept after their first use and refreshed in the background.
 
-const APP_CACHE = "markd-app-v8";   // only caches named markd-app-* are managed here; "markd-meta" (reminders) and others are left alone
+const APP_CACHE = "markd-app-v9";   // only caches named markd-app-* are managed here; "markd-meta" (reminders) and others are left alone
 const PRECACHE = ["manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "badge-mono.png",
   "icons/apple-touch-icon.png", "a.webp", "b.webp", "c.webp", "d.webp", "e.webp"];
 const THIRD_PARTY = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", "unpkg.com"];
@@ -65,6 +65,11 @@ async function handleNav(event, scope) {
 async function staticSwr(event, req) {
   const cache = await caches.open(APP_CACHE), hit = await cache.match(req);
   if (hit && new URL(req.url).searchParams.has("v")) return hit;   // versioned file never changes
+  // images and fonts: served straight from the saved copy, and only re-checked once it is a week old (no re-download on every use)
+  if (hit && /\.(?:png|jpe?g|webp|svg|ico|gif|woff2?|ttf)$/i.test(new URL(req.url).pathname)) {
+    const d = Date.parse(hit.headers.get("date") || "");
+    if (d && Date.now() - d < 7 * 864e5) return hit;
+  }
   const net = fetch(req).then((res) => { if (res && res.ok && res.type === "basic") cache.put(req, res.clone()).catch(() => {}); return res; });
   if (hit) { event.waitUntil(net.catch(() => {})); return hit; }
   return net;
