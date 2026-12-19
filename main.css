@@ -53,3 +53,12 @@ html[data-font=autograph]{--font-display:"La Belle Aurore", "Brush Script MT", c
 .bs-chip.sh-lkd,.se-chips button.sh-lkd{position:relative;opacity:1;color:color-mix(in srgb,currentColor 38%,transparent)}
 .bs-chip.sh-lkd.on,.se-chips button.sh-lkd.on{color:color-mix(in srgb,currentColor 55%,transparent)}
 .bs-chip.sh-lkd .sh-lk,.se-chips button.sh-lkd .sh-lk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:0;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(24,14,18,.78);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:none}
+
+/* v1.4.1: smoother ornament drag. One light shadow instead of two stacked blur filters, and a compositor hint. */
+.sh-item.mkdrag{will-change:transform;filter:none!important}
+.sh-orn.mkdrag img,.sh-orn.mkdrag svg{filter:drop-shadow(0 9px 6px rgba(0,0,0,.38))}
+
+/* v1.4.1: locked Lifetime ornament categories (same look as locked shelf shapes) */
+.bs-pillc.sh-lkd,.sh-oc button.sh-lkd,.ss-pill.sh-lkd,#ss-menu .oc button.sh-lkd{position:relative;opacity:1;color:color-mix(in srgb,currentColor 38%,transparent)}
+.bs-pillc.sh-lkd .sh-lk,.sh-oc button.sh-lkd .sh-lk,.ss-pill.sh-lkd .sh-lk,#ss-menu .oc button.sh-lkd .sh-lk,.se-chips button.sh-lkd .sh-lk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(24,14,18,.78);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:none}
+.bs-pillc.sh-lkd,.sh-oc button.sh-lkd,.ss-pill.sh-lkd,#ss-menu .oc button.sh-lkd{min-width:64px}
