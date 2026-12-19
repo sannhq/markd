@@ -1,14 +1,24 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "notes": [
-    "Pass reminder 7 days before your 1-Year Pass ends",
-    "Renewals and Lifetime upgrades apply by themselves, no sign-out needed",
-    "When a pass ends, Markd. stays open in read-only mode and export keeps working",
-    "New Version History page in Settings",
-    "Install Markd. to your Home Screen from a small card at the bottom",
-    "Add from AniList, MyAnimeList and AO3 now opens properly"
+    "Lifetime: streak freeze capacity raised from 2 to 5",
+    "Lifetime: keeps your last 5 Google Drive backups, with a picker to restore an older one",
+    "1-Year: keeps your last 2 Google Drive backups",
+    "Lifetime: 45 exclusive ornaments in 3 new Shelf categories (Cottage Core, Coquette, Gothic)",
+    "8 new plant ornaments for everyone"
   ],
   "history": [
+    {
+      "v": "1.3",
+      "date": "19 Dec 2026",
+      "notes": [
+        "Lifetime: streak freeze capacity raised from 2 to 5",
+        "Lifetime: keeps your last 5 Google Drive backups, with a picker to restore an older one",
+        "1-Year: keeps your last 2 Google Drive backups",
+        "Lifetime: 45 exclusive ornaments in 3 new Shelf categories (Cottage Core, Coquette, Gothic)",
+        "8 new plant ornaments for everyone"
+      ]
+    },
     {
       "v": "1.2",
       "date": "18 Dec 2026",
@@ -18,7 +28,9 @@
         "When a pass ends, Markd. stays open in read-only mode and export keeps working",
         "New Version History page in Settings",
         "Install Markd. to your Home Screen from a small card at the bottom",
-        "Add from AniList, MyAnimeList and AO3 now opens properly"
+        "Add from AniList, MyAnimeList and AO3 now opens properly",
+        "4 exclusive Lifetime themes (Peony, Buttercup, Hellebore, Dahlia)",
+        "3 exclusive Lifetime font styles (Bubble, Scribble, Autograph)"
       ]
     }
   ]
