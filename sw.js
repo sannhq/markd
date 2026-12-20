@@ -4,7 +4,7 @@
 // with no signal (or a very slow one) you get the last copy that loaded. Images, icons and the web fonts / libraries it uses are
 // kept after their first use and refreshed in the background.
 
-const APP_CACHE = "markd-app-v10";   // only caches named markd-app-* are managed here; "markd-meta" (reminders) and others are left alone
+const APP_CACHE = "markd-app-v11";   // only caches named markd-app-* are managed here; "markd-meta" (reminders) and others are left alone
 const PRECACHE = ["manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "badge-mono.png",
   "icons/apple-touch-icon.png", "a.webp", "b.webp", "c.webp", "d.webp", "e.webp"];
 const THIRD_PARTY = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", "unpkg.com"];
