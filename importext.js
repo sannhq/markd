@@ -282,6 +282,7 @@
     var wm = statsTxt.match(/Words:\s*([\d.,]+)/i) || txt(pre).match(/Words:\s*([\d.,]+)/i);
     var cm = statsTxt.match(/Chapters:\s*(\d+)\s*\/\s*(\d+|\?)/i) || txt(pre).match(/Chapters:\s*(\d+)\s*\/\s*(\d+|\?)/i);
     var pm = statsTxt.match(/Published:\s*(\d{4})/i) || txt(pre).match(/Published:\s*(\d{4})/i);
+    var pubM = statsTxt.match(/Published:\s*(\d{4}-\d{2}-\d{2})/i), cmpM = statsTxt.match(/Completed:\s*(\d{4}-\d{2}-\d{2})/i), updM = statsTxt.match(/Updated:\s*(\d{4}-\d{2}-\d{2})/i);
     var words = wm ? parseInt(wm[1].replace(/\D/g, ''), 10) || 0 : 0;
     var posted = cm ? parseInt(cm[1], 10) : 1;
     var open = !!(cm && cm[2] === '?');
@@ -318,7 +319,11 @@
       fandoms: tagsOf('fandom').concat(tagsOf('fandoms')).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 12),
       ships: tagsOf('relationship').concat(tagsOf('relationships')).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 20),
       rating: tagsOf('rating')[0] || '',
-      year: pm ? pm[1] : '', words: words, posted: posted, open: open, total: Math.max(1, total || 1), series: series, seriesNum: seriesNum, imgs: imgs.slice(0, 24), workId: wid ? wid[1] : ''
+      year: pm ? pm[1] : '', words: words, posted: posted, open: open, total: Math.max(1, total || 1), series: series, seriesNum: seriesNum, imgs: imgs.slice(0, 24), workId: wid ? wid[1] : '',
+      warnings: tagsOf('archive warning').concat(tagsOf('archive warnings')).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 10),
+      category: tagsOf('category').concat(tagsOf('categories')).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 6),
+      characters: tagsOf('character').concat(tagsOf('characters')).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 30),
+      published: pubM ? pubM[1] : '', completed: cmpM ? cmpM[1] : '', updated: updM ? updM[1] : ''
     };
   }
 
@@ -359,6 +364,8 @@
         out.push({
           workId: id, url: 'https://archiveofourown.org/works/' + id, title: txt(a), author: authors.join(', ') || 'Anonymous',
           fandoms: list('.fandoms a.tag'), ships: list('li.relationships a.tag'), tags: list('li.freeforms a.tag'),
+          warnings: list('li.warnings a.tag'), characters: list('li.characters a.tag'),
+          category: txt(el.querySelector('span.category .text')).split(/\s*,\s*/).filter(Boolean),
           rating: ratingEl ? txt(ratingEl.querySelector('.text')) || String(ratingEl.getAttribute('title') || '') : '',
           words: num(txt(el.querySelector('dd.words'))), posted: Math.max(1, posted), total: Math.max(1, total), open: open || /progress/i.test(wipTitle),
           summary: sum ? blockText(sum) : '', note: note ? txt(note) : '', updated: txt(el.querySelector('p.datetime'))
@@ -520,6 +527,19 @@
 
   /* ---------- AO3 bulk screen (Bookmarks / History page) ---------- */
   var BULK_ST = [['Want to Read (WTR)', 'Want to read'], ['Currently Reading', 'Reading'], ['Finished', 'Finished']];
+  var BULK_LBL = { 'Want to Read (WTR)': 'WTR', 'Currently Reading': 'Reading', 'Finished': 'Finished' };
+  var BULK_ORDER = ['Want to Read (WTR)', 'Currently Reading', 'Finished'];
+  function stKey(v) { return v === 'Finished' ? 'fin' : v === 'Currently Reading' ? 'cur' : 'wtr'; }
+  function bst(B, i) { return B.st[i] || B.status; }
+  function sumHtml(B, it, i) {
+    var op = B.open.has(i);
+    var bits = [];
+    if (it.fandoms && it.fandoms.length) bits.push(it.fandoms.slice(0, 2).join(', '));
+    if (it.ships && it.ships.length) bits.push(it.ships.slice(0, 3).join(', '));
+    var h = '<span class="imx-sumt" data-imx="bsum" data-i="' + i + '" role="button" aria-expanded="' + (op ? 'true' : 'false') + '">' + (op ? 'Hide summary \u25b4' : 'Summary \u25be') + '</span>';
+    if (op) h += '<span class="imx-sumbox">' + (bits.length ? '<i>' + esc(bits.join(' \u00b7 ')) + '</i>' : '') + (it.summary ? esc(it.summary) : 'No summary on this page.') + '</span>';
+    return h;
+  }
   function startBulk(list, src) {
     var b = bridge(), sel = new Set(), exist = {};
     list.forEach(function (it, i) {
@@ -529,16 +549,16 @@
       if (ex) { exist[i] = { title: ex.title, from: ex.pages, to: want, grow: want > ex.pages ? want - ex.pages : 0 }; if (exist[i].grow) sel.add(i); }
       else sel.add(i);
     });
-    S.bulk = { items: list, sel: sel, exist: exist, q: '', status: 'Want to Read (WTR)', src: src || 'this page' };
+    S.bulk = { items: list, sel: sel, exist: exist, q: '', status: 'Want to Read (WTR)', st: {}, open: new Set(), src: src || 'this page' };
     S.view = 'bulk'; render();
   }
   function bulkHtml() {
     var B = S.bulk, n = B.items.length, hasNew = B.items.some(function (_, i) { return !B.exist[i]; });
     return '<p class="imx-lede">Found <b>' + n + '</b> fic' + (n === 1 ? '' : 's') + ' in ' + esc(B.src || 'this page') + '. Untick any you don\u2019t want.</p>' +
       '<div class="imx-bar"><input id="imx-q" class="imx-in" type="search" placeholder="Search these fics" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(B.q) + '"></div>' +
-      (hasNew ? '<div class="imx-sec-h"><h4>Add new fics as</h4></div><div class="imx-chips">' + BULK_ST.map(function (x) {
-        return '<button type="button" class="imx-chip' + (B.status === x[0] ? ' on' : '') + '" data-imx="bst" data-v="' + esc(x[0]) + '">' + x[1] + '</button>';
-      }).join('') + '</div>' : '') +
+      (hasNew ? '<div class="imx-sec-h"><h4>Set selected fics as</h4></div><div class="imx-chips">' + BULK_ST.map(function (x) {
+        return '<button type="button" class="imx-chip" data-imx="bst" data-v="' + esc(x[0]) + '">' + x[1] + '</button>';
+      }).join('') + '</div><p class="imx-hint">Tick some fics, then tap a status. Or tap the little status tag on a fic to change just that one.</p>' : '') +
       '<div class="imx-sec-h"><h4 id="imx-bcount"></h4><span><button type="button" data-imx="ball">All</button><button type="button" data-imx="bnone">None</button></span></div>' +
       '<div class="imx-list"></div>' +
       '<div class="imx-foot"><button type="button" class="imx-go" data-imx="bgo"></button></div>';
@@ -557,7 +577,8 @@
       var line1 = [it.author, prog, it.words ? it.words.toLocaleString('en-US') + ' words' : ''].filter(Boolean).join(' \u00b7 ');
       var tag = ex ? (ex.grow ? 'In your library \u00b7 +' + ex.grow + ' new chapter' + (ex.grow === 1 ? '' : 's') : 'In your library \u00b7 up to date') : 'New';
       return '<button type="button" class="imx-row imx-brow' + (on ? ' on' : '') + '" data-imx="btog" data-i="' + i + '"><span class="imx-ck">' + (on ? '\u2713' : '') + '</span>' +
-        '<span class="imx-tx"><b>' + esc(it.title) + '</b><small>' + esc(line1) + '</small><em>' + esc(tag) + '</em></span></button>';
+        '<span class="imx-tx"><b>' + esc(it.title) + '</b><small>' + esc(line1) + '</small><em>' + esc(tag) + '</em>' + sumHtml(B, it, i) + '</span>' +
+        (ex ? '' : '<span class="imx-pill s-' + stKey(bst(B, i)) + '" data-imx="bcyc" data-i="' + i + '" role="button" aria-label="Change status">' + esc(BULK_LBL[bst(B, i)] || '') + '</span>') + '</button>';
     }).join('') + (rows.length > cap ? '<div class="imx-note">Showing the first ' + cap + '. Search to narrow it down.</div>' : '') : '<div class="imx-empty">Nothing matches.</div>';
     var add = 0, upd = 0;
     B.sel.forEach(function (i) { if (B.exist[i]) upd++; else add++; });
@@ -567,11 +588,13 @@
       var parts = []; if (add) parts.push('Add ' + add); if (upd) parts.push('Update ' + upd);
       go.textContent = parts.length ? parts.join(' \u00b7 ') : 'Nothing selected'; go.disabled = !parts.length;
     }
-    Array.prototype.forEach.call(root.querySelectorAll('[data-imx="bst"]'), function (c2) { c2.classList.toggle('on', c2.dataset.v === B.status); });
+    var selNew = []; B.sel.forEach(function (i) { if (!B.exist[i]) selNew.push(i); });
+    var common = selNew.length && selNew.every(function (i) { return bst(B, i) === bst(B, selNew[0]); }) ? bst(B, selNew[0]) : '';
+    Array.prototype.forEach.call(root.querySelectorAll('[data-imx="bst"]'), function (c2) { c2.classList.toggle('on', c2.dataset.v === common); c2.disabled = !selNew.length; });
   }
   function bulkGo() {
     var B = S.bulk, b = bridge(); if (!B || !b || !b.ao3Bulk) { goStart('Something went wrong on our side. Reload the app and try again.'); return; }
-    var picked = []; B.items.forEach(function (it, i) { if (B.sel.has(i)) picked.push(it); });
+    var picked = []; B.items.forEach(function (it, i) { if (B.sel.has(i)) { var c = Object.assign({}, it); c.status = bst(B, i); picked.push(c); } });
     if (!picked.length) return;
     var st = B.status;
     close();
@@ -814,7 +837,8 @@
     return { workId: M.workId, url: 'https://archiveofourown.org/works/' + M.workId, title: M.title, author: M.author || 'Anonymous',
       fandoms: M.fandoms || [], ships: M.ships || [], tags: M.tags || [], rating: M.rating || '', words: M.words || 0,
       posted: Math.max(1, M.posted || 1), total: Math.max(1, M.total || 1), open: !!M.open, summary: M.summary || '', note: '', updated: '',
-      series: M.series || '', seriesNum: M.seriesNum || '', language: M.language || '', year: M.year || '' };
+      series: M.series || '', seriesNum: M.seriesNum || '', language: M.language || '', year: M.year || '',
+      warnings: M.warnings || [], category: M.category || [], characters: M.characters || [], published: M.published || '', completed: M.completed || '', updated: M.updated || '' };
   }
   async function doAo3Many(files) {
     var seq = ++S.seq, over = files.length > MAX_FILES;
@@ -875,12 +899,13 @@
   function useAo3() {
     var A = S.ao3; if (!A) return;
     var M = A.meta, pick = A.pick >= 0 ? A.imgs[A.pick] : null, br = bridge();
-    var ao3 = M.workId ? { id: M.workId, url: 'https://archiveofourown.org/works/' + M.workId, words: M.words || 0, wip: !!M.open, syncedAt: Math.floor(Date.now() / 1000), rating: M.rating || '', fandoms: (M.fandoms || []).slice(0, 12), ships: (M.ships || []).slice(0, 20), tags: (M.tags || []).slice(0, 100) } : null;
+    var ao3 = M.workId ? { id: M.workId, url: 'https://archiveofourown.org/works/' + M.workId, words: M.words || 0, wip: !!M.open, syncedAt: Math.floor(Date.now() / 1000), rating: M.rating || '', fandoms: (M.fandoms || []).slice(0, 12), ships: (M.ships || []).slice(0, 20), tags: (M.tags || []).slice(0, 100),
+      warnings: (M.warnings || []).slice(0, 10), category: (M.category || []).slice(0, 6), characters: (M.characters || []).slice(0, 30), language: M.language || '', published: M.published || '', completed: M.completed || '', updated: M.updated || '' } : null;
     /* A fic that is already on the shelf gets its chapters and word count refreshed instead of a second copy. */
     var ex = null; try { ex = ao3 && br && br.ao3Lookup ? br.ao3Lookup(M.workId, '', '') : null; } catch (e) { ex = null; }
     if (ex && br.ao3Bulk) {
       close();
-      br.ao3Bulk([{ workId: M.workId, url: ao3.url, title: M.title, author: M.author, words: M.words, posted: M.posted, total: M.total, open: M.open, tags: M.tags || [], fandoms: M.fandoms || [], ships: M.ships || [], rating: M.rating || '', summary: M.summary }], 'Want to Read (WTR)');
+      br.ao3Bulk([itemFromSingle(M)], 'Want to Read (WTR)');
       return;
     }
     var syn = M.summary + (M.words ? (M.summary ? '\n\n' : '') + M.words.toLocaleString('en-US') + ' words' : '');
@@ -917,7 +942,9 @@
       case 'ao3link': { var li = $('#imx-link'), v = li ? li.value : ''; if (!ao3Link(v)) { S.err = 'That is not an AO3 work link. It should look like archiveofourown.org/works/12345.'; render(); break; } quickAdd(v, ''); break; }
       case 'ao3paste': pasteLink(); break;
       case 'btog': if (S.bulk) { var bi = +el.dataset.i; if (S.bulk.sel.has(bi)) S.bulk.sel.delete(bi); else S.bulk.sel.add(bi); renderBulk(); } break;
-      case 'bst': if (S.bulk) { S.bulk.status = el.dataset.v; renderBulk(); } break;
+      case 'bst': if (S.bulk) { S.bulk.sel.forEach(function (bi3) { if (!S.bulk.exist[bi3]) S.bulk.st[bi3] = el.dataset.v; }); renderBulk(); } break;
+      case 'bsum': if (S.bulk) { var si = +el.dataset.i; if (S.bulk.open.has(si)) S.bulk.open.delete(si); else S.bulk.open.add(si); renderBulk(); } break;
+      case 'bcyc': if (S.bulk) { var ci = +el.dataset.i, cur = bst(S.bulk, ci); S.bulk.st[ci] = BULK_ORDER[(BULK_ORDER.indexOf(cur) + 1) % BULK_ORDER.length]; renderBulk(); } break;
       case 'ball': if (S.bulk) { S.bulk.items.forEach(function (x, bi2) { S.bulk.sel.add(bi2); }); renderBulk(); } break;
       case 'bnone': if (S.bulk) { S.bulk.sel.clear(); renderBulk(); } break;
       case 'bgo': bulkGo(); break;

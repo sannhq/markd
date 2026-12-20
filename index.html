@@ -131,7 +131,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@200..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Berkshire+Swash&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=DM+Sans:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Courier+Prime:wght@400;700&family=Cinzel:wght@500..800&family=Pirata+One&family=Fredoka:wght@500..700&family=Reenie+Beanie&family=La+Belle+Aurore&family=Space+Mono:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="main.css?v=shad4">
+  <link rel="stylesheet" href="main.css?v=shad5">
 <style>
 #log-session-view{background:rgba(38,20,13,.45)!important;justify-content:flex-end;overflow:hidden!important;z-index:60!important}
 .ls-sheet{background:var(--cream-bg);border-radius:26px 26px 0 0;padding:8px 20px calc(18px + var(--safe-bottom,0px));display:flex;flex-direction:column;gap:14px;max-height:94%;overflow-y:auto;animation:lsUp .26s ease;color:var(--choco-deep)}
@@ -1806,6 +1806,7 @@ html,body{height:100%}
         <button type="button" class="lib-pill" data-m="series">Series</button>
         <button type="button" class="lib-pill" data-m="genres">Genres</button>
         <button type="button" class="lib-pill" data-m="formats">Formats</button>
+        <button type="button" class="lib-pill" data-m="ao3" hidden>AO3</button>
       </div>
       </div>
       <div id="lib-subhead" style="display:flex;flex-direction:column;gap:10px;flex:none"></div>
@@ -1888,6 +1889,7 @@ html,body{height:100%}
 
       <nav class="detail-tabs-bar" id="detail-tabs-bar" role="tablist">
         <button type="button" class="detail-tab-btn active" data-tab="about">About</button>
+        <button type="button" class="detail-tab-btn" data-tab="ficinfo" hidden>Fic Info</button>
         <button type="button" class="detail-tab-btn" data-tab="buddy">Buddy Read</button>
         <button type="button" class="detail-tab-btn" data-tab="reviews">Reviews</button>
         <button type="button" class="detail-tab-btn" data-tab="progress">Progress</button>
@@ -2821,9 +2823,9 @@ document.querySelectorAll("img").forEach(f);
 new MutationObserver(function(ms){for(var a=0;a<ms.length;a++){var ns=ms[a].addedNodes;for(var b=0;b<ns.length;b++){var n=ns[b];if(n.nodeType!==1)continue;if(n.tagName==="IMG")f(n);else if(n.getElementsByTagName){var l=n.getElementsByTagName("img");for(var c=0;c<l.length;c++)f(l[c])}}}}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}})();
 </script>
 <script src="tour.js?v=ft2"></script>
-<script type="module" src="app.js?v=life86"></script>
+<script type="module" src="app.js?v=life87"></script>
 
-<script src="importext.js?v=imx8"></script>
+<script src="importext.js?v=imx10"></script>
 <script src="extra.js?v=f5831ada"></script>
 
 <style id="markd-fixes-r1">
@@ -4244,7 +4246,7 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
 })();
 </script>
 <link rel="stylesheet" href="libsearch.css?v=ls3" id="libsearch-css">
-<link rel="stylesheet" href="importext.css?v=imx8" id="importext-css">
+<link rel="stylesheet" href="importext.css?v=imx10" id="importext-css">
 <style>
 .mkt{position:fixed;inset:0;z-index:2147483000;font-family:var(--font-body)}
 .mkt.mid{display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.65)}

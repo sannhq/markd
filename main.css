@@ -126,3 +126,24 @@ html.mk-lite .sh-vine{filter:none!important}
 .mkt2 .mkt2-topic .ck{flex:none;font:700 16px var(--font-body);opacity:.5}
 .mkt2 .mkt2-topic.ok .ck{color:var(--terracotta,#c85a44);opacity:1}
 .mkt2 .mkt-tip .mkt2-nav button[data-t="close"],.mkt2 .mkt-tip .mkt2-nav button[data-t="topics"]{opacity:.7;min-width:44px;text-align:left}
+
+.detail-tab-btn[hidden]{display:none!important}
+.bd-ficlist{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--cream-surface);border:1px solid var(--border-soft)}
+.bd-ficlist>small{display:block;margin-bottom:8px;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--choco-muted)}
+.bd-ficlist .bd-none{font-size:12.5px;color:var(--choco-muted);font-style:italic}
+.bd-ficlist button.bd-chip{font:inherit}
+
+.lib-pill[hidden]{display:none!important}
+.ao3-sub{display:flex;gap:6px;margin:0 0 10px}
+.ao3-subb{flex:1;border:1.5px solid var(--border-soft);background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:800;padding:8px 10px;border-radius:12px;min-height:38px}
+.ao3-subb.on{background:var(--choco-deep);border-color:var(--choco-deep);color:var(--cream-card)}
+.ao3-big{position:absolute;inset:0;display:grid;place-items:center;font:800 30px var(--font-display);background:var(--cream-surface);color:var(--choco-deep)}
+#ao3-crop{position:fixed;inset:0;z-index:9700;display:grid;place-items:center;background:rgba(0,0,0,.72);padding:16px}
+#ao3-crop .ac-box{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px;border-radius:22px;background:var(--cream-card);color:var(--choco-deep);max-width:100%}
+#ao3-crop .ac-box>b{font:700 18px var(--font-display)}
+#ao3-crop .ac-view{position:relative;overflow:hidden;border-radius:18px;background:#111;touch-action:none;cursor:grab}
+#ao3-crop .ac-view img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#ao3-crop .ac-zoom{width:100%}
+#ao3-crop .ac-btns{display:flex;gap:10px;width:100%}
+#ao3-crop .ac-btns button{flex:1;min-height:46px;border-radius:14px;border:1.5px solid var(--border-soft);background:transparent;color:inherit;font:inherit;font-weight:800}
+#ao3-crop .ac-btns button[data-a="ok"]{background:var(--terracotta);border-color:var(--terracotta);color:#fff}
