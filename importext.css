@@ -102,3 +102,17 @@
 .bd-ao3-t b{font-size:13.5px;font-weight:800;color:var(--terracotta)}
 .bd-ao3-t small{font-size:11.5px;color:var(--choco-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bd-ao3 svg{flex:none;color:var(--terracotta)}
+
+.bd-ao3card{margin:0 2px 14px;padding:12px 14px;border-radius:14px;background:var(--cream-surface);border:1px solid var(--border-soft);color:var(--choco-deep)}
+.bd-ao3card .bd-sec-h{margin-bottom:8px}
+.bd-ao3-r{display:flex;flex-direction:column;gap:3px;padding:7px 0;border-top:1px solid var(--border-soft)}
+.bd-ao3-r:first-of-type{border-top:0}
+.bd-ao3-r small{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--choco-muted)}
+.bd-ao3-r b{font-size:13px;font-weight:600;line-height:1.45;color:var(--choco-deep)}
+.bd-ao3-l{display:block;margin:10px 0 4px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--choco-muted)}
+.bd-ao3-l small{text-transform:none;letter-spacing:0;font-weight:600;opacity:.8;margin-left:4px}
+.bd-ao3-in{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid var(--border-soft);background:var(--cream-card);color:var(--choco-deep);font:inherit;font-size:13px;line-height:1.45;resize:vertical}
+.bd-ao3-btns{display:flex;gap:8px;margin-top:12px}
+.bd-ao3-b{flex:1;padding:10px;border-radius:12px;border:0;background:var(--terracotta);color:#fff;font:inherit;font-size:13px;font-weight:800}
+.bd-ao3-b.ghost{background:transparent;color:var(--choco-deep);border:1px solid var(--border-soft)}
+.bd-ao3-fine{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:var(--choco-muted)}

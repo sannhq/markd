@@ -315,6 +315,9 @@
 
     return {
       title: title, author: author, summary: summary, tags: tagsOf('additional tags').slice(0, 60), language: aoLang,
+      fandoms: tagsOf('fandom').concat(tagsOf('fandoms')).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 12),
+      ships: tagsOf('relationship').concat(tagsOf('relationships')).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 20),
+      rating: tagsOf('rating')[0] || '',
       year: pm ? pm[1] : '', words: words, posted: posted, open: open, total: Math.max(1, total || 1), series: series, seriesNum: seriesNum, imgs: imgs.slice(0, 24), workId: wid ? wid[1] : ''
     };
   }
@@ -826,12 +829,12 @@
   function useAo3() {
     var A = S.ao3; if (!A) return;
     var M = A.meta, pick = A.pick >= 0 ? A.imgs[A.pick] : null, br = bridge();
-    var ao3 = M.workId ? { id: M.workId, url: 'https://archiveofourown.org/works/' + M.workId, words: M.words || 0, wip: !!M.open, syncedAt: Math.floor(Date.now() / 1000) } : null;
+    var ao3 = M.workId ? { id: M.workId, url: 'https://archiveofourown.org/works/' + M.workId, words: M.words || 0, wip: !!M.open, syncedAt: Math.floor(Date.now() / 1000), rating: M.rating || '', fandoms: (M.fandoms || []).slice(0, 12), ships: (M.ships || []).slice(0, 20), tags: (M.tags || []).slice(0, 100) } : null;
     /* A fic that is already on the shelf gets its chapters and word count refreshed instead of a second copy. */
     var ex = null; try { ex = ao3 && br && br.ao3Lookup ? br.ao3Lookup(M.workId, '', '') : null; } catch (e) { ex = null; }
     if (ex && br.ao3Bulk) {
       close();
-      br.ao3Bulk([{ workId: M.workId, url: ao3.url, title: M.title, author: M.author, words: M.words, posted: M.posted, total: M.total, open: M.open, tags: [], fandoms: [], ships: [], rating: '', summary: M.summary }], 'Want to Read (WTR)');
+      br.ao3Bulk([{ workId: M.workId, url: ao3.url, title: M.title, author: M.author, words: M.words, posted: M.posted, total: M.total, open: M.open, tags: M.tags || [], fandoms: M.fandoms || [], ships: M.ships || [], rating: M.rating || '', summary: M.summary }], 'Want to Read (WTR)');
       return;
     }
     var syn = M.summary + (M.words ? (M.summary ? '\n\n' : '') + M.words.toLocaleString('en-US') + ' words' : '');

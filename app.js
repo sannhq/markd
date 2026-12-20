@@ -262,7 +262,7 @@ function armHistoryGuard(){if(histExiting||!(window.history&&window.history.push
           ${e.quotes.length===0?'<p style="font-size: 12.5px; color: var(--choco-muted); text-align: center; padding: 12px;">No lines or margin notes saved for this book yet.</p>':n.length===0?'<p style="font-size: 12.5px; color: var(--choco-muted); text-align: center; padding: 12px;">Nothing matches this filter.</p>':n.map(s).join("")}
         </div>`,t.querySelectorAll(".qc-row").forEach(i=>i.addEventListener("click",r=>{const l=r.target.closest(".qc-dot");l&&(i.dataset.value=l.dataset.qc,i.querySelectorAll(".qc-dot").forEach(c=>{const d=c===l;c.classList.toggle("on",d),c.setAttribute("aria-checked",String(d))}))})),fzRteBind(t),document.getElementById("form-add-quote").addEventListener("submit",i=>{i.preventDefault();const r=readQuoteForm(i.currentTarget);if(!r.text&&!r.comment)return;const l=new Set(e.quotes.map(d=>d.id));let c;do c=Date.now()*10+Math.floor(Math.random()*10);while(l.has(c));e.quotes.unshift({id:c,html:r.html,text:r.text,comment:r.comment,spoiler:r.comment?r.spoiler:!1,page:r.page,date:Date.now(),color:r.color,tags:r.tags}),persistLibraryState(),renderBookDetailTab(),showToast("Note saved!"),mkQuoteScene(e,e.quotes[0],350)}),t.querySelectorAll(".q-edit-form").forEach(i=>{i.addEventListener("submit",r=>{r.preventDefault();const l=e.quotes.find(d=>d.id===Number(i.dataset.qid)),c=readQuoteForm(i);!l||!c.text&&!c.comment||(l.text=c.text,l.html=c.html,l.comment=c.comment,l.spoiler=c.comment?c.spoiler:!1,l.page=c.page,l.tags=c.tags,l.color=c.color,c.dateMs&&!Number.isNaN(c.dateMs)&&(l.date=c.dateMs),quoteUi.edit=null,persistLibraryState(),renderBookDetailTab(),showToast("Quote updated."))}),i.querySelector('[data-qa="cancel"]').addEventListener("click",()=>{quoteUi.edit=null,renderBookDetailTab()})}),t.querySelector(".quote-list").addEventListener("click",i=>{const r=i.target.closest(".mg-spoiler");if(r&&!r.classList.contains("revealed")){r.classList.add("revealed");return}const l=i.target.closest("[data-qa]");if(!l)return;const c=l.closest("[data-qid]");if(!c)return;const d=Number(c.dataset.qid);if(l.dataset.qa==="share")shareOpen(e.id,d);else if(l.dataset.qa==="edit"){quoteUi.edit=d,renderBookDetailTab();const u=document.querySelector(".q-edit-form .rte-ed");u&&(u.focus(),u.scrollIntoView({block:"center",behavior:"smooth"}))}else if(l.dataset.qa==="del"){const u=snapshotLibrary();e.quotes=e.quotes.filter(p=>p.id!==d),quoteUi.edit===d&&(quoteUi.edit=null),persistLibraryState(),renderBookDetailTab(),showToastUndo("Quote deleted.",()=>{restoreSnapshot(u);try{renderBookDetailTab()}catch{}})}}),t.querySelectorAll("[data-qtag]").forEach(i=>i.addEventListener("click",()=>{quoteUi.tag=i.dataset.qtag,renderBookDetailTab()})),t.querySelectorAll("[data-qkind]").forEach(i=>i.addEventListener("click",()=>{quoteUi.kind=i.dataset.qkind,renderBookDetailTab()}))}function renderBookDetailTab(){const e=getActiveBook();if(!e)return;const t=document.getElementById("detail-tab-body");if(activeDetailTab==="about"){let g=function(v,k){const $=f.getBoundingClientRect(),w=$.left+$.width/2,b=$.top+$.height/2;let S=Math.atan2(k-b,v-w)*(180/Math.PI)+90;S<0&&(S+=360);const M=Math.max(0,Math.min(5,Math.round(S/360*5)));if(M!==e.spiceLevel){const C=e.spiceLevel;e.spiceLevel=M;{const E=(e.readLogs||[]).find(x=>x.spice!=null)||(e.readLogs||[])[0];E&&(E.spice=M)}paintSpice(e,C),persistLibraryState()}};var a=g;const s=2*Math.PI*31,o=s-e.spiceLevel/5*s,i=e.genres||[],r=e.tropes||[],l=[...i.map(v=>({t:v,k:"g"})),...r.map(v=>({t:v,k:"t"}))],c=bdTagsAll?l:l.slice(0,4),d=l.length-4,u=libraryLoans.find(v=>!v.returned&&v.title.toLowerCase()===e.title.toLowerCase()),p=String(e.synopsis||"").trim(),h=!p||/^(Added to your reading library\.|Imported from another app\.)$/.test(p),y=fzFeelCard(e);t.innerHTML=`
           ${bdProgressCard(e)}
-          ${(()=>{const a=e&&e.ao3&&String(e.ao3.id||"").match(/^\d{1,12}$/);return a?`<a class="bd-ao3" href="https://archiveofourown.org/works/${a[0]}" target="_blank" rel="noopener noreferrer"><span class="bd-ao3-t"><b>Read on AO3</b><small>archiveofourown.org/works/${a[0]}</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>`:""})()}
+          ${(()=>{const a=e&&e.ao3&&String(e.ao3.id||"").match(/^\d{1,12}$/);return a?`<a class="bd-ao3" href="https://archiveofourown.org/works/${a[0]}" target="_blank" rel="noopener noreferrer"><span class="bd-ao3-t"><b>Read on AO3</b><small>archiveofourown.org/works/${a[0]}</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>`:""})()}${bdAo3Card(e)}
           <section class="bd-syn">
             <div class="bd-sec-h">
               <span class="meta-panel-label">Synopsis</span>
@@ -2209,9 +2209,9 @@ fmt=new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"num
 tp=new Map(availableTropes.map(x=>[tpKey(x),x])),fresh=[],bumped=[];let upd=0;
 availableStoryTypes.includes("AO3")||availableStoryTypes.push("AO3");availableApps.includes("AO3")||availableApps.push("AO3");
 (items||[]).forEach((m,i)=>{
-const total=Math.max(1,m.open?m.posted||1:m.total||m.posted||1),meta={id:String(m.workId),url:m.url||"https://archiveofourown.org/works/"+m.workId,words:m.words||0,wip:!!m.open,rating:m.rating||"",fandoms:(m.fandoms||[]).slice(0,4),ships:(m.ships||[]).slice(0,4),syncedAt:now},
+const total=Math.max(1,m.open?m.posted||1:m.total||m.posted||1),meta={id:String(m.workId),url:m.url||"https://archiveofourown.org/works/"+m.workId,words:m.words||0,wip:!!m.open,rating:m.rating||"",fandoms:(m.fandoms||[]).slice(0,12),ships:(m.ships||[]).slice(0,20),tags:(m.tags||[]).slice(0,100),syncedAt:now},
 ex=this.ao3Lookup(m.workId,m.title,m.author),b=ex?booksData.find(x=>x.id===ex.id):null;
-if(b){const old=+b.pages||0;total>old&&(b.pages=total,bumped.push({t:b.title,n:total-old}));b.ao3={...(b.ao3||{}),...meta,fandoms:meta.fandoms.length?meta.fandoms:(b.ao3&&b.ao3.fandoms)||[],ships:meta.ships.length?meta.ships:(b.ao3&&b.ao3.ships)||[],rating:meta.rating||(b.ao3&&b.ao3.rating)||""};upd++;return}
+if(b){const old=+b.pages||0;total>old&&(b.pages=total,bumped.push({t:b.title,n:total-old}));{const o=b.ao3||{},ed=!!o.edited,pk=(a,c)=>ed?(c||[]):(a.length?a:(c||[]));b.ao3={...o,...meta,fandoms:pk(meta.fandoms,o.fandoms),ships:pk(meta.ships,o.ships),tags:pk(meta.tags,o.tags),rating:ed?(o.rating||""):(meta.rating||o.rating||""),edited:ed};meta.words&&typeof b.synopsis=="string"&&(b.synopsis=b.synopsis.replace(/(^|\n\n)[\d.,]+ words\s*$/,(x,q)=>q+meta.words.toLocaleString("en-US")+" words"))}upd++;return}
 const h=shHash(m.title||"x")%5,c=PAL[h],au=m.author||"Unknown",sy=(m.summary||"")+(m.words?(m.summary?"\n\n":"")+m.words.toLocaleString("en-US")+" words":""),
 tr=[...new Set((m.tags||[]).map(t=>tp.get(tpKey(t))).filter(Boolean))].slice(0,5),
 bk={id:Date.now()+i,title:m.title,author:au,pages:total,currentPage:st==="Finished"?total:0,startedDate:fmt,status:st,shelves:[],rating:0,updatedAt:now,addedAt:now,gradient:coverPalettes[h],coverUrl:createBookCoverSvg(m.title,au,c[0],c[1],"#D9A14A"),isLightCover:!1,synopsis:sy,spiceLevel:0,genres:[],tropes:tr,series:"Standalone",seriesNum:0,readLogs:[],selectedFormat:"",selectedStoryType:"AO3",selectedApp:"AO3",unit:"chapters",editionInfo:{publisher:"AO3",isbn:"—",language:"English",publishedYear:"—"},reviews:[],quotes:[],ao3:meta};
@@ -2364,3 +2364,46 @@ async function mkThemeLockPopup(d,k){const ok=await mdConfirm("Lifetime exclusiv
   setInterval(tick,15e3);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(tick,1500)});
 })();
+
+/* ---- AO3 details card (detail page, under "Read on AO3") ---- */
+var bdAo3EditId=null,bdAo3TagsAll=false;
+function bdAo3Card(e){
+  if(!e||!e.ao3||!/^\d{1,12}$/.test(String(e.ao3.id||"")))return"";
+  const a=e.ao3,id=String(e.id),L=x=>Array.isArray(x)?x.filter(Boolean):[],esc=bdE;
+  const head=(btn)=>`<div class="bd-sec-h"><span class="meta-panel-label">From AO3</span>${btn}</div>`;
+  if(bdAo3EditId===id){
+    return`<section class="bd-ao3card">${head("")}
+      <label class="bd-ao3-l">Rating</label>
+      <select class="bd-ao3-in" id="bd-ao3-rating"><option value="">Not set</option>${["General Audiences","Teen And Up Audiences","Mature","Explicit","Not Rated"].concat(a.rating&&!["General Audiences","Teen And Up Audiences","Mature","Explicit","Not Rated"].includes(a.rating)?[a.rating]:[]).map(r=>`<option value="${esc(r)}"${r===a.rating?" selected":""}>${esc(r)}</option>`).join("")}</select>
+      <label class="bd-ao3-l">Fandoms <small>one per line</small></label>
+      <textarea class="bd-ao3-in" id="bd-ao3-fandoms" rows="3">${esc(L(a.fandoms).join("\n"))}</textarea>
+      <label class="bd-ao3-l">Ships <small>one per line</small></label>
+      <textarea class="bd-ao3-in" id="bd-ao3-ships" rows="3">${esc(L(a.ships).join("\n"))}</textarea>
+      <label class="bd-ao3-l">Tags <small>one per line</small></label>
+      <textarea class="bd-ao3-in" id="bd-ao3-tags" rows="6">${esc(L(a.tags).join("\n"))}</textarea>
+      <div class="bd-ao3-btns"><button type="button" class="bd-ao3-b ghost" data-ao3act="cancel" data-bid="${esc(id)}">Cancel</button><button type="button" class="bd-ao3-b" data-ao3act="save" data-bid="${esc(id)}">Save</button></div>
+      <p class="bd-ao3-fine">Word count comes from AO3 and updates when you import the fic again. Your edits here are kept when you re-import.</p></section>`;
+  }
+  const row=(k,v)=>v?`<div class="bd-ao3-r"><small>${k}</small><b>${v}</b></div>`:"";
+  const fan=L(a.fandoms),shp=L(a.ships),tg=L(a.tags),shown=bdAo3TagsAll?tg:tg.slice(0,12);
+  const chap=(+e.pages||0)?`${+e.pages} chapter${+e.pages===1?"":"s"}${a.wip?" so far":""}`:"";
+  const words=+a.words?`${(+a.words).toLocaleString("en-US")} words`:"";
+  const sync=+a.syncedAt?new Date(a.syncedAt*1000).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}):"";
+  const has=fan.length||shp.length||tg.length||a.rating||words;
+  return`<section class="bd-ao3card">${head(`<button type="button" class="section-link-btn" style="font-size:11px" data-ao3act="edit" data-bid="${esc(id)}">Edit</button>`)}
+    ${has?row("Rating",esc(a.rating||""))+row("Length",esc([words,chap,a.wip?"In progress":""].filter(Boolean).join(" · ")))+row("Fandoms",esc(fan.join(", ")))+row("Ships",esc(shp.join(", ")))+(tg.length?`<div class="bd-ao3-r"><small>Tags</small><div class="trope-tags-wrap">${shown.map(t=>`<span class="bd-chip">${esc(t)}</span>`).join("")}${tg.length>12?`<button type="button" class="bd-chip is-more" data-ao3act="tags" data-bid="${esc(id)}">${bdAo3TagsAll?"Less":"+"+(tg.length-12)+" more"}</button>`:""}</div></div>`:"")+row("Last synced",esc(sync)):`<p class="bd-ao3-fine">Nothing saved from AO3 yet. Tap Edit to add the fandom, ships and tags, or import the fic from a file.</p>`}
+  </section>`;
+}
+document.addEventListener("click",ev=>{
+  const b=ev.target&&ev.target.closest&&ev.target.closest("[data-ao3act]");if(!b)return;
+  const act=b.dataset.ao3act,bk=booksData.find(x=>String(x.id)===b.dataset.bid);if(!bk)return;
+  if(act==="edit"){if(mkRO()&&mkRoBlock())return;bdAo3EditId=String(bk.id);renderBookDetailTab();return}
+  if(act==="cancel"){bdAo3EditId=null;renderBookDetailTab();return}
+  if(act==="tags"){bdAo3TagsAll=!bdAo3TagsAll;renderBookDetailTab();return}
+  if(act==="save"){
+    if(mkRO()&&mkRoBlock())return;
+    const g=i=>{const el=document.getElementById(i);return el?el.value:""},ls=(v,n)=>[...new Set(String(v).split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean))].slice(0,n);
+    bk.ao3={...(bk.ao3||{}),rating:g("bd-ao3-rating"),fandoms:ls(g("bd-ao3-fandoms"),12),ships:ls(g("bd-ao3-ships"),20),tags:ls(g("bd-ao3-tags"),100),edited:true};
+    bdAo3EditId=null;try{persistLibraryState()}catch(x){console.warn(x)}renderBookDetailTab();showToast("AO3 details saved.");
+  }
+});
