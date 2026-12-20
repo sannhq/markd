@@ -22,7 +22,7 @@
   STATUS_SHORT[ST.hold] = 'Paused'; STATUS_SHORT[ST.dnf] = 'Dropped';
   var MAX_KB = 50;
 
-  var S = { kind: null, view: 'start', items: [], q: '', filter: 'all', busyMsg: '', err: '', seq: 0, ao3: null, skipImgs: false };
+  var S = { kind: null, view: 'start', items: [], q: '', filter: 'all', busyMsg: '', err: '', seq: 0, ao3: null, skipImgs: false, bulk: null };
   var root = null;
 
   var $ = function (s) { return root ? root.querySelector(s) : null; };
@@ -308,14 +308,61 @@
       seen[u] = 1; imgs.push(u);
     });
 
+    var wid = String(html).match(/archiveofourown\.(?:org|com|net)\/works\/(\d+)/i);
     var aoLang = txt((pairs.language || [])[0]);
     var looksAo3 = !!(pairs['additional tags'] || pairs.stats || pairs.fandom || pairs.rating || pairs.language || /archiveofourown/i.test(html));
     if (!title || !looksAo3) throw new Error('notao3');
 
     return {
       title: title, author: author, summary: summary, tags: tagsOf('additional tags').slice(0, 60), language: aoLang,
-      year: pm ? pm[1] : '', words: words, posted: posted, open: open, total: Math.max(1, total || 1), series: series, seriesNum: seriesNum, imgs: imgs.slice(0, 24)
+      year: pm ? pm[1] : '', words: words, posted: posted, open: open, total: Math.max(1, total || 1), series: series, seriesNum: seriesNum, imgs: imgs.slice(0, 24), workId: wid ? wid[1] : ''
     };
+  }
+
+  /* ---------- AO3 helpers: work links, share titles, and Bookmarks / History pages ---------- */
+  var AO3_LINK = /https?:\/\/(?:www\.)?(?:archiveofourown\.(?:org|com|net)|ao3\.org)\/works\/(\d+)[^\s]*/i;
+  function ao3Link(raw) {
+    var m = String(raw || '').match(AO3_LINK);
+    return m ? { id: m[1], url: 'https://archiveofourown.org/works/' + m[1] } : null;
+  }
+  /* Android's Share sends the page title: "Fic Title - Author - Fandom [Archive of Our Own]".
+     Fandoms and titles can both contain " - ", so this is a best guess the person checks in the form. */
+  function parseShareTitle(t) {
+    t = String(t || '').replace(/https?:\/\/\S+/g, '').replace(/\s*\[Archive of Our Own\]\s*$/i, '').trim();
+    if (!t) return { title: '', author: '' };
+    var parts = t.split(' - ');
+    if (parts.length >= 3) return { title: parts[0].trim(), author: parts[1].trim() };
+    return { title: t, author: '' };
+  }
+  function num(v) { return parseInt(String(v || '').replace(/[^\d]/g, ''), 10) || 0; }
+  function parseAo3List(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var out = [], seen = {};
+    Array.prototype.forEach.call(doc.querySelectorAll('li.blurb'), function (el) {
+      try {
+        var a = el.querySelector('.heading a[href*="/works/"]'); if (!a) return;
+        var id = ((a.getAttribute('href') || '').match(/\/works\/(\d+)/) || [])[1];
+        if (!id || seen[id]) return; seen[id] = 1;
+        var list = function (q) { return Array.prototype.map.call(el.querySelectorAll(q), txt).filter(Boolean); };
+        var authors = list('a[rel="author"]').filter(function (v, i, arr) { return arr.indexOf(v) === i; });
+        var chap = txt(el.querySelector('dd.chapters')).match(/(\d[\d,]*)\s*\/\s*(\d[\d,]*|\?)/);
+        var posted = chap ? num(chap[1]) : 1, open = !!(chap && chap[2] === '?');
+        var total = chap && !open ? num(chap[2]) : posted;
+        var wipEl = el.querySelector('.required-tags .iswip');
+        var wipTitle = wipEl ? String(wipEl.getAttribute('title') || '') : '';
+        var ratingEl = el.querySelector('.required-tags .rating');
+        var sum = el.querySelector('blockquote.userstuff.summary');
+        var note = el.querySelector('.user.module blockquote.notes, .user.module .notes');
+        out.push({
+          workId: id, url: 'https://archiveofourown.org/works/' + id, title: txt(a), author: authors.join(', ') || 'Anonymous',
+          fandoms: list('.fandoms a.tag'), ships: list('li.relationships a.tag'), tags: list('li.freeforms a.tag'),
+          rating: ratingEl ? txt(ratingEl.querySelector('.text')) || String(ratingEl.getAttribute('title') || '') : '',
+          words: num(txt(el.querySelector('dd.words'))), posted: Math.max(1, posted), total: Math.max(1, total), open: open || /progress/i.test(wipTitle),
+          summary: sum ? blockText(sum) : '', note: note ? txt(note) : '', updated: txt(el.querySelector('p.datetime'))
+        });
+      } catch (e) { /* skip one broken entry */ }
+    });
+    return out;
   }
   async function prepImg(u) {
     var isData = /^data:/i.test(u), im = null;
@@ -369,27 +416,31 @@
       if (t) { if (t.tagName === 'A') e.preventDefault(); act(t.dataset.imx, t); }
     });
     root.addEventListener('input', function (e) {
-      if (e.target.id === 'imx-q') { S.q = e.target.value; renderList(); }
+      if (e.target.id === 'imx-q') {
+        if (S.view === 'bulk' && S.bulk) { S.bulk.q = e.target.value; renderBulk(); }
+        else { S.q = e.target.value; renderList(); }
+      }
     });
     root.addEventListener('keydown', function (e) {
       if (e.target.id === 'imx-user' && e.key === 'Enter') { e.preventDefault(); act('alfind'); }
+      if (e.target.id === 'imx-link' && e.key === 'Enter') { e.preventDefault(); act('ao3link'); }
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('open')) close(); });
   }
   function open(kind) {
     if (!KINDS[kind]) return;
     ensure();
-    S.seq++; S.kind = kind; S.view = 'start'; S.items = []; S.q = ''; S.filter = 'all'; S.err = ''; S.ao3 = null; S.skipImgs = false;
+    S.seq++; S.kind = kind; S.view = 'start'; S.items = []; S.q = ''; S.filter = 'all'; S.err = ''; S.ao3 = null; S.bulk = null; S.skipImgs = false;
     root.classList.add('open'); root.setAttribute('aria-hidden', 'false');
     render();
     if (kind === 'anilist') setTimeout(function () { var i = $('#imx-user'); if (i && !i.value && root.classList.contains('open')) i.focus(); }, 320);
   }
   function close() {
     if (!root) return;
-    S.seq++; S.ao3 = null; S.items = [];
+    S.seq++; S.ao3 = null; S.bulk = null; S.items = [];
     root.classList.remove('open'); root.setAttribute('aria-hidden', 'true');
   }
-  function goStart(err) { S.seq++; S.view = 'start'; S.err = err || ''; S.ao3 = null; S.items = []; render(); }
+  function goStart(err) { S.seq++; S.view = 'start'; S.err = err || ''; S.ao3 = null; S.bulk = null; S.items = []; render(); }
   function busy(msg) { S.view = 'busy'; S.busyMsg = msg; render(); }
 
   function render() {
@@ -401,10 +452,12 @@
     else if (S.view === 'busy') h = '<div class="imx-busy"><div class="imx-spin"></div><div>' + esc(S.busyMsg) + '</div></div>';
     else if (S.view === 'pick') h = pickHtml();
     else if (S.view === 'review') h = reviewHtml();
+    else if (S.view === 'bulk') h = bulkHtml();
     body.innerHTML = h;
     body.scrollTop = 0;
     if (S.view === 'pick') renderList();
     if (S.view === 'review') { paintCovs(); paintTags(); }
+    if (S.view === 'bulk') renderBulk();
   }
   function startHtml() {
     var err = S.err ? '<p class="imx-err">' + esc(S.err) + '</p>' : '';
@@ -421,9 +474,14 @@
         '<button type="button" class="imx-go" data-imx="malfile">Choose the export file</button>' + err +
         '<p class="imx-fine">The file is read on your device and not uploaded. Once you pick a title, its cover and details are fetched for that one title only.</p>';
     }
-    return '<p class="imx-lede">On AO3 open the fic, choose Download, then HTML, and pick that file here. A locked fic works too, as long as you downloaded it yourself while logged in.</p>' +
+    return '<p class="imx-lede">Pick an HTML file from AO3. One fic: open it, choose Download, then HTML. Many fics at once: open My Bookmarks or History on a computer and save the page (Ctrl+S or Cmd+S).</p>' +
       '<button type="button" class="imx-go" data-imx="ao3file">Choose the HTML file</button>' + err +
-      '<p class="imx-fine">Nothing is uploaded. The file is read on your device, the details are taken out, and the story text is thrown away.</p>';
+      '<p class="imx-fine">Nothing is uploaded. The file is read on your device. Saving a Bookmarks or History page again later also brings in new chapters for fics you already have.</p>' +
+      '<div class="imx-sec"><h4>Or add one fic from its link</h4>' +
+      '<input id="imx-link" class="imx-in" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="archiveofourown.org/works/...">' +
+      '<button type="button" class="imx-go imx-alt" data-imx="ao3link">Add from this link</button>' +
+      '<button type="button" class="imx-go imx-alt" data-imx="ao3paste">Paste the link I copied</button>' +
+      '<p class="imx-fine">A link alone only saves the link and the fic id. Using Share from your browser (Android) fills in the title and author too.</p></div>';
   }
   function pickHtml() {
     var counts = {};
@@ -455,6 +513,148 @@
         '</span><span class="imx-chev">\u203a</span></button>';
     }).join('') + (rows.length > cap ? '<div class="imx-note">Showing the first ' + cap + '. Search to narrow it down.</div>' : '') : '<div class="imx-empty">Nothing matches.</div>';
     Array.prototype.forEach.call(root.querySelectorAll('.imx-chip'), function (c) { c.classList.toggle('on', c.dataset.f === S.filter); });
+  }
+
+  /* ---------- AO3 bulk screen (Bookmarks / History page) ---------- */
+  var BULK_ST = [['Want to Read (WTR)', 'Want to read'], ['Currently Reading', 'Reading'], ['Finished', 'Finished']];
+  function startBulk(list) {
+    var b = bridge(), sel = new Set(), exist = {};
+    list.forEach(function (it, i) {
+      var ex = null;
+      try { ex = b && b.ao3Lookup ? b.ao3Lookup(it.workId, it.title, it.author) : null; } catch (e) { ex = null; }
+      var want = it.open ? it.posted : it.total;
+      if (ex) { exist[i] = { title: ex.title, from: ex.pages, to: want, grow: want > ex.pages ? want - ex.pages : 0 }; if (exist[i].grow) sel.add(i); }
+      else sel.add(i);
+    });
+    S.bulk = { items: list, sel: sel, exist: exist, q: '', status: 'Want to Read (WTR)' };
+    S.view = 'bulk'; render();
+  }
+  function bulkHtml() {
+    var B = S.bulk, n = B.items.length, hasNew = B.items.some(function (_, i) { return !B.exist[i]; });
+    return '<p class="imx-lede">Found <b>' + n + '</b> fic' + (n === 1 ? '' : 's') + ' in this page. Untick any you don\u2019t want.</p>' +
+      '<div class="imx-bar"><input id="imx-q" class="imx-in" type="search" placeholder="Search these fics" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(B.q) + '"></div>' +
+      (hasNew ? '<div class="imx-sec-h"><h4>Add new fics as</h4></div><div class="imx-chips">' + BULK_ST.map(function (x) {
+        return '<button type="button" class="imx-chip' + (B.status === x[0] ? ' on' : '') + '" data-imx="bst" data-v="' + esc(x[0]) + '">' + x[1] + '</button>';
+      }).join('') + '</div>' : '') +
+      '<div class="imx-sec-h"><h4 id="imx-bcount"></h4><span><button type="button" data-imx="ball">All</button><button type="button" data-imx="bnone">None</button></span></div>' +
+      '<div class="imx-list"></div>' +
+      '<div class="imx-foot"><button type="button" class="imx-go" data-imx="bgo"></button></div>';
+  }
+  function renderBulk() {
+    var B = S.bulk, box = $('.imx-list'); if (!B || !box) return;
+    var q = B.q.trim().toLowerCase(), rows = [];
+    B.items.forEach(function (it, i) {
+      if (q && (it.title + ' ' + it.author + ' ' + it.fandoms.join(' ')).toLowerCase().indexOf(q) < 0) return;
+      rows.push(i);
+    });
+    var cap = 200;
+    box.innerHTML = rows.length ? rows.slice(0, cap).map(function (i) {
+      var it = B.items[i], ex = B.exist[i], on = B.sel.has(i);
+      var prog = it.open ? it.posted + ' ch so far' : it.total > 1 ? it.posted + '/' + it.total + ' ch' : '1 ch';
+      var line1 = [it.author, prog, it.words ? it.words.toLocaleString('en-US') + ' words' : ''].filter(Boolean).join(' \u00b7 ');
+      var tag = ex ? (ex.grow ? 'In your library \u00b7 +' + ex.grow + ' new chapter' + (ex.grow === 1 ? '' : 's') : 'In your library \u00b7 up to date') : 'New';
+      return '<button type="button" class="imx-row imx-brow' + (on ? ' on' : '') + '" data-imx="btog" data-i="' + i + '"><span class="imx-ck">' + (on ? '\u2713' : '') + '</span>' +
+        '<span class="imx-tx"><b>' + esc(it.title) + '</b><small>' + esc(line1) + '</small><em>' + esc(tag) + '</em></span></button>';
+    }).join('') + (rows.length > cap ? '<div class="imx-note">Showing the first ' + cap + '. Search to narrow it down.</div>' : '') : '<div class="imx-empty">Nothing matches.</div>';
+    var add = 0, upd = 0;
+    B.sel.forEach(function (i) { if (B.exist[i]) upd++; else add++; });
+    var c = $('#imx-bcount'); if (c) c.textContent = B.sel.size + ' of ' + B.items.length + ' selected';
+    var go = $('[data-imx="bgo"]');
+    if (go) {
+      var parts = []; if (add) parts.push('Add ' + add); if (upd) parts.push('Update ' + upd);
+      go.textContent = parts.length ? parts.join(' \u00b7 ') : 'Nothing selected'; go.disabled = !parts.length;
+    }
+    Array.prototype.forEach.call(root.querySelectorAll('[data-imx="bst"]'), function (c2) { c2.classList.toggle('on', c2.dataset.v === B.status); });
+  }
+  function bulkGo() {
+    var B = S.bulk, b = bridge(); if (!B || !b || !b.ao3Bulk) { goStart('Something went wrong on our side. Reload the app and try again.'); return; }
+    var picked = []; B.items.forEach(function (it, i) { if (B.sel.has(i)) picked.push(it); });
+    if (!picked.length) return;
+    var st = B.status;
+    close();
+    try { b.ao3Bulk(picked, st); } catch (e) { console.warn('ao3 bulk failed', e); toast('Something went wrong while adding those fics.'); }
+  }
+
+  /* ---------- quick add from a link / share / clipboard ---------- */
+  function quickAdd(raw, hint) {
+    var u = ao3Link(raw), b = bridge(); if (!u || !b) return false;
+    var ex = null; try { ex = b.ao3Lookup(u.id, '', ''); } catch (e) { ex = null; }
+    close();
+    if (ex) { toast('\u201c' + ex.title + '\u201d is already in your library.'); return true; }
+    var t = parseShareTitle(hint);
+    b.openAdd();
+    setTimeout(function () {
+      try {
+        b.apply({ title: t.title, author: t.author, total: 1, current: 0, status: 'Want to Read (WTR)', storyType: 'AO3', app: 'AO3', unit: 'chapters',
+          ao3: { id: u.id, url: u.url, syncedAt: Math.floor(Date.now() / 1000) },
+          note: t.title ? 'Filled in from the AO3 link. Check the title and author, then save.' : 'AO3 link saved. Type the title and author, then save.' });
+      } catch (e) { console.warn('ao3 quick add failed', e); }
+    }, 140);
+    return true;
+  }
+  async function pasteLink() {
+    var txt0 = '';
+    try { txt0 = await navigator.clipboard.readText(); } catch (e) { txt0 = ''; }
+    if (!ao3Link(txt0)) { S.err = txt0 ? 'There is no AO3 work link on your clipboard.' : "Couldn't read your clipboard. Paste the link into the box instead."; render(); return; }
+    quickAdd(txt0, '');
+  }
+  function clipBanner() {
+    var sheet = document.getElementById('fb-sheet'); if (!sheet || !sheet.classList.contains('open')) return;
+    if (document.getElementById('imx-clip')) return;
+    var read = navigator.clipboard && navigator.clipboard.readText; if (!read) return;
+    var go = function () {
+      navigator.clipboard.readText().then(function (t) {
+        var u = ao3Link(t); if (!u) return;
+        var seen = ''; try { seen = localStorage.getItem('markd_ao3_clip_seen') || ''; } catch (e) { /* ignore */ }
+        if (seen === u.id) return;
+        var b = bridge(), ex = null; try { ex = b && b.ao3Lookup(u.id, '', ''); } catch (e) { ex = null; }
+        if (ex) return;
+        var list = document.getElementById('fb-list'); if (!list || !list.parentNode || document.getElementById('imx-clip')) return;
+        var d = document.createElement('div'); d.id = 'imx-clip';
+        d.innerHTML = '<span>AO3 link on your clipboard</span><button type="button" data-c="add">Add it</button><button type="button" data-c="x" aria-label="Dismiss">\u2715</button>';
+        d.addEventListener('click', function (e) {
+          var k = e.target.getAttribute && e.target.getAttribute('data-c'); if (!k) return;
+          try { localStorage.setItem('markd_ao3_clip_seen', u.id); } catch (e2) { /* ignore */ }
+          d.remove();
+          if (k === 'add') quickAdd(t, '');
+        });
+        list.parentNode.insertBefore(d, list);
+      }).catch(function () { /* no permission or tab not focused: stay quiet */ });
+    };
+    /* Only look when the browser already allows it, so nobody gets a permission prompt they didn't ask for. */
+    try {
+      navigator.permissions.query({ name: 'clipboard-read' }).then(function (r) { if (r.state === 'granted') go(); }, function () { /* unsupported */ });
+    } catch (e) { /* unsupported */ }
+  }
+  function watchAddSheet() {
+    var sheet = document.getElementById('fb-sheet'); if (!sheet || sheet._imxWatch) return;
+    sheet._imxWatch = true;
+    var was = sheet.classList.contains('open');
+    new MutationObserver(function () {
+      var now = sheet.classList.contains('open');
+      if (now && !was) setTimeout(clipBanner, 350);
+      if (!now) { var d = document.getElementById('imx-clip'); if (d) d.remove(); }
+      was = now;
+    }).observe(sheet, { attributes: true, attributeFilter: ['class'] });
+  }
+  /* Android "Share to Markd.": the manifest sends ?share_url=...&share_title=... to the app */
+  function readIncomingShare() {
+    var raw = '', hint = '';
+    try {
+      var p = new URLSearchParams(location.search);
+      raw = [p.get('share_url'), p.get('share_text'), p.get('url'), p.get('text')].filter(Boolean).join(' ');
+      hint = p.get('share_title') || p.get('title') || '';
+    } catch (e) { return; }
+    if (!ao3Link(raw)) return;
+    try { history.replaceState({}, document.title, location.pathname + location.hash); } catch (e) { /* ignore */ }
+    var tries = 0, t = setInterval(function () {
+      var home = document.getElementById('home-view'), sp = document.getElementById('mk-splash');
+      var splashUp = sp && sp.offsetParent !== null && getComputedStyle(sp).display !== 'none' && getComputedStyle(sp).opacity !== '0';
+      if (++tries > 300) { clearInterval(t); return; }
+      if (!home || home.style.display !== 'flex' || splashUp || !bridge() || document.getElementById('mk-lifemail')) return;
+      clearInterval(t);
+      quickAdd(raw, hint);
+    }, 400);
   }
 
   /* ---------- AO3 review screen ---------- */
@@ -514,7 +714,7 @@
     anime: 'That looks like your anime list. Export your manga list from MyAnimeList instead.',
     bad: "That doesn't look like a MyAnimeList export file.",
     gz: "This browser can't open .gz files. Unzip it first, then choose the .xml file.",
-    notao3: "That doesn't look like an AO3 download. On AO3, use Download, then HTML."
+    notao3: "That doesn't look like an AO3 page. For one fic use Download, then HTML. For many, save your Bookmarks or History page."
   };
   function errMsg(e, fallback) {
     var m = e && e.message;
@@ -554,7 +754,13 @@
     var seq = ++S.seq;
     busy('Reading the file on your device\u2026');
     try {
-      var meta = parseAo3(await file.text());
+      var text = await file.text();
+      if (/class="[^"]*\bblurb\b/i.test(text) && !/id=["']preface["']/i.test(text)) {
+        var list = parseAo3List(text);
+        if (seq !== S.seq) return;
+        if (list.length) { startBulk(list); return; }
+      }
+      var meta = parseAo3(text);
       if (seq !== S.seq) return;
       var sel = new Set(); meta.tags.slice(0, 8).forEach(function (t, i) { sel.add(i); });
       S.skipImgs = false;
@@ -592,12 +798,20 @@
   }
   function useAo3() {
     var A = S.ao3; if (!A) return;
-    var M = A.meta, pick = A.pick >= 0 ? A.imgs[A.pick] : null;
+    var M = A.meta, pick = A.pick >= 0 ? A.imgs[A.pick] : null, br = bridge();
+    var ao3 = M.workId ? { id: M.workId, url: 'https://archiveofourown.org/works/' + M.workId, words: M.words || 0, wip: !!M.open, syncedAt: Math.floor(Date.now() / 1000) } : null;
+    /* A fic that is already on the shelf gets its chapters and word count refreshed instead of a second copy. */
+    var ex = null; try { ex = ao3 && br && br.ao3Lookup ? br.ao3Lookup(M.workId, '', '') : null; } catch (e) { ex = null; }
+    if (ex && br.ao3Bulk) {
+      close();
+      br.ao3Bulk([{ workId: M.workId, url: ao3.url, title: M.title, author: M.author, words: M.words, posted: M.posted, total: M.total, open: M.open, tags: [], fandoms: [], ships: [], rating: '', summary: M.summary }], 'Want to Read (WTR)');
+      return;
+    }
     var syn = M.summary + (M.words ? (M.summary ? '\n\n' : '') + M.words.toLocaleString('en-US') + ' words' : '');
     var keep = []; M.tags.forEach(function (t, i) { if (A.sel.has(i)) keep.push(t); });
     finish({
       title: M.title, author: M.author, synopsis: syn, year: M.year, total: M.total, current: 0, storyType: 'AO3', app: 'AO3', unit: 'chapters',
-      series: M.series, seriesNum: M.seriesNum, language: M.language, tropesRaw: keep, cover: pick ? (pick.data || pick.src) : ''
+      series: M.series, seriesNum: M.seriesNum, language: M.language, tropesRaw: keep, cover: pick ? (pick.data || pick.src) : '', ao3: ao3
     }, '');
   }
   function finish(meta, note) {
@@ -624,9 +838,18 @@
       case 'cov': if (A) { A.pick = +el.dataset.i; A.touched = true; paintCovs(); } break;
       case 'skipimg': S.skipImgs = true; if (A) { A.loading = false; if (!A.touched && A.imgs.length === 1) A.pick = 0; paintCovs(); } break;
       case 'ao3use': useAo3(); break;
+      case 'ao3link': { var li = $('#imx-link'), v = li ? li.value : ''; if (!ao3Link(v)) { S.err = 'That is not an AO3 work link. It should look like archiveofourown.org/works/12345.'; render(); break; } quickAdd(v, ''); break; }
+      case 'ao3paste': pasteLink(); break;
+      case 'btog': if (S.bulk) { var bi = +el.dataset.i; if (S.bulk.sel.has(bi)) S.bulk.sel.delete(bi); else S.bulk.sel.add(bi); renderBulk(); } break;
+      case 'bst': if (S.bulk) { S.bulk.status = el.dataset.v; renderBulk(); } break;
+      case 'ball': if (S.bulk) { S.bulk.items.forEach(function (x, bi2) { S.bulk.sel.add(bi2); }); renderBulk(); } break;
+      case 'bnone': if (S.bulk) { S.bulk.sel.clear(); renderBulk(); } break;
+      case 'bgo': bulkGo(); break;
       default: break;
     }
   }
 
-  window.MkImport = { open: open, close: close, _t: { parseMal: parseMal, parseAo3: parseAo3, squeeze: squeeze, alType: alType, flipName: flipName, cleanText: cleanText } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchAddSheet); else watchAddSheet();
+  readIncomingShare();
+  window.MkImport = { open: open, close: close, quickAdd: quickAdd, _t: { parseAo3List: parseAo3List, parseShareTitle: parseShareTitle, ao3Link: ao3Link, parseMal: parseMal, parseAo3: parseAo3, squeeze: squeeze, alType: alType, flipName: flipName, cleanText: cleanText } };
 })();
