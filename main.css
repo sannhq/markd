@@ -147,3 +147,6 @@ html.mk-lite .sh-vine{filter:none!important}
 #ao3-crop .ac-btns{display:flex;gap:10px;width:100%}
 #ao3-crop .ac-btns button{flex:1;min-height:46px;border-radius:14px;border:1.5px solid var(--border-soft);background:transparent;color:inherit;font:inherit;font-weight:800}
 #ao3-crop .ac-btns button[data-a="ok"]{background:var(--terracotta);border-color:var(--terracotta);color:#fff}
+
+/* AO3 detail: clickable fandom/relationship = dotted underline like on AO3 */
+.bd-ficlist button.bd-chip.bd-ao3-link{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
