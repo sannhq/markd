@@ -1,5 +1,5 @@
 {
-  "version": "1.4",
+  "version": "1.3",
   "notes": [
     "Scribble font is bigger and easier to read",
     "Locked Lifetime themes, fonts, stickers and shelf shapes are now dimmed with a padlock, no label",
@@ -12,13 +12,17 @@
     "Tree Branch shelf: all four planks are carved with the same wood grain as the branches",
     "Shelf: Tree Branch shelf now repaints far faster, so dragging stays smooth",
     "Shelf: ornaments show at their final size right away when you open it",
-    "Settings: new Device & Safety page with Lite mode, local copies of your library and a debug report"
+    "Settings: new Device & Safety page with Lite mode, local copies of your library and a debug report",
+    "Settings: new Feature Tour with short topics (Library, Shelf, Buddy Read, Blind Date and more) you can replay any time"
   ],
   "history": [
     {
-      "v": "1.4",
+      "v": "1.3",
       "date": "19 Dec 2026",
       "notes": [
+        "Lifetime: streak freeze capacity raised from 2 to 5",
+        "Lifetime: keeps your last 5 Google Drive backups, with a picker to restore an older one",
+        "1-Year: keeps your last 2 Google Drive backups",
         "Scribble font is bigger and easier to read",
         "Locked Lifetime themes, fonts, stickers and shelf shapes are now dimmed with a padlock, no label",
         "Shelf: tap a book and use the swap button to put another book in its place",
@@ -30,16 +34,8 @@
         "Tree Branch shelf: all four planks are carved with the same wood grain as the branches",
         "Shelf: Tree Branch shelf now repaints far faster, so dragging stays smooth",
         "Shelf: ornaments show at their final size right away when you open it",
-        "Settings: new Device & Safety page with Lite mode, local copies of your library and a debug report"
-      ]
-    },
-    {
-      "v": "1.3",
-      "date": "19 Dec 2026",
-      "notes": [
-        "Lifetime: streak freeze capacity raised from 2 to 5",
-        "Lifetime: keeps your last 5 Google Drive backups, with a picker to restore an older one",
-        "1-Year: keeps your last 2 Google Drive backups"
+        "Settings: new Device & Safety page with Lite mode, local copies of your library and a debug report",
+        "Settings: new Feature Tour with short topics (Library, Shelf, Buddy Read, Blind Date and more) you can replay any time"
       ]
     },
     {

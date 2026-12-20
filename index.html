@@ -131,7 +131,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@200..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Berkshire+Swash&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=DM+Sans:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Courier+Prime:wght@400;700&family=Cinzel:wght@500..800&family=Pirata+One&family=Fredoka:wght@500..700&family=Reenie+Beanie&family=La+Belle+Aurore&family=Space+Mono:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="main.css?v=shad3">
+  <link rel="stylesheet" href="main.css?v=shad4">
 <style>
 #log-session-view{background:rgba(38,20,13,.45)!important;justify-content:flex-end;overflow:hidden!important;z-index:60!important}
 .ls-sheet{background:var(--cream-bg);border-radius:26px 26px 0 0;padding:8px 20px calc(18px + var(--safe-bottom,0px));display:flex;flex-direction:column;gap:14px;max-height:94%;overflow-y:auto;animation:lsUp .26s ease;color:var(--choco-deep)}
@@ -2820,7 +2820,8 @@ html,body{height:100%}
 document.querySelectorAll("img").forEach(f);
 new MutationObserver(function(ms){for(var a=0;a<ms.length;a++){var ns=ms[a].addedNodes;for(var b=0;b<ns.length;b++){var n=ns[b];if(n.nodeType!==1)continue;if(n.tagName==="IMG")f(n);else if(n.getElementsByTagName){var l=n.getElementsByTagName("img");for(var c=0;c<l.length;c++)f(l[c])}}}}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}})();
 </script>
-<script type="module" src="app.js?v=life78"></script>
+<script src="tour.js?v=ft2"></script>
+<script type="module" src="app.js?v=life80"></script>
 
 <script src="importext.js?v=imx2"></script>
 <script src="extra.js?v=f5831ada"></script>
@@ -4253,43 +4254,60 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
 .mkt-tip h3{margin:0 0 6px;font-size:18px}.mkt-tip p{margin:0 0 14px;font-size:14px;line-height:1.45}
 .mkt-tip div{display:flex;justify-content:space-between;align-items:center}
 .mkt-tip button{font:700 14px var(--font-body);min-height:42px;border:0;border-radius:999px;cursor:pointer;background:none;color:inherit;padding:0 6px}
+.mkt-tip .mkt-chips{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px;margin:10px 0 0}.mkt-chips b{font:600 12px var(--font-body);padding:5px 10px;border-radius:999px;background:var(--cream-surface,#f3ead8)}
 .mkt-tip button[data-t="next"]{background:var(--choco-deep,#331c08);color:var(--cream-card,#fffaf0);padding:0 18px}
 </style>
 <script>
 (function () {
-  var K = "markd_tour_v2", get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  /* Markd. welcome / update tour. Three paths, each shown once:
+     "new" = first-time onboarding (Yearly, or Lifetime after the thank-you mail), ends with a pointer to Settings > Feature Tour
+     "upd" = people who already had the app and just got this update (what's new + Feature Tour pointer)
+     "seen" = done. Stored in markd_tour_v3, so people who finished the older tour still get the update tour once. */
+  var K = "markd_tour_v3", VER = "1.3", get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var set = function (v) { try { localStorage.setItem(K, v); return true; } catch (e) { return false; } };
-  var old = get("markd_tour_v12"), st = get(K);
+  var st = get(K), v2 = get("markd_tour_v2");
   try { localStorage.removeItem("markd_tour_v12"); } catch (e) {}
-  // "new" = belum pernah onboarding saat halaman dibuka (tour pemula), selain itu user lama (tour update). "seen" = selesai.
-  if (!st) { st = get("markd_c_onboarded") !== "1" ? "new" : old === "new" ? "seen" : "upd"; set(st); }
+  // belum pernah onboarding (atau tour pemula belum sempat tampil) = "new"; user lama yang belum lihat tour update ini = "upd"
+  if (!st) { st = (get("markd_c_onboarded") !== "1" || v2 === "new") ? "new" : "upd"; set(st); }
   if (st === "seen") return;
   var $ = function (q) { return document.querySelector(q); }, tap = function (q) { var e = $(q); if (e) e.click(); };
+  var shown = function (q) { var r = null; q.split(", ").some(function (s) { var e = $(s); if (e && e.getBoundingClientRect().height) { r = e; return true; } return false; }); return r; };
   function home() { var v = $("#mp-settings-view"); if (v && v.style.display === "flex") history.back(); setTimeout(function () { tap('[data-dock="home"]'); }, 120); }
   function lib() { tap('[data-dock="search"]'); }
   function recap() { tap('[data-dock="mypage"]'); setTimeout(function () { tap('[data-mp="tab"][data-v="recap"]'); }, 250); }
   function pass() { if ($(".mkp-code") && $(".mkp-code").getBoundingClientRect().height) return; tap('[data-dock="settings"]'); setTimeout(function () { tap('[data-ms="go"][data-v="pass"]'); }, 250); }
+  function shelf() { var v = $("#mp-settings-view"); if (v && v.style.display === "flex") history.back(); setTimeout(function () { tap('[data-dock="shelf"]'); }, 150); }
+  /* Settings main page (the menu), phone or wide screen */
+  function settings() {
+    var v = $("#mp-settings-view"), open = v && v.style.display === "flex";
+    if (!open) {
+      if (shown("#mp-gear")) tap("#mp-gear");
+      else if (shown('[data-dock="settings"]')) tap('[data-dock="settings"]');
+      else { tap('[data-dock="mypage"]'); setTimeout(function () { tap("#mp-gear"); }, 450); }
+    }
+    setTimeout(function () { if (!shown('[data-tour="start"]')) tap("#mp-set-back"); }, 450);
+  }
   var YR = '.rh-tile[data-v^="year"], [data-rc="open"][data-v^="year"], .rh-now';
   var CODE = [pass, ".mkp-code", "Your Activation Code ⚙️", "Here’s your code. Keep it safe, you’ll need it to unlock Markd. on a new device."];
   var DEV = [pass, '.mkp-code ~ h2 ~ .mp-glass, .mkp-code ~ h2 ~ div, .mkp-code ~ h2', "Manage Your Devices 📱", "See every device using your code and remove the ones you no longer use. Find it in Settings, Pass & Activation."];
+  var CHIPS = ["🚀 Start here", "📚 Library", "💌 Blind Date", "🪴 Shelf", "👯 Buddy Read", "📊 Stats & Recaps", "🛡️ Keep your data safe", "🎨 Make it yours"];
+  var chips = '<span class="mkt-chips">' + CHIPS.map(function (c) { return "<b>" + c + "</b>"; }).join("") + "</span>";
+  var MORE = [settings, '[data-tour="start"]', "Want to see more? 🧭", "Open Settings, then Feature Tour any time. Each topic takes about 30 seconds:" + chips];
   var S = st === "upd" ? [
-    [lib, "#library-search-input", "Search Beyond Your Library 🔍", "Looking for your next read? You can now search for any book or author, even if they aren't in your library yet."],
-    [home, "#btn-notif", "Your New Notification Hub 🔔", "Stay in the loop! All your updates, alerts, and activity now live right here in one place."],
-    [home, "#brh", "A Better Way to Buddy Read 📚", "We’ve given Buddy Read a fresh new look and upgraded how it works, making reading with friends smoother than ever."],
-    [recap, YR, "Refreshed Yearly Recap 📊", "Check out your reading stats with a brand-new design, plus a few behind-the-scenes bug fixes. It’s in My Page, Recap."],
-    [home, ".brh-lay", "New Spot for Home Layout 🎨", "Looking to switch up your view? Change Home Layout has moved right here for easier access."],
-    CODE, DEV
+    [settings, '#mp-set-nav [data-ms="go"][data-v="safety"], #mp-set-body [data-ms="go"][data-v="safety"]', "New: Device & Safety 🛡️", "Turn on Lite mode for a smoother app on slower phones, keep local copies of your library, and make a debug report if something looks off."],
+    [shelf, "#sh-edit", "A smoother Shelf 🪴", "Dragging books and ornaments feels much smoother. You can also tap a book to swap it, and give every tab its own shape and material."],
+    [home, '[data-dock="plus"]', "Add from AniList, MyAnimeList & AO3 ➕", "Tap +, then Add a book, and pick AniList, MyAnimeList or AO3 to bring a book in straight from there."],
+    [settings, '[data-tour="start"]', "Still confused? Try the Feature Tour 🧭", "There’s now a Feature Tour for anything that feels unclear. Open Settings, then Feature Tour, and pick a topic. Each one takes about 30 seconds."]
   ] : [
     [home, '[data-dock="plus"]', "Add Your First Book ➕", "Tap + to add a book or log your reading."],
     [home, '[data-home-sec="reading"]', "Track Your Progress 📖", "Books you’re reading show up here, ready for a quick page log."],
     [lib, "#library-search-input", "Your Library 🔍", "Search your books, or look up any new book or author."],
     [home, "#brh", "Read Together 📚", "Start a Buddy Read with up to 5 readers and chat spoiler-free."],
     [recap, YR, "Your Recaps 📊", "Your monthly and yearly reading recaps live in My Page, Recap."],
-    CODE, DEV
+    CODE, DEV, MORE
   ];
-  var i = -1, box;
+  var i = -1, box, run = 0;
   function done() { run++; removeEventListener("resize", draw); box.remove(); home(); }
-  var run = 0;
   function draw() {
     var n = ++run, s = S[i];
     if (!s) return paint(null, null);
@@ -4298,19 +4316,18 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
     var tries = 0;
     (function look() {
       if (n !== run) return;
-      var el = null;
-      s[1].split(", ").some(function (q) { var e = $(q); if (e && e.getBoundingClientRect().height) el = e; return !!el; });
+      var el = shown(s[1]);
       if (!el && ++tries < 20) return setTimeout(look, 150);
       if (el) el.scrollIntoView({ block: "center", inline: "nearest" });
-      setTimeout(function () { if (n === run) paint(s, el); }, 350);
+      setTimeout(function () { if (n === run) paint(s, shown(s[1]) || el); }, 350);
     })();
   }
   function paint(s, el) {
     var name = (get("markd_c_user_name") || "Reader").trim().split(" ")[0].replace(/[&<>"]/g, ""), r = el && el.getBoundingClientRect();
     if (r && !r.height) r = null;
     box.className = "mkt" + (r ? "" : " mid");
-    box.innerHTML = (r ? '<span class="mkt-hole"></span>' : "") + '<div class="mkt-tip" role="dialog" aria-modal="true"><h3>' + (s ? s[2] : st === "upd" ? "Welcome to v1.2, " + name + "! ✨" : "Welcome to Markd., " + name + "! ✨") + "</h3><p>"
-      + (s ? s[3] : st === "upd" ? "We’ve rolled out some fresh updates to upgrade your reading experience. Take a quick 30-second tour to see what’s new!" : "Take a quick tour to see where everything is.")
+    box.innerHTML = (r ? '<span class="mkt-hole"></span>' : "") + '<div class="mkt-tip" role="dialog" aria-modal="true"><h3>' + (s ? s[2] : st === "upd" ? "Welcome to v" + VER + ", " + name + "! ✨" : "Welcome to Markd., " + name + "! ✨") + "</h3><p>"
+      + (s ? s[3] : st === "upd" ? "We’ve rolled out some fresh updates. Take a quick 30-second tour to see what’s new!" : "Take a quick tour to see where everything is.")
       + '</p><div><button type="button" data-t="skip">' + (s ? "Skip tour" : "Skip") + '</button><button type="button" data-t="next">'
       + (!s ? "Take a Quick Tour" : i === S.length - 1 ? "Got It!" : "Next (" + (i + 1) + "/" + S.length + ")") + "</button></div></div>";
     if (!r) return;
@@ -4320,10 +4337,26 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
     if (y + th > innerHeight - 8) y = r.top - th - 16;
     t.top = Math.max(8, y) + "px";
   }
+  /* Lifetime: the thank-you animation and the "new mail" popup come first, the tour starts only after they close. */
+  function mailPending() {
+    if ($("#mk-lifemail")) return true;
+    var o = $("#md-confirm"); if (o && o.classList.contains("open")) return true;
+    try {
+      var l = JSON.parse(get("markd_license") || "null");
+      if (l && l.plan === "LIFETIME" && get("mk_lifemail_seen") !== String(l.code || "1")) return true;
+      var n = JSON.parse(get("markd_pass_notice") || "null");
+      if (n && n.type === "lifetime") return true;
+    } catch (e) {}
+    return false;
+  }
+  var t0 = 0, hold = 0;
   var wait = setInterval(function () {
     var home = document.getElementById("home-view"), sp = document.getElementById("mk-splash");
     if (!home || home.style.display !== "flex" || document.visibilityState !== "visible") return;
     if (sp && sp.offsetParent !== null) { var c = getComputedStyle(sp); if (c.display !== "none" && c.visibility !== "hidden" && c.opacity !== "0") return; }
+    if (!t0) t0 = Date.now();
+    if (mailPending() && Date.now() - t0 < 60000) { hold = Date.now() + 900; return; }   /* give the mail up to a minute to appear and be closed */
+    if (Date.now() < hold) return;
     clearInterval(wait);
     if (st === "new" && window.__mkLib && window.__mkLib().length) { set("seen"); return; }
     if (!set("seen")) return;

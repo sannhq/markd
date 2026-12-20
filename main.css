@@ -96,3 +96,33 @@ html.mk-lite .sh-vine{filter:none!important}
 .sf-snap>span{display:flex;flex-direction:column;gap:2px;min-width:0}
 .sf-snap b{font:700 13.5px var(--font-body);color:var(--choco-deep)}
 .sf-card .sf-btn{align-self:flex-start}
+
+/* v1.4.3: Settings pair of square cards (Version History + Feature Tour) */
+.mp-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.mp-duo-card{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:14px;aspect-ratio:1/.8;text-align:left;padding:15px;border-radius:24px;background:var(--cream-card);border:1px solid var(--border-soft);box-shadow:0 8px 24px rgba(var(--shadow-rgb),.05);color:var(--choco-deep);font-family:var(--font-body);cursor:pointer;min-width:0}
+.mp-duo-card:active{background:var(--cream-surface)}
+.mp-duo-card .ic{width:40px;height:40px;border-radius:13px;background:var(--cream-surface);display:grid;place-items:center;flex:none}
+.mp-duo-card .ic svg{width:19px;height:19px;fill:none;stroke:var(--choco-deep);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mp-duo-card .tx{display:block;min-width:0}
+.mp-duo-card b{display:block;font-size:14px}
+.mp-duo-card small{display:block;font-size:11.5px;line-height:1.35;color:var(--choco-muted);margin-top:3px}
+/* Feature Tour: arrow, progress and Back (look comes from the welcome tour's .mkt rules) */
+.mkt2 .mkt-tip{overflow:visible;left:0}
+.mkt2 .mkt-tip h3{font-family:var(--font-display,inherit)}
+.mkt2-arrow{position:absolute;width:16px;height:16px;border-radius:3px;transform:rotate(45deg);background:var(--cream-card,#fffaf0)}
+.mkt2-arrow.up{top:-7px}.mkt2-arrow.down{bottom:-7px}
+.mkt2-nav{gap:8px}
+.mkt2-pg{font:600 12px var(--font-body);opacity:.55;white-space:nowrap}
+.mkt2-btns{display:flex;gap:4px;align-items:center}
+.mkt2 .mkt-tip .mkt2-nav button[data-t="skip"]{opacity:.7;min-width:44px;text-align:left}
+/* Feature Tour: topic list */
+.mkt2 .mkt2-menu{overflow:auto;width:min(360px,calc(100vw - 32px));max-height:86vh}
+.mkt2-list{display:flex!important;flex-direction:column;gap:8px;margin:0 0 12px}
+.mkt2 .mkt2-topic{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 12px;border-radius:16px;background:var(--cream-surface,#f3ead8);border:1px solid var(--border-soft,transparent);color:var(--choco-deep,#331c08);text-align:left;font:inherit}
+.mkt2 .mkt2-topic .e{width:38px;height:38px;border-radius:12px;background:var(--cream-card,#fffaf0);display:grid;place-items:center;font-size:19px;flex:none}
+.mkt2 .mkt2-topic .tx{flex:1;min-width:0;display:block}
+.mkt2 .mkt2-topic b{display:block;font:700 14px var(--font-body)}
+.mkt2 .mkt2-topic small{display:block;font:500 12px/1.35 var(--font-body);opacity:.7;margin-top:2px}
+.mkt2 .mkt2-topic .ck{flex:none;font:700 16px var(--font-body);opacity:.5}
+.mkt2 .mkt2-topic.ok .ck{color:var(--terracotta,#c85a44);opacity:1}
+.mkt2 .mkt-tip .mkt2-nav button[data-t="close"],.mkt2 .mkt-tip .mkt2-nav button[data-t="topics"]{opacity:.7;min-width:44px;text-align:left}
