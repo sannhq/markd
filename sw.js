@@ -4,7 +4,7 @@
 // with no signal (or a very slow one) you get the last copy that loaded. Images, icons and the web fonts / libraries it uses are
 // kept after their first use and refreshed in the background.
 
-const APP_CACHE = "markd-app-v13";   // only caches named markd-app-* are managed here; "markd-meta" (reminders) and others are left alone
+const APP_CACHE = "markd-app-v15";   // only caches named markd-app-* are managed here; "markd-meta" (reminders) and others are left alone
 const PRECACHE = ["manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "badge-mono.png",
   "icons/apple-touch-icon.png", "a.webp", "b.webp", "c.webp", "d.webp", "e.webp"];
 const THIRD_PARTY = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", "unpkg.com"];
@@ -93,6 +93,7 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.origin === scope.origin) {
     if (!url.pathname.startsWith(scope.pathname) || url.pathname.endsWith("/sw.js")) return;
+    if (url.pathname.endsWith(".webmanifest")) return;   // always straight from the network, so Chrome sees the newest share_target / install info
     if (/\.(?:png|jpe?g|webp|svg|ico|gif|woff2?|ttf|css|js|webmanifest)$/i.test(url.pathname)) event.respondWith(staticSwr(event, req));
     return;
   }

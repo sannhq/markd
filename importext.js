@@ -474,7 +474,7 @@
         '<button type="button" class="imx-go" data-imx="malfile">Choose the export file</button>' + err +
         '<p class="imx-fine">The file is read on your device and not uploaded. Once you pick a title, its cover and details are fetched for that one title only.</p>';
     }
-    return '<p class="imx-lede">Pick an HTML file from AO3. One fic: open it, choose Download, then HTML. Many fics at once: open My Bookmarks or History on a computer and save the page (Ctrl+S or Cmd+S).</p>' +
+    return '<p class="imx-lede">Pick an HTML file from AO3. One fic: open it, choose Download, then HTML. Many fics at once: open My Bookmarks or History and save the page. On a computer use Ctrl+S or Cmd+S. In Chrome on Android use the \u22ee menu, then Download.</p>' +
       '<button type="button" class="imx-go" data-imx="ao3file">Choose the HTML file</button>' + err +
       '<p class="imx-fine">Nothing is uploaded. The file is read on your device. Saving a Bookmarks or History page again later also brings in new chapters for fics you already have.</p>' +
       '<div class="imx-sec"><h4>Or add one fic from its link</h4>' +
@@ -750,11 +750,38 @@
       goStart(errMsg(e, "Couldn't read that file. Export your manga list again and retry."));
     }
   }
+  /* Chrome on Android saves "Download page" as .mhtml: pull the HTML part out of it */
+  function mhtmlToHtml(text) {
+    if (!/^(?:From|Subject|MIME-Version|Date|Snapshot-Content-Location)\s*:/mi.test(text.slice(0, 2000)) || !/multipart\/related/i.test(text.slice(0, 4000))) return text;
+    var bm = text.match(/boundary="?([^"\r\n;]+)"?/i); if (!bm) return text;
+    var parts = text.split('--' + bm[1]);
+    for (var i = 0; i < parts.length; i++) {
+      var sp = parts[i].search(/\r?\n\r?\n/); if (sp < 0) continue;
+      var head = parts[i].slice(0, sp), body = parts[i].slice(sp).replace(/^\r?\n\r?\n/, '');
+      if (!/content-type:\s*text\/html/i.test(head)) continue;
+      var cs = (head.match(/charset="?([\w-]+)/i) || [])[1] || 'utf-8';
+      var enc = ((head.match(/content-transfer-encoding:\s*([\w-]+)/i) || [])[1] || '').toLowerCase();
+      var bytes;
+      if (enc === 'base64') { var bin = atob(body.replace(/\s+/g, '')); bytes = new Uint8Array(bin.length); for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k); }
+      else if (enc === 'quoted-printable') {
+        var q = body.replace(/=\r?\n/g, ''), out = [];
+        for (var j = 0; j < q.length; j++) {
+          var c = q.charCodeAt(j);
+          if (c === 61 && /^[0-9A-Fa-f]{2}$/.test(q.substr(j + 1, 2))) { out.push(parseInt(q.substr(j + 1, 2), 16)); j += 2; }
+          else if (c < 128) out.push(c);
+          else { var u = unescape(encodeURIComponent(q.charAt(j))); for (var m = 0; m < u.length; m++) out.push(u.charCodeAt(m)); }
+        }
+        bytes = new Uint8Array(out);
+      } else return body;
+      try { return new TextDecoder(cs).decode(bytes); } catch (e) { return new TextDecoder('utf-8').decode(bytes); }
+    }
+    return text;
+  }
   async function doAo3(file) {
     var seq = ++S.seq;
     busy('Reading the file on your device\u2026');
     try {
-      var text = await file.text();
+      var text = mhtmlToHtml(await file.text());
       if (/class="[^"]*\bblurb\b/i.test(text) && !/id=["']preface["']/i.test(text)) {
         var list = parseAo3List(text);
         if (seq !== S.seq) return;
@@ -829,7 +856,7 @@
       case 'back': goStart(); break;
       case 'alfind': doAniList(); break;
       case 'malfile': chooseFile('.xml,.gz,application/xml,text/xml,application/gzip,application/x-gzip', doMal); break;
-      case 'ao3file': chooseFile('.html,.htm,text/html', doAo3); break;
+      case 'ao3file': chooseFile('.html,.htm,.mhtml,.mht,text/html,multipart/related,message/rfc822', doAo3); break;
       case 'filter': S.filter = el.dataset.f; renderList(); break;
       case 'pick': pickItem(+el.dataset.i); break;
       case 'tag': if (A) { var i = +el.dataset.i; if (A.sel.has(i)) A.sel.delete(i); else A.sel.add(i); paintTags(); } break;
