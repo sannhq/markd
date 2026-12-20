@@ -1,55 +1,62 @@
 {
   "version": "1.3",
   "notes": [
-    "Scribble font is bigger and easier to read",
-    "Locked Lifetime themes, fonts, stickers and shelf shapes are now dimmed with a padlock, no label",
-    "Shelf: tap a book and use the swap button to put another book in its place",
-    "Shelf: every tab and collection can have its own shape and material",
-    "Shelf: ornaments set to In front now sit in front of the whole shelf",
-    "Tree Branch shelf redrawn: softer, more natural branches, and the built-in plants are gone",
-    "Shelf: dragging and moving books and ornaments is much smoother",
-    "Shelf: removing an ornament now asks you to confirm first",
-    "Tree Branch shelf: all four planks are carved with the same wood grain as the branches",
-    "Shelf: Tree Branch shelf now repaints far faster, so dragging stays smooth",
-    "Shelf: ornaments show at their final size right away when you open it",
-    "Settings: new Device & Safety page with Lite mode, local copies of your library and a debug report",
-    "Settings: new Feature Tour with short topics (Library, Shelf, Buddy Read, Blind Date and more) you can replay any time"
+    "Added 8 new stickers to the Plants category for your ornament shelf.",
+    "Improved the Shelf UI and overall user experience (UX).",
+    "Expanded the size slider limit for ornaments up to 500% (books remain capped at 200%).",
+    "Added metadata importing from AniList, MyAnimeList, and AO3 (HTML).",
+    "Added highlight and note importing from Kindle, as well as reading history importing from Libby.",
+    "Added a Version History log and an interactive Feature Tour.",
+    "Added a Device & Safety page in Settings.",
+    "Introduced Lite Mode for smoother and lighter app performance."
   ],
   "history": [
     {
       "v": "1.3",
-      "date": "19 Dec 2026",
-      "notes": [
-        "Lifetime: streak freeze capacity raised from 2 to 5",
-        "Lifetime: keeps your last 5 Google Drive backups, with a picker to restore an older one",
-        "1-Year: keeps your last 2 Google Drive backups",
-        "Scribble font is bigger and easier to read",
-        "Locked Lifetime themes, fonts, stickers and shelf shapes are now dimmed with a padlock, no label",
-        "Shelf: tap a book and use the swap button to put another book in its place",
-        "Shelf: every tab and collection can have its own shape and material",
-        "Shelf: ornaments set to In front now sit in front of the whole shelf",
-        "Tree Branch shelf redrawn: softer, more natural branches, and the built-in plants are gone",
-        "Shelf: dragging and moving books and ornaments is much smoother",
-        "Shelf: removing an ornament now asks you to confirm first",
-        "Tree Branch shelf: all four planks are carved with the same wood grain as the branches",
-        "Shelf: Tree Branch shelf now repaints far faster, so dragging stays smooth",
-        "Shelf: ornaments show at their final size right away when you open it",
-        "Settings: new Device & Safety page with Lite mode, local copies of your library and a debug report",
-        "Settings: new Feature Tour with short topics (Library, Shelf, Buddy Read, Blind Date and more) you can replay any time"
+      "date": "December 19, 2026",
+      "sections": [
+        {
+          "title": "Main Updates (All Tiers)",
+          "notes": [
+            "Added 8 new stickers to the Plants category for your ornament shelf.",
+            "Improved the Shelf UI and overall user experience (UX).",
+            "Expanded the size slider limit for ornaments up to 500% (books remain capped at 200%).",
+            "Added metadata importing from AniList, MyAnimeList, and AO3 (HTML).",
+            "Added highlight and note importing from Kindle, as well as reading history importing from Libby.",
+            "Added a Version History log and an interactive Feature Tour.",
+            "Added a Device & Safety page in Settings.",
+            "Introduced Lite Mode for smoother and lighter app performance."
+          ]
+        },
+        {
+          "title": "Yearly Pass",
+          "notes": [
+            "Added a 7-day reminder notification before your pass expires, giving you time to download your backups or plan an upgrade.",
+            "Streamlined Lifetime upgrades: you can now switch your status directly from Settings > Pass & Activation."
+          ]
+        },
+        {
+          "title": "Lifetime Pass",
+          "notes": [
+            "Added 3 new ornament shelf categories: Gothic, Coquette, and Cottagecore.",
+            "Increased the Streak Freeze limit to 5.",
+            "Increased the Backup History limit to 5.",
+            "Increased the Device Limit to 5.",
+            "Added 3 new profile stickers: Phantom Opera, Patisserie, and Fairy.",
+            "Added 3 new fonts: Bubble, Scribble, and Autograph.",
+            "Added 4 new themes: Buttercup, Peony, Hellebore, and Dahlia.",
+            "Added 1 new shelf style: Tree Shelf."
+          ]
+        }
       ]
     },
     {
       "v": "1.2",
-      "date": "18 Dec 2026",
+      "date": "December 11, 2026",
       "notes": [
-        "Pass reminder 7 days before your 1-Year Pass ends",
-        "Renewals and Lifetime upgrades apply by themselves, no sign-out needed",
-        "When a pass ends, Markd. stays open in read-only mode and export keeps working",
-        "New Version History page in Settings",
-        "Install Markd. to your Home Screen from a small card at the bottom",
-        "Add from AniList, MyAnimeList and AO3 now opens properly",
-        "4 exclusive Lifetime themes (Peony, Buttercup, Hellebore, Dahlia)",
-        "3 exclusive Lifetime font styles (Bubble, Scribble, Autograph)"
+        "Improved the Buddy Read system and UI.",
+        "Added catalog search to the Library so you can now find more books and authors.",
+        "Added a notification button (?) to the Home screen."
       ]
     }
   ]
