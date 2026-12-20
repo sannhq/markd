@@ -477,8 +477,8 @@
         '<button type="button" class="imx-go" data-imx="malfile">Choose the export file</button>' + err +
         '<p class="imx-fine">The file is read on your device and not uploaded. Once you pick a title, its cover and details are fetched for that one title only.</p>';
     }
-    return '<p class="imx-lede">Pick an HTML file from AO3. One fic: open it, choose Download, then HTML. Many fics at once: open My Bookmarks or History and save the page. On a computer use Ctrl+S or Cmd+S. In Chrome on Android use the \u22ee menu, then Download.</p>' +
-      '<button type="button" class="imx-go" data-imx="ao3file">Choose the HTML file</button>' + err +
+    return '<p class="imx-lede">Pick HTML or MHTML files from AO3. You can select up to 50 files at once, and mix single fics with Bookmarks or History pages. One fic: open it, choose Download, then HTML. Many fics: open My Bookmarks or History and save the page. On a computer use Ctrl+S or Cmd+S. In Chrome on Android use the \u22ee menu, then Download.</p>' +
+      '<button type="button" class="imx-go" data-imx="ao3file">Choose HTML or MHTML file(s)</button>' + err +
       '<p class="imx-fine">Nothing is uploaded. The file is read on your device. Saving a Bookmarks or History page again later also brings in new chapters for fics you already have.</p>' +
       '<div class="imx-sec"><h4>Or add one fic from its link</h4>' +
       '<input id="imx-link" class="imx-in" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="archiveofourown.org/works/...">' +
@@ -520,7 +520,7 @@
 
   /* ---------- AO3 bulk screen (Bookmarks / History page) ---------- */
   var BULK_ST = [['Want to Read (WTR)', 'Want to read'], ['Currently Reading', 'Reading'], ['Finished', 'Finished']];
-  function startBulk(list) {
+  function startBulk(list, src) {
     var b = bridge(), sel = new Set(), exist = {};
     list.forEach(function (it, i) {
       var ex = null;
@@ -529,12 +529,12 @@
       if (ex) { exist[i] = { title: ex.title, from: ex.pages, to: want, grow: want > ex.pages ? want - ex.pages : 0 }; if (exist[i].grow) sel.add(i); }
       else sel.add(i);
     });
-    S.bulk = { items: list, sel: sel, exist: exist, q: '', status: 'Want to Read (WTR)' };
+    S.bulk = { items: list, sel: sel, exist: exist, q: '', status: 'Want to Read (WTR)', src: src || 'this page' };
     S.view = 'bulk'; render();
   }
   function bulkHtml() {
     var B = S.bulk, n = B.items.length, hasNew = B.items.some(function (_, i) { return !B.exist[i]; });
-    return '<p class="imx-lede">Found <b>' + n + '</b> fic' + (n === 1 ? '' : 's') + ' in this page. Untick any you don\u2019t want.</p>' +
+    return '<p class="imx-lede">Found <b>' + n + '</b> fic' + (n === 1 ? '' : 's') + ' in ' + esc(B.src || 'this page') + '. Untick any you don\u2019t want.</p>' +
       '<div class="imx-bar"><input id="imx-q" class="imx-in" type="search" placeholder="Search these fics" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(B.q) + '"></div>' +
       (hasNew ? '<div class="imx-sec-h"><h4>Add new fics as</h4></div><div class="imx-chips">' + BULK_ST.map(function (x) {
         return '<button type="button" class="imx-chip' + (B.status === x[0] ? ' on' : '') + '" data-imx="bst" data-v="' + esc(x[0]) + '">' + x[1] + '</button>';
@@ -709,6 +709,13 @@
     document.body.appendChild(inp);
     inp.click();
   }
+  function chooseFiles(accept, handler) {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = accept; inp.multiple = true; inp.style.display = 'none';
+    inp.addEventListener('change', function () { var fs = inp.files ? Array.prototype.slice.call(inp.files) : []; inp.remove(); if (fs.length) handler(fs); });
+    document.body.appendChild(inp);
+    inp.click();
+  }
   var ERR = {
     nouser: "I couldn't find that AniList user. Check the spelling and try again.",
     private: 'That AniList list is private. Make it public in your AniList settings, then try again.',
@@ -802,6 +809,45 @@
       goStart(errMsg(e, "Couldn't read that file. Try downloading the fic as HTML again."));
     }
   }
+  var MAX_FILES = 50;
+  function itemFromSingle(M) {
+    return { workId: M.workId, url: 'https://archiveofourown.org/works/' + M.workId, title: M.title, author: M.author || 'Anonymous',
+      fandoms: M.fandoms || [], ships: M.ships || [], tags: M.tags || [], rating: M.rating || '', words: M.words || 0,
+      posted: Math.max(1, M.posted || 1), total: Math.max(1, M.total || 1), open: !!M.open, summary: M.summary || '', note: '', updated: '',
+      series: M.series || '', seriesNum: M.seriesNum || '', language: M.language || '', year: M.year || '' };
+  }
+  async function doAo3Many(files) {
+    var seq = ++S.seq, over = files.length > MAX_FILES;
+    if (over) files = files.slice(0, MAX_FILES);
+    var byId = {}, order = [], bad = 0, noId = 0;
+    try {
+      for (var f = 0; f < files.length; f++) {
+        if (seq !== S.seq) return;
+        busy('Reading file ' + (f + 1) + ' of ' + files.length + '\u2026');
+        await new Promise(function (r) { setTimeout(r, 0); });
+        try {
+          var text = mhtmlToHtml(await files[f].text());
+          var isList = /class="[^"]*\bblurb/i.test(text) && !/id=["']preface["']/i.test(text);
+          var found = isList ? parseAo3List(text) : [itemFromSingle(parseAo3(text))];
+          if (!found.length) { bad++; continue; }
+          found.forEach(function (it) {
+            if (!it.workId) { noId++; return; }
+            if (!byId[it.workId]) { byId[it.workId] = it; order.push(it.workId); }
+            else if (!isList) { byId[it.workId] = it; }   /* a full fic file beats a list line */
+          });
+        } catch (e) { bad++; }
+      }
+    } catch (e) { if (seq !== S.seq) return; goStart(errMsg(e, "Couldn't read those files.")); return; }
+    if (seq !== S.seq) return;
+    var list = order.map(function (id) { return byId[id]; });
+    if (!list.length) { goStart("I couldn't find any AO3 fics in those files. Choose HTML or MHTML files saved from AO3."); return; }
+    startBulk(list, files.length + (files.length === 1 ? ' file' : ' files'));
+    var notes = [];
+    if (over) notes.push('Only the first ' + MAX_FILES + ' files were read.');
+    if (bad) notes.push(bad + (bad === 1 ? ' file' : ' files') + " couldn't be read.");
+    if (noId) notes.push(noId + (noId === 1 ? ' fic' : ' fics') + ' without an AO3 work id ' + (noId === 1 ? 'was' : 'were') + ' skipped.');
+    if (notes.length) setTimeout(function () { toast(notes.join(' ')); }, 250);
+  }
   async function pickItem(i) {
     var it = S.items[i]; if (!it) return;
     var seq = ++S.seq, d = null, soft = '';
@@ -859,7 +905,7 @@
       case 'back': goStart(); break;
       case 'alfind': doAniList(); break;
       case 'malfile': chooseFile('.xml,.gz,application/xml,text/xml,application/gzip,application/x-gzip', doMal); break;
-      case 'ao3file': chooseFile('.html,.htm,.mhtml,.mht,text/html,multipart/related,message/rfc822', doAo3); break;
+      case 'ao3file': chooseFiles('.html,.htm,.mhtml,.mht,text/html,multipart/related,message/rfc822', function (fs) { if (fs.length === 1) doAo3(fs[0]); else doAo3Many(fs); }); break;
       case 'filter': S.filter = el.dataset.f; renderList(); break;
       case 'pick': pickItem(+el.dataset.i); break;
       case 'tag': if (A) { var i = +el.dataset.i; if (A.sel.has(i)) A.sel.delete(i); else A.sel.add(i); paintTags(); } break;
