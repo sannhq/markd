@@ -4761,7 +4761,7 @@ const g=window.goToPhase;window.goToPhase=n=>{if(n===13)set(false);g(n)};
 <script>(()=>{/* DATA CONTOH */
 const $=id=>document.getElementById(id),head=(k,t,p)=>`<header class="card-header"><span class="card-kicker">${k}</span><h2 class="card-title">${t}</h2>${p?`<p class="card-subtitle">${p}</p>`:''}</header>`;
 const C=['#4f6b60','#8a4636','#485a6e','#c9a152','#5c3f63','#a35d45','#35304f','#53768a'];
-const old=MK.prevTitles,now=MK.nowTitles;
+const old=MK.prevTitles,now=MK.nowTitles.slice(-8);
 const pile=(cls,a,y)=>`<div class="pile ${cls}">${a.map((t,i)=>`<button data-t="${t} · ${y}" style="left:${(i%4)*13}px;bottom:${i<4?0:17}px;z-index:${i<4?2:1};background:${C[i]};color:#fff;rotate:${(i%4-1.5)*4}deg">${t}</button>`).join('')}</div>`;
 const sc=$('phase-7');
 sc.innerHTML='<div class="fit"><div>'+head('04 · the scale','More pages,<br>deeper hours.','A quiet measure of how far your reading carried you.')+`<div onclick="event.stopPropagation()"><div class="scl"><img class="a" src="TIMB1.webp" alt="Scale"><img class="b" src="TIMB2.webp" alt="">${pile('pl',old,MK.y-1)}${pile('pr',now,MK.y)}</div><p class="cap" aria-live="polite"></p><div class="nums"><div style="--d:1s">${MK.pn} → ${MK.n}<small>BOOKS</small></div><div style="--d:1.2s">${MK.pp.toLocaleString()} → ${MK.pages.toLocaleString()}<small>PAGES</small></div><div style="--d:1.4s">${MK.audio}<small>AUDIOBOOKS</small></div></div><p class="cap poem">The weight of stories whispered into commutes, walks, and quiet hours.</p></div></div></div>`;
@@ -5352,5 +5352,6 @@ function setRow(row,k){const c=row.querySelector('.cv'),n=c.cloneNode();delete n
 try{const P=JSON.parse(localStorage.getItem('markd-picks-'+MK.y))||{};rows.forEach((row,i)=>{const k=MK.all.find(b=>b.title===P.r?.[i]);k&&setRow(row,k)})}catch{}
 new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});paint();
 })();</script>
+<style>#tower-scroll>:first-child{margin-top:auto!important}#tower-scroll>:last-child{margin-bottom:auto!important}</style>
 </body>
 </html>
