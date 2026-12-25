@@ -3172,7 +3172,7 @@ i.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/20
         `;
         el.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (b.fmt === 'ebook' || b.fmt === 'physical' || b.fmt === 'audiobook') {
+          if (b.fmt === 'ebook' || b.fmt === 'physical' || b.fmt === 'audiobook' || b.fmt === 'online') {
             toggleFormat(b.fmt);
           } else {
             activeFormat = null;
@@ -5147,7 +5147,7 @@ const T={y:MK.y,card,n:MK.n,pages:MK.pages,avg:+MK.avg||0,topG:MK.topG,books:TB.
 const slide=(n,kind)=>{const s=document.getElementById('phase-'+n);s.className='phase wtx';s.innerHTML='<canvas width="1080" height="1920"></canvas>';
 const cv=s.firstChild,cx=cv.getContext('2d');let id=0;
 /* kartu 11 & 12: angka romawi di atas diganti kicker angka biasa, gaya sama dgn kartu 01-10 */
-const paint=cx.fillText.bind(cx),kick=n===15?'11 · YOUR CARD':'12 · THE RECAP';
+const paint=cx.fillText.bind(cx),kick=n===15?'':'12 · THE RECAP';
 cx.fillText=(t,x,y,...r)=>{if(y<340&&/^[IVX]+$/.test(t)){cx.save();cx.font="400 34px 'Space Mono',monospace";cx.letterSpacing='8px';cx.textAlign='center';paint(kick,540,y);cx.restore()}else paint(t,x,y,...r)};
 const run=()=>{const sl=wtSlidesTarot(T).find(q=>q.k===kind);const t0=performance.now();const f=()=>{if(currentPhase!==n)return;cx.clearRect(0,0,1080,1920);sl.f(cx,T,(performance.now()-t0)/1e3);if(n===15&&wtImgOk['A_'+MK.card]){cx.save();cx.font="400 34px 'Space Mono',monospace";cx.letterSpacing='8px';cx.textAlign='center';cx.fillStyle='#fff3e0';cx.shadowColor='#000a';cx.shadowBlur=8;paint(kick,540,190);cx.restore()}id=requestAnimationFrame(f)};f()};
 const prev=window.goToPhase;window.goToPhase=m=>{cancelAnimationFrame(id);prev(m);if(m>=14)document.getElementById('story-progress').classList.remove('visible');if(m===n)run()}};
@@ -5191,10 +5191,10 @@ const g=window.goToPhase;window.goToPhase=n=>{g(n);if(n===7)p.querySelector('.ca
 /* DATA CONTOH */
 const books=MK.top.slice(0,3).map((b,i)=>[b.title,b.author,Math.round(b.r),MKC(i)]),authors=MK.authors.slice(0,3);
 const s=document.getElementById('phase-16');s.className='phase';
-s.innerHTML='<div class="aura"><i style="--c:#6d3fa8;--x:-32%;--y:-28%;--t:5s"></i><i style="--c:#a8456f;--x:34%;--y:8%;--t:6.5s"></i><i style="--c:#b8813f;--x:-18%;--y:34%;--t:7.5s"></i><i style="--c:#2f5f7a;--x:26%;--y:-36%;--t:8.5s"></i></div><div class="prn"><div class="slot"></div><div class="mouth"><div class="paper"><div class="k">12 · THE RECAP</div><h2>${MK.y} Reads</h2><div class="ln"></div>'
+s.innerHTML='<div class="aura"><i style="--c:#6d3fa8;--x:-32%;--y:-28%;--t:5s"></i><i style="--c:#a8456f;--x:34%;--y:8%;--t:6.5s"></i><i style="--c:#b8813f;--x:-18%;--y:34%;--t:7.5s"></i><i style="--c:#2f5f7a;--x:26%;--y:-36%;--t:8.5s"></i></div><div class="prn"><div class="slot"></div><div class="mouth"><div class="paper"><div class="k">12 · THE RECAP</div><h2>'+MK.y+' Reads</h2><div class="ln"></div>'
 +books.map(b=>`<div class="bk"><div class="cv" style="background:${b[3]}">${b[0]}</div><div>Title: ${b[0]}<br>by ${b[1]}<br>My Rating:<div class="st">${'★'.repeat(b[2])}</div></div></div>`).join('')
 +'<div class="ln"></div><div class="k">TOP AUTHORS</div><div class="row">'+authors.map(a=>`<div><b>${a[0]}</b>${a[1]} books</div>`).join('')
-+'</div><div class="ln"></div><div class="row two"><div>MOST GENRE<b>${MK.topG}</b></div><div>AVG RATING<b>${MK.avg} ★</b></div></div></div></div></div>';
++'</div><div class="ln"></div><div class="row two"><div>MOST GENRE<b>'+MK.topG+'</b></div><div>AVG RATING<b>'+MK.avg+' ★</b></div></div></div></div></div>';
 const w=s.querySelector('.prn'),fit=()=>{const h=s.clientHeight;if(h)w.style.scale=Math.min(1.25,s.clientWidth/300,(h-56)/w.offsetHeight)};
 const g=window.goToPhase;window.goToPhase=n=>{g(n);w.classList.remove('go');if(n===16){fit();void w.offsetWidth;w.classList.add('go')}};
 addEventListener('resize',fit)})();</script>
@@ -5230,21 +5230,62 @@ if(n===2)replayOpening();else if(n===3)goToPhase(2);else goToUnsealStage();
 <script>/* background CSS: placeholder hanya kalau filenya tidak ada */
 for(const [n,sel,ph] of [["F1", "#phase-4,#phase-9", "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 640' preserveAspectRatio='none'%3E%3Crect width='360' height='640' fill='%232b3f57'/%3E%3Cg fill='none' stroke='%23d9b56a'%3E%3Crect x='6' y='6' width='348' height='628' rx='16' stroke-width='8'/%3E%3Cellipse cx='180' cy='320' rx='160' ry='296' stroke-width='2'/%3E%3C/g%3E%3Ctext x='180' y='612' text-anchor='middle' font-family='monospace' font-size='12' fill='%23d9b56a'%3EF1.webp%3C/text%3E%3C/svg%3E"], ["F2", "#phase-5,#phase-8", "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 640' preserveAspectRatio='none'%3E%3Crect width='360' height='640' fill='%23163020'/%3E%3Cg fill='none' stroke='%23d9b56a'%3E%3Crect x='6' y='6' width='348' height='628' rx='16' stroke-width='8'/%3E%3Cellipse cx='180' cy='320' rx='160' ry='296' stroke-width='2'/%3E%3C/g%3E%3Ctext x='180' y='612' text-anchor='middle' font-family='monospace' font-size='12' fill='%23d9b56a'%3EF2.webp%3C/text%3E%3C/svg%3E"], ["F3", "#phase-6", "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 640' preserveAspectRatio='none'%3E%3Crect width='360' height='640' fill='%23755069'/%3E%3Cg fill='none' stroke='%23d9b56a'%3E%3Crect x='6' y='6' width='348' height='628' rx='16' stroke-width='8'/%3E%3Cellipse cx='180' cy='320' rx='160' ry='296' stroke-width='2'/%3E%3C/g%3E%3Ctext x='180' y='612' text-anchor='middle' font-family='monospace' font-size='12' fill='%23d9b56a'%3EF3.webp%3C/text%3E%3C/svg%3E"], ["F4", "#phase-7", "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 640' preserveAspectRatio='none'%3E%3Crect width='360' height='640' fill='%231b2119'/%3E%3Cg fill='none' stroke='%23d9b56a'%3E%3Crect x='6' y='6' width='348' height='628' rx='16' stroke-width='8'/%3E%3Cellipse cx='180' cy='320' rx='160' ry='296' stroke-width='2'/%3E%3C/g%3E%3Ctext x='180' y='612' text-anchor='middle' font-family='monospace' font-size='12' fill='%23d9b56a'%3EF4.webp%3C/text%3E%3C/svg%3E"], ["F5", "#phase-11", "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 640' preserveAspectRatio='none'%3E%3Crect width='360' height='640' fill='%234f1c1a'/%3E%3Cg fill='none' stroke='%23d9b56a'%3E%3Crect x='6' y='6' width='348' height='628' rx='16' stroke-width='8'/%3E%3Cellipse cx='180' cy='320' rx='160' ry='296' stroke-width='2'/%3E%3C/g%3E%3Ctext x='180' y='612' text-anchor='middle' font-family='monospace' font-size='12' fill='%23d9b56a'%3EF5.webp%3C/text%3E%3C/svg%3E"], ["F6", "#phase-12", "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 640' preserveAspectRatio='none'%3E%3Crect width='360' height='640' fill='%234a1c2a'/%3E%3Cg fill='none' stroke='%23d9b56a'%3E%3Crect x='6' y='6' width='348' height='628' rx='16' stroke-width='8'/%3E%3Cellipse cx='180' cy='320' rx='160' ry='296' stroke-width='2'/%3E%3C/g%3E%3Ctext x='180' y='612' text-anchor='middle' font-family='monospace' font-size='12' fill='%23d9b56a'%3EF6.webp%3C/text%3E%3C/svg%3E"], ["F7", "#phase-13", "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 640' preserveAspectRatio='none'%3E%3Crect width='360' height='640' fill='%232c1e38'/%3E%3Cg fill='none' stroke='%23d9b56a'%3E%3Crect x='6' y='6' width='348' height='628' rx='16' stroke-width='8'/%3E%3Cellipse cx='180' cy='320' rx='160' ry='296' stroke-width='2'/%3E%3C/g%3E%3Ctext x='180' y='612' text-anchor='middle' font-family='monospace' font-size='12' fill='%23d9b56a'%3EF7.webp%3C/text%3E%3C/svg%3E"], ["SUN1", ".sunx .sunbig", "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' viewBox='0 0 520 520'%3E%3Crect x='3' y='3' width='514' height='514' rx='14' fill='%23ffffff14' stroke='%23d9b56a' stroke-width='3' stroke-dasharray='10 8'/%3E%3Ctext x='260.0' y='260.0' text-anchor='middle' font-family='monospace' font-size='57' fill='%23f2cd78'%3ESUN1.webp%3C/text%3E%3C/svg%3E"], ["MIRROR1", ".mface", "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='1135' viewBox='0 0 500 1135'%3E%3Crect x='3' y='3' width='494' height='1129' rx='14' fill='%23ffffff14' stroke='%23d9b56a' stroke-width='3' stroke-dasharray='10 8'/%3E%3Ctext x='250.0' y='567.5' text-anchor='middle' font-family='monospace' font-size='55' fill='%23f2cd78'%3EMIRROR1.webp%3C/text%3E%3C/svg%3E"]]){const i=new Image();i.onerror=()=>{const c=document.createElement('style');c.textContent=sel+'{background-image:url("'+ph+'")!important}';document.body.appendChild(c)};i.src=n+'.webp'}</script>
 <div id="mk-share" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:200;display:none;gap:8px">
-<button type="button" data-a="share">Share</button><button type="button" data-a="save">Download</button></div>
+<button type="button" data-a="share" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/></svg></button><button type="button" data-a="save" aria-label="Download"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg></button></div>
 <style>#mk-share button{font:700 12px 'Space Mono',monospace;padding:10px 16px;border-radius:999px;border:1px solid #d0a376;background:#161215;color:#f2ebe1}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
 (()=>{const bar=document.getElementById('mk-share');
 const sync=()=>{const p=document.querySelector('.phase.active');bar.style.display=p&&+p.id.split('-')[1]>=4?'flex':'none'};
 new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});sync();
-bar.addEventListener('click',async e=>{e.stopPropagation();const a=e.target.dataset.a;if(!a)return;const t=e.target,label=t.textContent;t.textContent='...';
+bar.addEventListener('click',async e=>{e.stopPropagation();const t=e.target.closest('button');if(!t)return;const a=t.dataset.a,label=t.innerHTML;t.textContent='…';
 try{const p=document.querySelector('.phase.active');
 const c=await html2canvas(document.querySelector('.table-frame'),{scale:3,useCORS:true,backgroundColor:'#161215',ignoreElements:n=>n.id==='mk-share'||n.classList.contains('top-reset-btn')});
 const blob=await new Promise(r=>c.toBlob(r,'image/png'));const f=new File([blob],'markd-tarot-'+p.id+'.png',{type:'image/png'});
 if(a==='share'&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
 else{const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=f.name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),8000)}
-}catch(x){if(x.name!=='AbortError')alert('Gagal membuat gambar, coba lagi.')}t.textContent=label})})();
+}catch(x){if(x.name!=='AbortError')alert('Gagal membuat gambar, coba lagi.')}t.innerHTML=label})})();
 </script>
 <script>setIntroName(MK.name);{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(/your 2026|^\s*2026\s*$|· 2026/i.test(n.data))n.data=n.data.replace('2026',MK.y)}</script>
+<style>
+#mk-share{left:auto!important;transform:none!important;bottom:auto!important;right:90px;top:calc(20px + env(safe-area-inset-top,0px))}
+#mk-share button{width:32px;height:32px;padding:6px!important}#mk-share svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gbtn{display:none!important}#phase-4{background-color:#13231d!important}
+#phase-10 .constellation-web,#phase-10 .constellation-line-main,#phase-10 .trace-line-live{display:none!important}
+.mkimg{background-size:cover!important;background-position:center!important}.mkimg>*{visibility:hidden}
+#frame .t1 .stack div.mkimg,.pile button.mkimg{color:#fff!important;text-shadow:0 1px 3px #000,0 0 6px #000}
+.pile button.mkimg,#frame #phase-16 .cv.mkimg{font-size:0!important;text-indent:-99px}
+#frame #phase-13 .mface{background-size:auto 52%!important;background-position:top center!important;background-repeat:no-repeat!important;filter:none}
+#frame #phase-13 .mglass{left:-20px!important;top:54%!important;width:230px!important;height:46%!important;border-radius:0!important;overflow:visible!important;background:none!important;justify-content:flex-start}
+#frame #phase-13 .mglass::after,#frame #phase-13 .mglass i{display:none}
+#frame #phase-13 .mglass h3,#frame #phase-13 .mglass p,#frame #phase-13 .mglass p span{color:#f5ead9!important;-webkit-text-fill-color:#f5ead9}
+#frame #phase-13 .mglass p{display:grid;grid-template-columns:28px 1fr;column-gap:8px;align-items:center;text-align:left;width:200px;font-size:12px!important}
+#frame #phase-13 .mglass p em{grid-row:span 2;width:28px;height:40px;border-radius:3px}
+.mkhint{font:italic 9px Fraunces,serif;text-align:center;color:#8a7d70;margin:4px 0}
+#frame #phase-16 .bk{cursor:pointer}
+#mkpick{position:fixed;inset:0;z-index:300;background:#0e0b0df2;overflow:auto;padding:16px}
+#mkpick button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid #ffffff22;color:#f2ebe1;padding:8px 0;text-align:left;font:13px Fraunces,serif}
+#mkpick em{flex:none;width:34px;height:50px;border-radius:3px}
+</style>
+<script>(()=>{
+const text=(e,q)=>e.querySelector(q)?.textContent;
+const T=[['.stamp-cover',e=>text(e,'.stamp-title')],['.t1 .stack div',e=>e.textContent],['.t1 .cv',e=>text(e,'b')],['.pile button',e=>(e.dataset.t||'').replace(/ · \d{4}$/,'')],['.bookend-cover',e=>text(e,'.bookend-cover-title')],['.fan-cover',e=>text(e,'.fan-cover-title')],['.v8 .fan div',e=>e.textContent],['.sunx button',e=>text(e,'b')],['#phase-16 .bk .cv',e=>e.textContent]];
+const paint=()=>{
+T.forEach(([q,f])=>document.querySelectorAll(q).forEach(e=>{if(e.dataset.cv!==undefined)return;const c=MK.cv[(f(e)||'').trim()];if(!c)return;e.dataset.cv=1;e.style.cssText+=';'+c.s;if(c.u)e.classList.add('mkimg')}));
+document.querySelectorAll('#phase-13 .mglass p').forEach(p=>{if(p.querySelector('em'))return;const c=MK.cv[p.firstChild.textContent.trim()],e=document.createElement('em');if(c){e.style.cssText=c.s;e.className='mkimg'}p.prepend(e)});
+document.querySelectorAll('.dot-star-node').forEach(g=>{const m=MK.moods[g.dataset.idx],c=m&&MK.cv[m.title],r=g.querySelector('.star-mini-cover rect');if(!c||!c.u||!r||g.querySelector('image'))return;const im=document.createElementNS('http://www.w3.org/2000/svg','image');for(const k of ['x','y','width','height'])im.setAttribute(k,r.getAttribute(k));im.setAttribute('href',c.u);im.setAttribute('preserveAspectRatio','xMidYMid slice');r.parentNode.appendChild(im)});
+};
+// vessel: tiga format teratas
+const N={physical:'physical',ebook:'e-book',audiobook:'audiobook',online:'online'};
+document.querySelectorAll('#phase-5 button[data-fmt]').forEach((b,i)=>{const [k,p]=MK.fmtTop[i];b.dataset.fmt=k;b.textContent=N[k]+' · '+p+'%';b.onclick=e=>{e.stopPropagation();toggleFormat(k)}});
+const other=[...document.querySelectorAll('#phase-5 p')].find(e=>e.textContent.includes('unset formats'));if(other)other.textContent='Other or unset: '+Math.max(0,100-MK.fmtTop.slice(0,3).reduce((a,x)=>a+x[1],0))+'%.';
+// magician: tap kiri/kanan
+const tap=window.handleCardTap;window.handleCardTap=e=>{if(currentPhase===9){const r=document.querySelector('.phase.active').getBoundingClientRect(),d=(e.clientX-r.left)/r.width<.3?-1:1,n=activeGenreIdx+d;if(n>=0&&n<MK.genres.length)return selectMagicianGenre(n,true)}tap(e)};
+// recap: ganti buku
+const rows=[...document.querySelectorAll('#phase-16 .bk')];
+if(rows.length){const h=document.createElement('div');h.className='mkhint';h.dataset.html2canvasIgnore='';h.textContent='tap a book to swap it';rows[0].before(h)}
+rows.forEach(row=>row.onclick=e=>{e.stopPropagation();const p=document.createElement('div');p.id='mkpick';p.onclick=x=>{x.stopPropagation();const b=x.target.closest('button');if(b){const k=MK.all[b.dataset.i],c=row.querySelector('.cv'),n=c.cloneNode();delete n.dataset.cv;n.classList.remove('mkimg');n.textContent=k.title;c.replaceWith(n);const d=row.lastElementChild;d.innerHTML='Title: '+k.title+'<br>by '+k.author+'<br>My Rating:<div class="st">'+('★'.repeat(Math.round(k.r))||'not rated')+'</div>';paint()}p.remove()};
+MK.all.forEach((k,i)=>{const b=document.createElement('button');b.dataset.i=i;const c=MK.cv[k.title];b.innerHTML='<em></em><span>'+k.title+'<br><small>'+k.author+'</small></span>';if(c)b.firstChild.style.cssText=c.s;p.appendChild(b)});document.body.appendChild(p)});
+new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});paint();
+})();</script>
 </body>
 </html>

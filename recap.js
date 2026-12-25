@@ -268,7 +268,7 @@ function wtFit(){const e=document.querySelector("#wt-view .wt-stage"),t=e&&e.fir
 function tarotOpen(y){if(document.getElementById("mk-tarot"))return;const d=wtData(y);if(!d.n){showToast("Nothing to read for this period yet.");return}
 const clean=v=>String(v||"").replace(/</g,"‹").replace(/>/g,"›"),M=MP_MONTHS_FULL,bk=x=>({title:clean(x.title),author:clean(x.author)}),
 es=[...d.es].sort((p,q)=>p.d-q.d),top=[...d.es].sort((p,q)=>q.r-p.r),B=d.books,pct=(n,t)=>t?Math.round(n/t*100):0,
-kind=b=>/audio/i.test(b.format||"")?"audiobook":/e-?book|kindle|digital/i.test(b.format||"")?"ebook":/hard|paper|physical|print/i.test(b.format||"")?"physical":"other",
+kind=b=>{const f=String(b.selectedFormat||b.format||"");return/audio/i.test(f)?"audiobook":/e-?book|kindle|digital/i.test(f)?"ebook":/online|web/i.test(f)?"online":/hard|paper|physical|print/i.test(f)?"physical":"other"},
 cnt=k=>es.filter(x=>kind(x.b)===k).length,all=mpEntries(),prev=all.filter(x=>x.d.getFullYear()===y-1),times={};
 all.filter(x=>x.d.getFullYear()<=y).forEach(x=>times[x.b.id]=(times[x.b.id]||0)+1);
 const stay=B.filter(b=>times[b.id]>1).slice(0,3).map(b=>[clean(b.title),"read "+times[b.id]+"×"]),
@@ -277,7 +277,8 @@ bi=Math.max(0,M.indexOf(d.bm)),heat=Array.from({length:new Date(y,bi+1,0).getDat
 felt=f=>B.find(b=>(b.readLogs||[]).some(l=>(l.feelings||[]).includes(f)))||{},none=[["—","nothing yet"]],
 end=x=>({...bk(x.b),month:M[x.d.getMonth()].slice(0,3)});
 window.__tarotBooks=es.map(x=>({...bk(x.b),pages:wtPg(x.b)||0,rating:x.r||0}));
-window.__tarot={y,n:d.n,pages:d.pages,best:d.best,days:d.days,bm:d.bm,bmN:d.bmN,bmDays:heat.filter(Boolean).length,fd:d.fd||"—",heat,
+window.__tarot={cv:Object.fromEntries([...prev.map(x=>x.b),...B].map(b=>[clean(b.title),{s:renderCoverStyle(b),u:b.coverUrl||""}])),
+all:top.map(x=>({...bk(x.b),r:x.r||0})),fmtTop:["physical","ebook","audiobook","online"].map(k=>[k,pct(cnt(k),es.length)]).sort((p,q)=>q[1]-p[1]),y,n:d.n,pages:d.pages,best:d.best,days:d.days,bm:d.bm,bmN:d.bmN,bmDays:heat.filter(Boolean).length,fd:d.fd||"—",heat,
 name:clean(__RX.currentDisplayName||"Reader"),avg:d.avg?d.avg.toFixed(1):"–",five:d.es.filter(x=>x.r>=5).length,
 year:Array.from({length:365},(_,i)=>d.read.has(mpDay(new Date(y,0,i+1,12)))),
 fmt:{ebook:pct(cnt("ebook"),es.length),physical:pct(cnt("physical"),es.length),audiobook:pct(cnt("audiobook"),es.length),other:pct(cnt("other"),es.length)},audio:cnt("audiobook"),
@@ -289,8 +290,8 @@ author:clean(d.tA[0]?.[0]||"—"),an:0,ap:0,ab:[],authors:d.tA.slice(0,3).map(([
 stayed:stay.length?stay:none,gone:gone.length?gone:none,pn:prev.length,pp:prev.reduce((s,x)=>s+(wtPg(x.b)||0),0),
 prevTitles:prev.slice(-4).map(x=>clean(x.b.title)),nowTitles:es.slice(-8).map(x=>clean(x.b.title)),card:d.card.key};
 {const A=B.filter(b=>b.author===d.tA[0]?.[0]);Object.assign(window.__tarot,{an:A.length,ap:A.reduce((s,b)=>s+(wtPg(b)||0),0),ab:A.slice(0,5).map(b=>clean(b.title))})}
-const w=document.createElement("div");w.id="mk-tarot";w.style.cssText="position:fixed;inset:0;z-index:9999;background:#0e0b0d";
-w.innerHTML='<iframe src="tarot.html?v=4" allow="web-share" style="width:100%;height:100%;border:0"></iframe><button type="button" aria-label="Close" style="position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:8px;width:36px;height:36px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:18px">✕</button>';
+const w=document.createElement("div");w.id="mk-tarot";setTimeout(()=>{const f=w.querySelector("iframe"),show=()=>setTimeout(()=>f.style.opacity=1,150);f.addEventListener("load",show);setTimeout(show,6000)});w.style.cssText="position:fixed;inset:0;z-index:9999;background:#0e0b0d";
+w.innerHTML='<iframe src="tarot.html?v=5" allow="web-share" style="width:100%;height:100%;border:0;opacity:0;transition:opacity .35s"></iframe><button type="button" aria-label="Close" style="position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:8px;width:36px;height:36px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:18px">✕</button>';
 const back=e=>{e.stopImmediatePropagation();removeEventListener("popstate",back,!0);w.remove()};
 history.pushState({mkApp:1,mkTarot:1},"");addEventListener("popstate",back,!0);
 w.querySelector("button").onclick=()=>history.back();document.body.appendChild(w)}
