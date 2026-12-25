@@ -4444,13 +4444,18 @@ document.getElementById('phase-11').innerHTML=`<div class="v8"><h2>VI<br>Fate ke
 </style>
 <script>
 (()=>{
-const fit=()=>document.querySelectorAll('.phase-card.active').forEach(s=>{
- let o=s.querySelector(':scope>.fit');
- if(!o){o=document.createElement('div');o.className='fit';const i=document.createElement('div');
-  [...s.children].filter(c=>!c.matches('.card-replay-link')).forEach(c=>i.appendChild(c));o.appendChild(i);s.appendChild(o);}
- const i=o.firstChild;i.style.transform='none';
- const k=s.id==='phase-4'?1:Math.min(1,o.clientHeight/i.scrollHeight,o.clientWidth/i.scrollWidth);i.style.transform=`scale(${k})`;});
-const g=window.goToPhase;window.goToPhase=n=>{g(n);fit();setTimeout(fit,700);setTimeout(fit,1800)};
+let q=0;
+const run=()=>{q=0;document.querySelectorAll('.phase-card.active').forEach(sec=>{
+ let o=sec.querySelector(':scope>.fit');
+ if(!o){o=document.createElement('div');o.className='fit';const d=document.createElement('div');[...sec.children].filter(c=>!c.matches('.card-replay-link')).forEach(c=>d.appendChild(c));o.appendChild(d);sec.appendChild(o)}
+ const i=o.firstElementChild;if(sec.id==='phase-4'||!o.clientHeight)return;
+ i.style.transform='none';i.style.height='auto';
+ const W=o.clientWidth,H=o.clientHeight,base=i.getBoundingClientRect(),z=base.width/(i.offsetWidth||1)||1,mid=base.left+base.width/2;
+ let half=1;i.querySelectorAll('*').forEach(e=>{if(e.children.length&&!e.matches('button,.mobj,.scl,.sunx,.wheel-outer-wrap'))return;if(e.closest('svg')&&e.tagName!=='svg')return;const r=e.getBoundingClientRect();if(r.width)half=Math.max(half,(mid-r.left)/z,(r.right-mid)/z)});
+ const k=Math.min(1.25,H/i.scrollHeight,W/2/half);
+ i.style.height=H/k+'px';i.style.justifyContent='space-evenly';i.style.transform='scale('+k+')';});};
+const fit=()=>{if(!q)q=requestAnimationFrame(run)};
+const g=window.goToPhase;window.goToPhase=n=>{g(n);run();setTimeout(fit,900)};
 addEventListener('resize',fit);
 })();
 </script><style>#phase-11{background-image:url("F5.webp")!important}#phase-7{background-image:url("F4.webp")!important}
@@ -5250,25 +5255,26 @@ else{const l=document.createElement('a');l.href=URL.createObjectURL(f);l.downloa
 .t1>*{flex:none!important}#frame .t1 .stack{flex:1 1 0!important;min-height:0!important}
 #frame .t1 .info.has-cover{flex-direction:row;height:128px}
 #phase-5 .fit>div,#phase-8 .fit>div,#phase-12 .fit>div{scale:1!important}
-.phase-card:not(#phase-4) .fit{top:9%;bottom:8%}
+.phase-card:not(#phase-4):not(#phase-10) .fit{top:10%;bottom:9%;left:14%;right:14%}
+#frame #phase-13 .mface{background:url("MIRROR1.webp") center/auto 100% no-repeat!important}
+#draw-btn,.dot.active{background:var(--glow,#d0a376)!important}
+#phase-2 button:not(.pouch-item):not(#draw-btn):not(.dot),#mk-share button,.top-reset-btn{border-color:var(--glow,#d0a376)!important;color:var(--glow,#d0a376)!important}
 .v8 .fan div.mkimg{font-size:0!important}
 #frame #phase-16 .prn{top:50%;translate:-50% -50%;transform-origin:center}
 .emerging-card-back{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
 .pouch-item.pos-0,.pouch-item.pos-0.is-claimed{border-color:transparent!important;background:none!important;box-shadow:none!important;filter:drop-shadow(0 0 22px var(--glow,#6fa8e0)) drop-shadow(0 0 48px var(--glow,#6fa8e0))!important}
 </style><script>(()=>{
-/* isi penuh kartu: cari skala terbesar yang masih muat */
-const fill=()=>document.querySelectorAll('.phase-card.active:not(#phase-4)>.fit').forEach(o=>{const i=o.firstElementChild,W=o.clientWidth,H=o.clientHeight;if(!H)return;
-i.style.cssText+=';height:auto;transform:none';let lo=.6,hi=1.6;for(let n=0;n<9;n++){const k=(lo+hi)/2;i.style.width=W/k+'px';(i.scrollHeight*k<=H&&i.scrollWidth*k<=W+1)?lo=k:hi=k}
-i.style.width=W/lo+'px';i.style.height=H/lo+'px';i.style.flexShrink=0;i.style.justifyContent='space-evenly';i.style.transform='scale('+lo+')'});
-const g=window.goToPhase;window.goToPhase=n=>{g(n);if(n===9&&MK.genres.length)selectMagicianGenre(0,true);[30,760,1900].forEach(t=>setTimeout(fill,t))};addEventListener('resize',()=>setTimeout(fill,30));
+const g=window.goToPhase;window.goToPhase=n=>{g(n);if(n===9){activeGenreIdx=0;renderMagicianFan(true)}};
 /* genre asli di astrolabe */
-magicianWorlds.splice(Math.max(1,MK.genres.length));buildAstrolabeSvg();
+const N=Math.max(1,Math.min(3,MK.genres.length));magicianWorlds.splice(N);buildAstrolabeSvg();renderMagicianFan(false);
+document.querySelector('.astrolabe-wrap').onclick=null;
 const sub=document.querySelector('#phase-10 .card-subtitle');if(sub)sub.textContent='Swipe across the stars to trace your '+MK.moodKind+'. Percentages show the share of your finished books.';
-/* aura mengikuti warna pouch */
-const P=[[/blue|chapel/i,'#5b9bd5','#2e5c9a','#2f7d86'],[/rose|pink|heart|velvet|blush/i,'#f07aa8','#b23a6b','#d9698f'],[/fortune|purple|plum|violet/i,'#9a6be0','#5b2f96','#b45fc0'],[/./,'#d0a35f','#8a5a2c','#9a3f46']];
-const tint=()=>{const n=document.getElementById('pouch-name').textContent,c=P.find(p=>p[0].test(n));document.getElementById('frame').style.setProperty('--glow',c[1]);document.querySelectorAll('.aura-intro').forEach(a=>{if(a.closest('#phase-1'))return;a.style.animation='none';a.querySelectorAll('i').forEach((x,j)=>x.style.setProperty('--c',c[1+j%3]))})};
+/* aura + tombol mengikuti warna pouch */
+const P=[[/blue/i,'#7db8ec','#2e5c9a','#2f7d86'],[/rose/i,'#f59ac0','#b23a6b','#d9698f'],[/plum/i,'#d9707f','#6e1423','#8f2436'],[/./,'#b79af0','#5b2f96','#b45fc0']];
+const tint=()=>{const c=P.find(p=>p[0].test(document.getElementById('pouch-name').textContent)),r=document.documentElement.style;r.setProperty('--glow',c[1]);document.querySelectorAll('.aura-intro').forEach(a=>{if(a.closest('#phase-1'))return;a.style.animation='none';a.querySelectorAll('i').forEach((x,j)=>x.style.setProperty('--c',j%2?c[3]:c[2]))})};
 new MutationObserver(tint).observe(document.getElementById('pouch-name'),{childList:true,characterData:true,subtree:true});tint();
-})();</script>
+})();
+</script>
 <script>setIntroName(MK.name);{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(/your 2026|^\s*2026\s*$|· 2026/i.test(n.data))n.data=n.data.replace('2026',MK.y)}</script>
 <style>
 #mk-share{left:auto!important;transform:none!important;bottom:auto!important;right:90px;top:calc(20px + env(safe-area-inset-top,0px))}
@@ -5291,12 +5297,11 @@ const paint=()=>{
 T.forEach(([q,f])=>document.querySelectorAll(q).forEach(e=>{if(e.dataset.cv!==undefined)return;const c=MK.cv[(f(e)||'').trim()];if(!c)return;e.dataset.cv=1;e.style.cssText+=';'+c.s;if(c.u)e.classList.add('mkimg')}));
 document.querySelectorAll('.dot-star-node').forEach(g=>{const m=MK.moods[g.dataset.idx],c=m&&MK.cv[m.title],r=g.querySelector('.star-mini-cover rect');if(!c||!c.u||!r||g.querySelector('image'))return;const im=document.createElementNS('http://www.w3.org/2000/svg','image');for(const k of ['x','y','width','height'])im.setAttribute(k,r.getAttribute(k));im.setAttribute('href',c.u);im.setAttribute('preserveAspectRatio','xMidYMid slice');r.parentNode.appendChild(im)});
 };
-// vessel: tiga format teratas
-const N={physical:'physical',ebook:'e-book',audiobook:'audiobook',online:'online'};
-document.querySelectorAll('#phase-5 button[data-fmt]').forEach((b,i)=>{const [k,p]=MK.fmtTop[i];b.dataset.fmt=k;b.textContent=N[k]+' · '+p+'%';b.onclick=e=>{e.stopPropagation();toggleFormat(k)}});
+// vessel: tiga story type teratas
+document.querySelectorAll('#phase-5 button[data-fmt]').forEach((b,i)=>{const x=MK.fmtTop[i];if(!x){b.style.display='none';return}const [k,p]=x;b.dataset.fmt=k;b.textContent=k+' · '+p+'%';b.onclick=e=>{e.stopPropagation();toggleFormat(k)}});
 const other=[...document.querySelectorAll('#phase-5 p')].find(e=>e.textContent.includes('unset formats'));if(other)other.textContent='Other or unset: '+Math.max(0,100-MK.fmtTop.slice(0,3).reduce((a,x)=>a+x[1],0))+'%.';
 // magician: tap kiri/kanan
-const tap=window.handleCardTap;window.handleCardTap=e=>{if(currentPhase===9){const r=document.querySelector('.phase.active').getBoundingClientRect(),d=(e.clientX-r.left)/r.width<.3?-1:1,n=activeGenreIdx+d;if(n>=0&&n<MK.genres.length)return selectMagicianGenre(n,true)}tap(e)};
+const tap=window.handleCardTap;window.handleCardTap=e=>{if(currentPhase===9){const r=document.querySelector('.phase.active').getBoundingClientRect(),d=(e.clientX-r.left)/r.width<.3?-1:1,n=activeGenreIdx+d;if(n>=0&&n<magicianWorlds.length)return selectMagicianGenre(n,true)}tap(e)};
 // recap: ganti buku
 const rows=[...document.querySelectorAll('#phase-16 .bk')];
 if(rows.length){const h=document.createElement('div');h.className='mkhint';h.dataset.html2canvasIgnore='';h.textContent='tap a book to swap it';rows[0].before(h)}
