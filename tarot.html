@@ -5345,8 +5345,11 @@ const tap=window.handleCardTap;window.handleCardTap=e=>{if(currentPhase===9){con
 // recap: ganti buku
 const rows=[...document.querySelectorAll('#phase-16 .bk')];
 if(rows.length){const h=document.createElement('div');h.className='mkhint';h.dataset.html2canvasIgnore='';h.textContent='tap a book to swap it';rows[0].before(h)}
-rows.forEach(row=>row.onclick=e=>{e.stopPropagation();const p=document.createElement('div');p.id='mkpick';p.onclick=x=>{x.stopPropagation();const b=x.target.closest('button');if(b){const k=MK.all[b.dataset.i],c=row.querySelector('.cv'),n=c.cloneNode();delete n.dataset.cv;n.classList.remove('mkimg');n.textContent=k.title;c.replaceWith(n);const d=row.lastElementChild;d.innerHTML='Title: '+k.title+'<br>by '+k.author+'<br>My Rating:<div class="st">'+('★'.repeat(Math.round(k.r))||'not rated')+'</div>';paint()}p.remove()};
+rows.forEach(row=>row.onclick=e=>{e.stopPropagation();const p=document.createElement('div');p.id='mkpick';p.onclick=x=>{x.stopPropagation();const b=x.target.closest('button');if(b){const k=MK.all[b.dataset.i];try{const key='markd-picks-'+MK.y,P=JSON.parse(localStorage.getItem(key))||{};(P.r||(P.r={}))[rows.indexOf(row)]=k.title;localStorage.setItem(key,JSON.stringify(P))}catch{}setRow(row,k)}p.remove()};
+
 MK.all.forEach((k,i)=>{const b=document.createElement('button');b.dataset.i=i;const c=MK.cv[k.title];b.innerHTML='<em></em><span>'+k.title+'<br><small>'+k.author+'</small></span>';if(c)b.firstChild.style.cssText=c.s;p.appendChild(b)});document.body.appendChild(p)});
+function setRow(row,k){const c=row.querySelector('.cv'),n=c.cloneNode();delete n.dataset.cv;n.classList.remove('mkimg');n.textContent=k.title;c.replaceWith(n);const d=row.lastElementChild;d.innerHTML='Title: '+k.title+'<br>by '+k.author+'<br>My Rating:<div class="st">'+('★'.repeat(Math.round(k.r))||'not rated')+'</div>';paint()}
+try{const P=JSON.parse(localStorage.getItem('markd-picks-'+MK.y))||{};rows.forEach((row,i)=>{const k=MK.all.find(b=>b.title===P.r?.[i]);k&&setRow(row,k)})}catch{}
 new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});paint();
 })();</script>
 </body>
