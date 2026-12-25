@@ -277,17 +277,19 @@ bi=Math.max(0,M.indexOf(d.bm)),heat=Array.from({length:new Date(y,bi+1,0).getDat
 felt=f=>B.find(b=>(b.readLogs||[]).some(l=>(l.feelings||[]).includes(f)))||{},none=[["—","nothing yet"]],
 end=x=>({...bk(x.b),month:M[x.d.getMonth()].slice(0,3)});
 window.__tarotBooks=es.map(x=>({...bk(x.b),pages:wtPg(x.b)||0,rating:x.r||0}));
+const sty=x=>clean(x.b.selectedStoryType||"Unset"),stc={};es.forEach(x=>{stc[sty(x)]=(stc[sty(x)]||0)+1});
+const st3=Object.entries(stc).filter(a=>a[0]!=="Unset").sort((p,q)=>q[1]-p[1]).slice(0,3),stSum=st3.reduce((t,a)=>t+a[1],0),stamps=st3.flatMap(([k,n])=>es.filter(x=>sty(x)===k).slice(-Math.max(1,Math.round(n/stSum*12)))).slice(0,12);
 window.__tarot={cv:Object.fromEntries([...prev.map(x=>x.b),...B].map(b=>[clean(b.title),{s:renderCoverStyle(b),u:b.coverUrl||""}])),
-all:top.map(x=>({...bk(x.b),r:x.r||0})),fmtTop:["physical","ebook","audiobook","online"].map(k=>[k,pct(cnt(k),es.length)]).sort((p,q)=>q[1]-p[1]),y,n:d.n,pages:d.pages,best:d.best,days:d.days,bm:d.bm,bmN:d.bmN,bmDays:heat.filter(Boolean).length,fd:d.fd||"—",heat,
+all:top.map(x=>({...bk(x.b),r:x.r||0})),fmtTop:st3.map(([k,n])=>[k,pct(n,es.length)]),y,n:d.n,pages:d.pages,best:d.best,days:d.days,bm:d.bm,bmN:d.bmN,bmDays:heat.filter(Boolean).length,fd:d.fd||"—",heat,
 name:clean(__RX.currentDisplayName||"Reader"),avg:d.avg?d.avg.toFixed(1):"–",five:d.es.filter(x=>x.r>=5).length,
 year:Array.from({length:365},(_,i)=>d.read.has(mpDay(new Date(y,0,i+1,12)))),
 fmt:{ebook:pct(cnt("ebook"),es.length),physical:pct(cnt("physical"),es.length),audiobook:pct(cnt("audiobook"),es.length),other:pct(cnt("other"),es.length)},audio:cnt("audiobook"),
-fmtBooks:es.slice(-12).map(x=>({...bk(x.b),fmt:kind(x.b)})),
+fmtBooks:stamps.map(x=>({...bk(x.b),fmt:sty(x)})),
 genres:d.g5.map(([g,n])=>({label:clean(g),n,pct:pct(n,B.length),books:B.filter(b=>(b.genres||[]).includes(g)).slice(0,3).map(bk)})),
-topG:clean(d.topG||"—"),moods:(d.mood.top||[]).map(([f,n])=>({label:clean(f),pct:pct(n,d.mood.n),...bk(felt(f))})),
+topG:clean(d.topG||"—"),...(()=>{const c={},first={};d.es.forEach(x=>{new Set((x.b.readLogs||[]).flatMap(l=>l.feelings||[])).forEach(f=>{c[f]=(c[f]||0)+1;first[f]||(first[f]=x.b)})});let k="vibes",r=Object.entries(c).sort((p,q)=>q[1]-p[1]);if(r.length<5&&d.t5.length){k="tropes";r=d.t5}return{moodKind:k,moods:r.slice(0,5).map(([f,n])=>({label:clean(f),pct:pct(n,B.length),...bk((k==="tropes"?B.find(b=>(b.tropes||[]).includes(f)):first[f])||{})}))}})(),
 first:end(es[0]),last:end(es[es.length-1]),top:top.slice(0,5).map(x=>({...bk(x.b),r:x.r,stars:x.r?"★".repeat(Math.round(x.r)):"not rated"})),
 author:clean(d.tA[0]?.[0]||"—"),an:0,ap:0,ab:[],authors:d.tA.slice(0,3).map(([a,n])=>[clean(a),n]),
-stayed:stay.length?stay:none,gone:gone.length?gone:none,pn:prev.length,pp:prev.reduce((s,x)=>s+(wtPg(x.b)||0),0),
+stayed:stay.length?stay:none,gone:gone.length?gone:none,pn:prev.length,pp:prev.reduce((s,x)=>s+(x.pg!=null?(x.pg>=9999?300:x.pg):wtPg(x.b)||0),0),ar:d.aAvg?+d.aAvg:0,
 prevTitles:prev.slice(-4).map(x=>clean(x.b.title)),nowTitles:es.slice(-8).map(x=>clean(x.b.title)),card:d.card.key};
 {const A=B.filter(b=>b.author===d.tA[0]?.[0]);Object.assign(window.__tarot,{an:A.length,ap:A.reduce((s,b)=>s+(wtPg(b)||0),0),ab:A.slice(0,5).map(b=>clean(b.title))})}
 const w=document.createElement("div");w.id="mk-tarot";setTimeout(()=>{const f=w.querySelector("iframe"),show=()=>setTimeout(()=>f.style.opacity=1,150);f.addEventListener("load",show);setTimeout(show,6000)});w.style.cssText="position:fixed;inset:0;z-index:9999;background:#0e0b0d";

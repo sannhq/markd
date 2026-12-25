@@ -4429,7 +4429,7 @@ document.querySelector('#phase-6 .devotion-readout').insertAdjacentHTML('afteren
 .v8 .fan div{position:absolute;left:52px;top:20px;width:96px;height:148px;border-radius:8px;box-shadow:0 8px 18px #0008;transform-origin:50% 120%;padding:10px 7px;box-sizing:border-box;font-size:13px}
 .v8 b{font-size:24px}.v8 small{color:#f0c97c;letter-spacing:2px}.v8 .st{color:#f0c97c;font-size:22px;letter-spacing:4px}.v8 em{font-size:12px;opacity:.7;margin-top:12px}</style><script>(()=>{/* DATA CONTOH */
 const t=MK.ab,c=['#1f4f9a','#8c1f1f','#d8d3e6','#e9e6e0','#222'];
-document.getElementById('phase-11').innerHTML=`<div class="v8"><h2>VI<br>Fate keeps drawing you to<br>${MK.author}.</h2><div class="fan">${t.map((x,i)=>`<div style="background:${c[i]};color:${i==2||i==3?'#222':'#fff'};transform:rotate(${(i-2)*11}deg)">${x}</div>`).join('')}</div><b>${MK.an} books</b><small>${MK.ap.toLocaleString()} PAGES</small><span class="st">★★★☆☆</span><span>3.3 average rating</span><em>The cards keep landing on the same name.</em></div>`})();</script><style>
+document.getElementById('phase-11').innerHTML=`<div class="v8"><h2>VI<br>Fate keeps drawing you to<br>${MK.author}.</h2><div class="fan">${t.map((x,i)=>`<div style="background:${c[i]};color:${i==2||i==3?'#222':'#fff'};transform:rotate(${(i-2)*11}deg)">${x}</div>`).join('')}</div><b>${MK.an} books</b><small>${MK.ap.toLocaleString()} PAGES</small>${MK.ar?`<span class="st">${'★'.repeat(Math.round(MK.ar))+'☆'.repeat(5-Math.round(MK.ar))}</span><span>${MK.ar.toFixed(1)} average rating</span>`:'<span>not rated yet</span>'}<em>The cards keep landing on the same name.</em></div>`})();</script><style>
 .phase-card{padding:0!important}
 .fit{position:absolute;left:13%;right:13%;top:11%;bottom:10%;display:flex;align-items:center;justify-content:center}
 .fit>div{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;transform-origin:center;flex:none;text-align:center}
@@ -4474,8 +4474,8 @@ addEventListener('resize',fit);
 .gbtn{position:absolute;top:0;width:30px;height:30px;border-radius:50%;border:1px solid #f2cd7888;color:#f2cd78;background:#0003;font-size:18px;line-height:1}</style>
 <script>(()=>{/* DATA CONTOH */
 const s=document.getElementById('phase-4'),tot=books200.reduce((a,b)=>a+b.pages,0),m=tot*0.0001/1;
-const t=document.createElement('div');t.className='t1';t.onclick=e=>e.stopPropagation();
-t.innerHTML=`<div class="n">${books200.length}</div><div class="w">worlds entered.</div><div class="p">${(tot/1000).toFixed(1)}K PAGES TURNED</div><div class="stack"></div><div class="info"></div>`;
+const t=document.createElement('div');t.className='t1';t.onclick=e=>{if(e.target.closest('.stack>div,.info.has-cover'))e.stopPropagation()};
+t.innerHTML=`<div class="n">${books200.length}</div><div class="w">worlds entered.</div><div class="p">${(MK.pages/1000).toFixed(1)}K PAGES TURNED</div><div class="stack"></div><div class="info"></div>`;
 const info=t.querySelector('.info'),st=t.querySelector('.stack'),tall=(books200.length*0.02).toFixed(2);
 const base=()=>info.innerHTML=`<i>+ ${Math.max(0,books200.length-Math.floor((st.clientHeight||230)/23))} more beneath the pile</i><span>Stacked up, your fate stands</span><b>${tall} m tall</b><i>That’s ${(tall/3.05).toFixed(1)}× a basketball hoop.</i>`;
 let sel=-1;books200.forEach((b,i)=>{const d=document.createElement('div');d.textContent=b.title;d.style.cssText=`width:${72+(i*37)%28}%;background-color:${b.bg};color:${b.fg}`;
@@ -5157,7 +5157,7 @@ const tp=window.handleCardTap;window.handleCardTap=e=>{const r=document.querySel
 })();})();</script>
 <script>(()=>{const p=document.getElementById('phase-7'),sc=p.querySelector('.scl'),w=document.createElement('div');w.className='sw';sc.before(w);w.appendChild(sc);
 w.insertAdjacentHTML('beforeend',`<div class="yl" style="left:0;top:52px"><b>${MK.y-1}</b>${MK.pn} books<br>${MK.pp.toLocaleString()} pages</div><div class="yl" style="right:-6px;top:112px"><b>${MK.y}</b>${MK.n} books<br>${MK.pages.toLocaleString()} pages</div>`);
-p.querySelector('.nums').innerHTML=[['11.2k → 16.48k','PAGES','+47%'],['184','AUDIO HOURS','']].map((a,i)=>`<div style="--d:${1+i*.2}s">${a[0]}<small>${a[1]}</small>${a[2]?`<em>${a[2]}</em>`:''}</div>`).join('');
+if(MK.pages<MK.pp)p.querySelector('.card-title').innerHTML='A quieter year,<br>page by page.';p.querySelector('.nums').innerHTML=[[(MK.pn?(MK.pp/1000).toFixed(1)+'k → ':'')+(MK.pages/1000).toFixed(1)+'k','PAGES',MK.pp?(MK.pages>=MK.pp?'+':'')+Math.round((MK.pages-MK.pp)/MK.pp*100)+'%':''],[MK.audio,'AUDIOBOOKS','']].map((a,i)=>`<div style="--d:${1+i*.2}s">${a[0]}<small>${a[1]}</small>${a[2]?`<em>${a[2]}</em>`:''}</div>`).join('');
 const g=window.goToPhase;window.goToPhase=n=>{g(n);if(n===7)p.querySelector('.cap').textContent='';dispatchEvent(new Event('resize'))}})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap" rel="stylesheet">
 <style>
@@ -5245,6 +5245,30 @@ if(a==='share'&&navigator.canShare&&navigator.canShare({files:[f]}))await naviga
 else{const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=f.name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),8000)}
 }catch(x){if(x.name!=='AbortError')alert('Gagal membuat gambar, coba lagi.')}t.innerHTML=label})})();
 </script>
+<style>
+#phase-4{background-image:url("F7.webp")!important}#phase-9{background-image:url("F6.webp")!important}
+.t1>*{flex:none!important}#frame .t1 .stack{flex:1 1 0!important;min-height:0!important}
+#frame .t1 .info.has-cover{flex-direction:row;height:128px}
+#phase-5 .fit>div,#phase-8 .fit>div,#phase-12 .fit>div{scale:1!important}
+.phase-card:not(#phase-4) .fit{top:9%;bottom:8%}
+.v8 .fan div.mkimg{font-size:0!important}
+#frame #phase-16 .prn{top:50%;translate:-50% -50%;transform-origin:center}
+.emerging-card-back{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+.pouch-item.pos-0,.pouch-item.pos-0.is-claimed{border-color:transparent!important;background:none!important;box-shadow:none!important;filter:drop-shadow(0 0 22px var(--glow,#6fa8e0)) drop-shadow(0 0 48px var(--glow,#6fa8e0))!important}
+</style><script>(()=>{
+/* isi penuh kartu: cari skala terbesar yang masih muat */
+const fill=()=>document.querySelectorAll('.phase-card.active:not(#phase-4)>.fit').forEach(o=>{const i=o.firstElementChild,W=o.clientWidth,H=o.clientHeight;if(!H)return;
+i.style.cssText+=';height:auto;transform:none';let lo=.6,hi=1.6;for(let n=0;n<9;n++){const k=(lo+hi)/2;i.style.width=W/k+'px';(i.scrollHeight*k<=H&&i.scrollWidth*k<=W+1)?lo=k:hi=k}
+i.style.width=W/lo+'px';i.style.height=H/lo+'px';i.style.flexShrink=0;i.style.justifyContent='space-evenly';i.style.transform='scale('+lo+')'});
+const g=window.goToPhase;window.goToPhase=n=>{g(n);if(n===9&&MK.genres.length)selectMagicianGenre(0,true);[30,760,1900].forEach(t=>setTimeout(fill,t))};addEventListener('resize',()=>setTimeout(fill,30));
+/* genre asli di astrolabe */
+magicianWorlds.splice(Math.max(1,MK.genres.length));buildAstrolabeSvg();
+const sub=document.querySelector('#phase-10 .card-subtitle');if(sub)sub.textContent='Swipe across the stars to trace your '+MK.moodKind+'. Percentages show the share of your finished books.';
+/* aura mengikuti warna pouch */
+const P=[[/blue|chapel/i,'#5b9bd5','#2e5c9a','#2f7d86'],[/rose|pink|heart|velvet|blush/i,'#f07aa8','#b23a6b','#d9698f'],[/fortune|purple|plum|violet/i,'#9a6be0','#5b2f96','#b45fc0'],[/./,'#d0a35f','#8a5a2c','#9a3f46']];
+const tint=()=>{const n=document.getElementById('pouch-name').textContent,c=P.find(p=>p[0].test(n));document.getElementById('frame').style.setProperty('--glow',c[1]);document.querySelectorAll('.aura-intro').forEach(a=>{if(a.closest('#phase-1'))return;a.style.animation='none';a.querySelectorAll('i').forEach((x,j)=>x.style.setProperty('--c',c[1+j%3]))})};
+new MutationObserver(tint).observe(document.getElementById('pouch-name'),{childList:true,characterData:true,subtree:true});tint();
+})();</script>
 <script>setIntroName(MK.name);{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(/your 2026|^\s*2026\s*$|· 2026/i.test(n.data))n.data=n.data.replace('2026',MK.y)}</script>
 <style>
 #mk-share{left:auto!important;transform:none!important;bottom:auto!important;right:90px;top:calc(20px + env(safe-area-inset-top,0px))}
@@ -5254,12 +5278,6 @@ else{const l=document.createElement('a');l.href=URL.createObjectURL(f);l.downloa
 .mkimg{background-size:cover!important;background-position:center!important}.mkimg>*{visibility:hidden}
 #frame .t1 .stack div.mkimg,.pile button.mkimg{color:#fff!important;text-shadow:0 1px 3px #000,0 0 6px #000}
 .pile button.mkimg,#frame #phase-16 .cv.mkimg{font-size:0!important;text-indent:-99px}
-#frame #phase-13 .mface{background-size:auto 52%!important;background-position:top center!important;background-repeat:no-repeat!important;filter:none}
-#frame #phase-13 .mglass{left:-20px!important;top:54%!important;width:230px!important;height:46%!important;border-radius:0!important;overflow:visible!important;background:none!important;justify-content:flex-start}
-#frame #phase-13 .mglass::after,#frame #phase-13 .mglass i{display:none}
-#frame #phase-13 .mglass h3,#frame #phase-13 .mglass p,#frame #phase-13 .mglass p span{color:#f5ead9!important;-webkit-text-fill-color:#f5ead9}
-#frame #phase-13 .mglass p{display:grid;grid-template-columns:28px 1fr;column-gap:8px;align-items:center;text-align:left;width:200px;font-size:12px!important}
-#frame #phase-13 .mglass p em{grid-row:span 2;width:28px;height:40px;border-radius:3px}
 .mkhint{font:italic 9px Fraunces,serif;text-align:center;color:#8a7d70;margin:4px 0}
 #frame #phase-16 .bk{cursor:pointer}
 #mkpick{position:fixed;inset:0;z-index:300;background:#0e0b0df2;overflow:auto;padding:16px}
@@ -5268,10 +5286,9 @@ else{const l=document.createElement('a');l.href=URL.createObjectURL(f);l.downloa
 </style>
 <script>(()=>{
 const text=(e,q)=>e.querySelector(q)?.textContent;
-const T=[['.stamp-cover',e=>text(e,'.stamp-title')],['.t1 .stack div',e=>e.textContent],['.t1 .cv',e=>text(e,'b')],['.pile button',e=>(e.dataset.t||'').replace(/ · \d{4}$/,'')],['.bookend-cover',e=>text(e,'.bookend-cover-title')],['.fan-cover',e=>text(e,'.fan-cover-title')],['.v8 .fan div',e=>e.textContent],['.sunx button',e=>text(e,'b')],['#phase-16 .bk .cv',e=>e.textContent]];
+const T=[['.v8 .fan div',e=>e.textContent],['.stamp-cover',e=>text(e,'.stamp-title')],['.t1 .stack div',e=>e.textContent],['.t1 .cv',e=>text(e,'b')],['.pile button',e=>(e.dataset.t||'').replace(/ · \d{4}$/,'')],['.bookend-cover',e=>text(e,'.bookend-cover-title')],['.fan-cover',e=>text(e,'.fan-cover-title')],['.v8 .fan div',e=>e.textContent],['.sunx button',e=>text(e,'b')],['#phase-16 .bk .cv',e=>e.textContent]];
 const paint=()=>{
 T.forEach(([q,f])=>document.querySelectorAll(q).forEach(e=>{if(e.dataset.cv!==undefined)return;const c=MK.cv[(f(e)||'').trim()];if(!c)return;e.dataset.cv=1;e.style.cssText+=';'+c.s;if(c.u)e.classList.add('mkimg')}));
-document.querySelectorAll('#phase-13 .mglass p').forEach(p=>{if(p.querySelector('em'))return;const c=MK.cv[p.firstChild.textContent.trim()],e=document.createElement('em');if(c){e.style.cssText=c.s;e.className='mkimg'}p.prepend(e)});
 document.querySelectorAll('.dot-star-node').forEach(g=>{const m=MK.moods[g.dataset.idx],c=m&&MK.cv[m.title],r=g.querySelector('.star-mini-cover rect');if(!c||!c.u||!r||g.querySelector('image'))return;const im=document.createElementNS('http://www.w3.org/2000/svg','image');for(const k of ['x','y','width','height'])im.setAttribute(k,r.getAttribute(k));im.setAttribute('href',c.u);im.setAttribute('preserveAspectRatio','xMidYMid slice');r.parentNode.appendChild(im)});
 };
 // vessel: tiga format teratas
