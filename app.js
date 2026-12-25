@@ -2928,10 +2928,10 @@ function rdHeroHtml(list){
   const g=(calendarLogs[markdTodayIso()]||[]).find(x=>String(x.bookId)===String(b.id)),today=g?Math.round((+g.amt||0)/(bookUnit(b)==="pages"?1:10)):0;
   const art=x=>`<span class="rd-art" style="${renderCoverStyle(x)}">${x.coverUrl?"":rdEsc(x.title||"")}</span>`,
     top=list.slice(0,4);if(!top.includes(b))top[3]=b;
-  const info=[b.status==="On Hold"?"On Hold":"",n?"Day "+n:"",today?"+"+today+" "+unitWord(b,today)+" today":""].filter(Boolean).join(" · ");
-  return`<div class="streak-card rd-card"><div class="rd-head"><h2>Reading</h2><span class="rd-badge">${list.length} active</span><button type="button" class="rd-all" data-rd="all">See All</button></div>
+  const info=[b.status==="On Hold"?"On Hold":"",n?"Day "+n:""].filter(Boolean).join(" · "),added=today?"+"+today+" "+unitWord(b,today)+" today":"";
+  return`<div class="rd-card"><div class="rd-head"><h2>Reading</h2><span class="rd-badge">${list.length} active</span></div>
     <div class="book-card-item rd-hero" data-book-id="${b.id}">${art(b)}<div class="rd-info"><div class="rd-title">${rdEsc(b.title||"")}</div><div class="rd-author">${rdEsc(b.author||"")}</div>
-      <div class="rd-prog">${tot?`<b>${pct}%</b><i><u style="width:${pct}%"></u></i><span>${cur}/${tot}</span>`:`<span>${cur} ${unitWord(b,cur)}</span>`}</div><div class="rd-sub">${info}</div>
+      <div class="rd-prog">${tot?`<b>${pct}%</b><i><u style="width:${pct}%"></u></i><span>${cur}/${tot}</span>`:`<span>${cur} ${unitWord(b,cur)}</span>`}</div><div class="rd-sub"><span>${info}</span><span>${added}</span></div>
       <div class="cr-actions"><button type="button" class="quick-log-btn" data-quick-log="${b.id}">+ Log</button><button type="button" class="quick-add-pill" data-quick-add="${b.id}" aria-label="Add ${qaStep(b)} ${unitWord(b,qaStep(b))}">${qaLabel(b)}</button></div></div></div>
     ${list.length>1?`<div class="rd-strip">${top.map(x=>`<button type="button" class="rd-th${x===b?" on":""}" data-rd="${x.id}" aria-label="${rdEsc(x.title||"")}">${art(x)}</button>`).join("")}${list.length>4?`<button type="button" class="rd-more" data-rd="all">+${list.length-4}<small>ALL</small></button>`:""}</div>`:""}
     <div id="carousel-see-all-card" hidden></div></div>`}
