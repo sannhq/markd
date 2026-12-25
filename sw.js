@@ -4,9 +4,12 @@
 // with no signal (or a very slow one) you get the last copy that loaded. Images, icons and the web fonts / libraries it uses are
 // kept after their first use and refreshed in the background.
 
-const APP_CACHE = "markd-app-v23";   // only caches named markd-app-* are managed here; "markd-meta" (reminders) and others are left alone
+const APP_CACHE = "markd-app-v25";   // only caches named markd-app-* are managed here; "markd-meta" (reminders) and others are left alone
 const PRECACHE = ["manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "badge-mono.png",
-  "icons/apple-touch-icon.png", "a.webp", "b.webp", "c.webp", "d.webp", "e.webp"];
+  "icons/apple-touch-icon.png", "a.webp", "b.webp", "c.webp", "d.webp", "e.webp",
+  "tarot.html", "F1.webp", "F2.webp", "F3.webp", "F4.webp", "F5.webp", "F6.webp", "F7.webp", "MIRROR1.webp", "SUN1.webp", "TIMB1.webp", "TIMB2.webp", "VE1.webp", "VE2.webp", "VE3.webp", "VE4.webp", "VE5.webp", "VE6.webp", "VE7.webp", "VE8.webp", "back.webp"];
+// Libraries the yearly tarot needs, saved at install so it also opens offline. Tailwind sends no CORS headers, so it is kept as an opaque copy.
+const TAROT_LIBS = ["https://cdn.tailwindcss.com/", "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"];
 const THIRD_PARTY = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", "unpkg.com"];
 const verOf = (res) => (res.headers.get("etag") || "") + "|" + (res.headers.get("last-modified") || "") + "|" + (res.headers.get("content-length") || "");
 
@@ -32,6 +35,7 @@ async function putShell(cache, res) {
 async function precache() {
   const cache = await caches.open(APP_CACHE), scope = self.registration.scope;
   await Promise.allSettled([
+    ...TAROT_LIBS.map((u) => fetch(u, { mode: u.includes("tailwind") ? "no-cors" : "cors" }).then((res) => { if (res.ok || res.type === "opaque") return cache.put(u, res); })),
     fetch(scope).then((res) => { if (res.ok && res.type === "basic") return putShell(cache, res); }),
     ...PRECACHE.map((f) => fetch(new URL(f, scope).href).then((res) => { if (res.ok && res.type === "basic") return cache.put(new URL(f, scope).href, res); }))
   ]);
@@ -87,7 +91,16 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET" || req.headers.has("range")) return;     // HEAD checks, uploads and media seeking go straight to the network
   const url = new URL(req.url), scope = new URL(self.registration.scope);
+  if (url.hostname === "cdn.tailwindcss.com") {
+    event.respondWith(caches.open(APP_CACHE).then(async (c) => (await c.match(req.url)) || fetch(req).then((res) => { c.put(req.url, res.clone()).catch(() => {}); return res; })));
+    return;
+  }
   if (req.mode === "navigate") {
+    if (url.origin === scope.origin && url.pathname === scope.pathname + "tarot.html") {   // yearly tarot: network first, saved copy offline
+      event.respondWith(caches.open(APP_CACHE).then((c) => fetch(req).then((res) => { if (res.ok) c.put(new URL("tarot.html", scope).href, res.clone()).catch(() => {}); return res; })
+        .catch(() => c.match(new URL("tarot.html", scope).href))));
+      return;
+    }
     if (url.origin === scope.origin && (url.pathname === scope.pathname || url.pathname === scope.pathname + "index.html")) event.respondWith(handleNav(event, scope));
     return;
   }
