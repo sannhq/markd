@@ -95,6 +95,7 @@
 .brw-gt h4{margin:3px 0 0;font:400 15px/1.2 var(--font-display);color:var(--choco-deep);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .brw-gt.b h4{font-size:13px}
 .brw-gt p{margin:2px 0 0;font:600 10.5px var(--font-body);color:var(--choco-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brw-tr{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;padding:12px 2px 4px}.brw-tr button{flex:0 0 64px;padding:0;border:0;background:none;cursor:pointer}.brw-tr img{display:block;width:100%;height:auto;border-radius:6px}.brw-tr .more{height:96px;border:1px solid var(--border-soft);border-radius:6px;font:700 11px var(--font-body);color:var(--choco-muted)}.brw-tr.all{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));max-height:60vh;overflow-y:auto}
 .brw-more{display:inline-block;margin-top:6px;padding:2px 6px;border-radius:5px;border:1px solid var(--border-soft);background:var(--cream-card);font:800 8.5px var(--font-body);color:var(--choco-muted)}
 .brw-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .brw-card{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -4470,5 +4471,12 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
   }, 500);
 })();
 </script>
+<style>#fz-ov #fz-moods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:min(344px,44dvh);overflow-y:auto;margin:0;padding:8px 2px}
+#fz-ov #fz-moods .fz-mo,#fz-ov #fz-moods .my-own{width:auto;min-width:0;min-height:76px;padding:8px 3px;gap:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:16px;text-align:center;opacity:1;transform:none}
+#fz-ov #fz-moods .fz-mo.sel:not(.foc){transform:none}#fz-ov #fz-moods .fz-mo span,#fz-ov #fz-moods .my-own span{font-size:26px;line-height:1}
+#fz-ov #fz-moods .fz-mo small,#fz-ov #fz-moods .my-own small{font:600 10.5px/1.2 var(--font-body);color:var(--choco-deep);overflow-wrap:anywhere}
+#fz-ov #fz-moods .my-own{border:1.5px dashed var(--border-soft);background:none}#fz-ov #fz-md{min-height:34px}
+#fz-moods [hidden],.fz-moods [hidden]{display:none!important}
+.my-box{display:flex;gap:8px;margin:8px 0}.my-box input{flex:1;min-width:0;border:1.5px solid var(--border-soft);border-radius:12px;padding:10px 12px;font:500 16px var(--font-body);background:var(--cream-surface);color:var(--choco-deep)}.my-box button{border:0;border-radius:12px;padding:0 16px;background:var(--choco-deep);color:var(--cream-surface);font:700 13px var(--font-body)}</style>
 </body>
 </html>
