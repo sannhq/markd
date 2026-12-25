@@ -5159,7 +5159,7 @@ cx.fillText=(t,x,y,...r)=>{if(y<340&&/^[IVX]+$/.test(t)){cx.save();cx.font="400 
 const run=()=>{const sl=wtSlidesTarot(T).find(q=>q.k===kind);const t0=performance.now();const f=()=>{if(currentPhase!==n)return;cx.clearRect(0,0,1080,1920);sl.f(cx,T,(performance.now()-t0)/1e3);if(n===15&&wtImgOk['A_'+MK.card]){cx.save();cx.font="400 34px 'Space Mono',monospace";cx.letterSpacing='8px';cx.textAlign='center';cx.fillStyle='#fff3e0';cx.shadowColor='#000a';cx.shadowBlur=8;paint(kick,540,190);cx.restore()}id=requestAnimationFrame(f)};f()};
 const prev=window.goToPhase;window.goToPhase=m=>{cancelAnimationFrame(id);prev(m);if(m>=14)document.getElementById('story-progress').classList.remove('visible');if(m===n)run()}};
 slide(15,'reveal');/* card 12: struk, lihat script di bawah */
-const tp=window.handleCardTap;window.handleCardTap=e=>{const r=document.querySelector('.phase.active').getBoundingClientRect();if(currentPhase===16&&(e.clientX-r.left)/r.width>=.3)return goToPhase(4);tp(e)};
+const tp=window.handleCardTap;window.handleCardTap=e=>{const r=document.querySelector('.phase.active').getBoundingClientRect();if(currentPhase===16&&(e.clientX-r.left)/r.width>=.3){if(parent!==window&&'__tarotClose' in parent){parent.__tarotClose&&parent.__tarotClose();return}return goToPhase(4)}tp(e)};
 
 })();})();</script>
 <script>(()=>{const p=document.getElementById('phase-7'),sc=p.querySelector('.scl'),w=document.createElement('div');w.className='sw';sc.before(w);w.appendChild(sc);
@@ -5244,7 +5244,10 @@ for(const [n,sel,ph] of [["F1", "#phase-4,#phase-9", "data:image/svg+xml,%3Csvg 
 (()=>{const bar=document.getElementById('mk-share');
 const sync=()=>{const p=document.querySelector('.phase.active');bar.style.display=p&&+p.id.split('-')[1]>=4?'flex':'none'};
 new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});sync();
-bar.addEventListener('click',async e=>{e.stopPropagation();const t=e.target.closest('button');if(!t)return;const a=t.dataset.a,label=t.innerHTML;t.textContent='…';
+bar.addEventListener('click',async e=>{e.stopPropagation();const t=e.target.closest('button');if(!t)return;let a=t.dataset.a;const menu=bar.querySelector('.shm');
+if(a==='dl'||a==='download'||(a!=='share'&&a!=='to')){if(parent.__tarotSheet){menu&&menu.remove();return parent.__tarotSheet(MK.y)}}
+if(a==='share'){if(menu)return menu.remove();const m=document.createElement('div');m.className='shm';m.innerHTML=[['IG','Instagram'],['TikTok','TikTok'],['FB','Facebook'],['Pins','Pinterest']].map(([x,n],i)=>`<button type="button" data-a="to" aria-label="Share to ${n}" style="--i:${i}">${x}</button>`).join('');return bar.appendChild(m)}
+if(a==='to')a='share';const label=t.innerHTML;t.textContent='…';
 try{const p=document.querySelector('.phase.active');
 const c=await html2canvas(document.querySelector('.table-frame'),{scale:3,useCORS:true,backgroundColor:'#161215',ignoreElements:n=>n.id==='mk-share'||n.classList.contains('top-reset-btn')});
 const blob=await new Promise(r=>c.toBlob(r,'image/png'));const f=new File([blob],'markd-tarot-'+p.id+'.png',{type:'image/png'});
@@ -5308,6 +5311,10 @@ new MutationObserver(tint).observe(document.getElementById('pouch-name'),{childL
 #phase-8 .bookend-title,#phase-8 .bookend-author{max-width:98px;overflow-wrap:anywhere;margin-inline:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #phase-8 .bookend-title{font-size:13px!important}
 </style>
+<style>#mk-share .shm{position:absolute;top:40px;left:0;display:flex;flex-direction:column;gap:8px}
+#mk-share .shm button{width:44px;height:44px;border-radius:50%;background:#161215;padding:0!important;font-size:10px!important;animation:shm .28s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*.09s) both}
+@keyframes shm{from{opacity:0;transform:translateY(-22px) rotate(-180deg)}}
+@media (prefers-reduced-motion:reduce){#mk-share .shm button{animation:none}}</style>
 <script>setIntroName(MK.name);{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(/your 2026|^\s*2026\s*$|· 2026/i.test(n.data))n.data=n.data.replace('2026',MK.y)}</script>
 <style>
 #mk-share{left:auto!important;transform:none!important;bottom:auto!important;right:90px;top:calc(20px + env(safe-area-inset-top,0px))}
