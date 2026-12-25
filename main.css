@@ -151,7 +151,6 @@ html.mk-lite .sh-vine{filter:none!important}
 /* AO3 detail: clickable fandom/relationship = dotted underline like on AO3 */
 .bd-ficlist button.bd-chip.bd-ao3-link{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
 
-.rh-hero:not(.sealed):not(.act) .rh-fan i:nth-child(1){background:url("FTHM.webp?v=2") center/cover no-repeat}.rh-hero:not(.sealed):not(.act) .rh-fan i:nth-child(2){background:url("FTES.webp?v=2") center/cover no-repeat}.rh-hero:not(.sealed):not(.act) .rh-fan i:nth-child(3){background:url("FTF.webp?v=2") center/cover no-repeat}
 .rh-hero:not(.sealed):not(.act) .rh-fan i{height:122px}
 body .st-seg:has(button:nth-of-type(3)){grid-template-columns:1fr 1fr 1fr}body .st-seg:has(button:nth-of-type(3)) i{width:calc(33.333% - 2px)}body .st-seg[data-m=third] i{transform:translateX(calc(200% + 3px))}
 .rh-nodate{display:block;width:100%;text-align:left;margin:0 0 12px;padding:12px 14px;border-radius:16px;border:1px dashed var(--border-soft);background:var(--cream-card);color:var(--choco-deep);font:600 12.5px var(--font-body);cursor:pointer}
