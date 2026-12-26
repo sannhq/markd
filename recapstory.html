@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Markd. — December 2026 Full Reading Recap</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cormorant Garamond, DM Serif Display, Anton, Playfair Display, Inter, Space Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-studio: #0e080a;
+      --cream: #F6F1E9;
+      --parchment: #EAE1D3;
+      --linen: #DFD4C1;
+      --ink: #241917;
+      --terracotta: #C66647;
+      --terracotta-dark: #93452C;
+      --sage: #5E7360;
+      --slate: #445B73;
+      --blush: #E8C5C0;
+      --brass: #B59256;
+      --brass-light: #D1AF72;
+      --accent-soft: #F2C6D4;
+      --headline-color: #F6F1E9;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-studio);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(122, 33, 65, 0.2), transparent 55%),
+        radial-gradient(circle at 50% 100%, rgba(36, 25, 23, 0.45), transparent 50%);
+      color: var(--cream);
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    .font-serif-ed { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .font-dmserif { font-family: 'DM Serif Display', Georgia, serif; }
+    .font-serif-disp { font-family: 'Playfair Display', Georgia, serif; }
+    .font-anton { font-family: 'Anton', sans-serif; }
+    .font-mono-ed { font-family: 'Space Mono', monospace; }
+
+    /* ============================================================
+       9:16 VERTICAL STORY FRAME (Flat Matte, Zero Glassmorphism)
+       ============================================================ */
+    .story-frame {
+      position: relative;
+      width: 100%;
+      max-width: 376px;
+      height: 668px;
+      border-radius: 28px;
+      overflow: hidden;
+      background-color: #2B0D1B;
+      box-shadow:
+        0 34px 86px -18px rgba(0, 0, 0, 0.94),
+        0 0 0 1px rgba(246, 241, 233, 0.14);
+      user-select: none;
+      -webkit-user-select: none;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (max-width: 400px) {
+      .story-frame {
+        height: auto;
+        aspect-ratio: 9 / 16;
+      }
+    }
+
+    /* Animated CSS Radial-Gradient Fallback */
+    .css-aura-fallback {
+      position: absolute;
+      inset: -15%;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 25% 25%, #5E1733 0%, transparent 55%),
+        radial-gradient(circle at 75% 35%, #7A2141 0%, transparent 50%),
+        radial-gradient(circle at 45% 80%, #3C0F24 0%, transparent 55%),
+        #2B0D1B;
+      animation: fallbackDrift 16s ease-in-out infinite alternate;
+      transition: background 0.6s ease;
+    }
+
+    @keyframes fallbackDrift {
+      0%   { transform: scale(1) translate(0%, 0%); }
+      50%  { transform: scale(1.08) translate(3%, -2%); }
+      100% { transform: scale(1.04) translate(-2%, 3%); }
+    }
+
+    /* 60fps WebGL Fluid Aura Shader Canvas */
+    #fluidCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Soft silky vignette for crisp typography legibility */
+    .soft-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(14, 7, 10, 0.34) 0%,
+        rgba(14, 7, 10, 0.04) 48%,
+        rgba(14, 7, 10, 0.38) 100%
+      );
+    }
+
+    /* ============================================================
+       TOP 9-SEGMENT STORY PROGRESS BAR
+       ============================================================ */
+    .progress-bar-wrap {
+      position: relative;
+      z-index: 40;
+      display: flex;
+      gap: 4px;
+      padding: 14px 16px 6px;
+      flex-shrink: 0;
+    }
+
+    .prog-seg {
+      flex: 1;
+      height: 3px;
+      border-radius: 999px;
+      background-color: rgba(246, 241, 233, 0.24);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .prog-seg:hover {
+      transform: scaleY(1.6);
+      background-color: rgba(246, 241, 233, 0.42);
+    }
+
+    .prog-seg-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background-color: var(--cream);
+      border-radius: 999px;
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .prog-seg.done .prog-seg-fill,
+    .prog-seg.active .prog-seg-fill {
+      width: 100%;
+    }
+
+    /* Edge Tap Zones for Easy Story Navigation */
+    .tap-zone {
+      position: absolute;
+      top: 40px;
+      bottom: 44px;
+      width: 18%;
+      z-index: 35;
+      cursor: pointer;
+    }
+    .tap-zone.left { left: 0; }
+    .tap-zone.right { right: 0; }
+
+    /* ============================================================
+       SLIDE CONTAINER & TRANSITIONS
+       ============================================================ */
+    .slides-viewport {
+      position: relative;
+      flex: 1;
+      z-index: 20;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 6px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(18px) scale(0.985);
+      transition:
+        opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0) scale(1);
+    }
+
+    /* Generic Staggered Animations */
+    .anim-up {
+      opacity: 0;
+      transform: translateY(12px);
+      will-change: transform, opacity;
+    }
+    .slide.active.play .anim-up {
+      animation: fadeSlideUp 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) forwards;
+    }
+    @keyframes fadeSlideUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .anim-pop {
+      opacity: 0;
+      transform: translateY(8px) scale(0.9);
+      will-change: transform, opacity;
+    }
+    .slide.active.play .anim-pop {
+      animation: pillPop 0.54s cubic-bezier(0.34, 1.4, 0.64, 1) var(--delay, 460ms) forwards;
+    }
+    @keyframes pillPop {
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .accent-text { color: var(--accent-soft); transition: color 0.5s ease; }
+
+    /* ============================================================
+       SLIDE 1: COVER WATERMARK & 5-BOOK CASCADE
+       ============================================================ */
+    .s1-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .s1-watermark-text {
+      font-family: 'Anton', sans-serif;
+      text-transform: uppercase;
+      color: var(--cream);
+      text-align: center;
+      line-height: 0.78;
+      transform: scaleY(1.36) scaleX(0.92);
+      opacity: 0.1;
+    }
+    .s1-book {
+      position: absolute;
+      border-radius: 4px 7px 7px 4px;
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.48), inset 3px 0 0 rgba(255, 255, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 9px;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(-120px) rotate(0deg) scale(0.88);
+    }
+    .slide.active.play .s1-book {
+      animation: s1Cascade 0.7s cubic-bezier(0.34, 1.45, 0.64, 1) var(--delay, 180ms) forwards;
+    }
+    @keyframes s1Cascade {
+      to { opacity: 1; transform: translateY(0) rotate(var(--rot, 0deg)) scale(1); }
+    }
+
+    /* ============================================================
+       SLIDE 2: SPINE STACK & HEIGHT RULER
+       ============================================================ */
+    .spine {
+      position: relative;
+      border-radius: 3px 5px 5px 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      opacity: 0;
+      transform: translateY(-50px);
+    }
+    .slide.active.play .spine {
+      animation: spineDrop 0.55s cubic-bezier(0.34, 1.42, 0.64, 1) var(--s-delay, 100ms) forwards;
+    }
+    @keyframes spineDrop {
+      to { opacity: 1; transform: translateY(0) rotate(var(--s-rot, 0deg)); }
+    }
+    .ruler-line {
+      width: 2px;
+      height: 0%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--accent-soft) 0%, rgba(246, 241, 233, 0.55) 100%);
+    }
+    .slide.active.play .ruler-line {
+      animation: rulerDraw 1.2s cubic-bezier(0.22, 1, 0.36, 1) 200ms forwards;
+    }
+    @keyframes rulerDraw {
+      from { height: 0%; }
+      to   { height: 100%; }
+    }
+
+    /* ============================================================
+       SLIDE 3: 4-COVER MEDIA COLLAGE
+       ============================================================ */
+    .s3-slot {
+      position: absolute;
+      opacity: 0;
+      transform: translateY(-20px) scale(0.92);
+    }
+    .slide.active.play .s3-slot {
+      animation: s3Drop 0.65s cubic-bezier(0.34, 1.4, 0.64, 1) var(--delay, 180ms) forwards;
+    }
+    @keyframes s3Drop {
+      to { opacity: 1; transform: translateY(0) scale(1) rotate(var(--rot, 0deg)); }
+    }
+    .artwork-frame {
+      width: 100%;
+      height: 100%;
+      border-radius: 4px 6px 6px 4px;
+      overflow: hidden;
+      box-shadow: 0 14px 26px rgba(0, 0, 0, 0.44), inset 3px 0 0 rgba(255, 255, 255, 0.2);
+    }
+    .corner-tag {
+      position: absolute;
+      z-index: 30;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 7.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.38);
+    }
+
+    /* ============================================================
+       SLIDE 4: SWATCH STACK (54% / 37% / 8%)
+       ============================================================ */
+    .swatch-card {
+      position: relative;
+      width: 100%;
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.32);
+      opacity: 0;
+      transform: translateY(18px) scale(0.95);
+    }
+    .slide.active.play .swatch-card {
+      animation: swatchSettle 0.68s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 160ms) forwards;
+    }
+    @keyframes swatchSettle {
+      to { opacity: 1; transform: translateY(0) scale(1) rotate(var(--rot, 0deg)); }
+    }
+
+    /* ============================================================
+       SLIDE 5: THE STANDOUT (MUSEUM PLAQUE)
+       ============================================================ */
+    .standout-cover {
+      border-radius: 4px 9px 9px 4px;
+      overflow: hidden;
+      box-shadow: 0 22px 42px rgba(0, 0, 0, 0.56), inset 4px 0 0 rgba(255, 255, 255, 0.24);
+      opacity: 0;
+      transform: translateY(20px) rotate(-8deg) scale(0.92);
+    }
+    .slide.active.play .standout-cover {
+      animation: standoutIn 0.78s cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards;
+    }
+    @keyframes standoutIn {
+      to { opacity: 1; transform: translateY(0) rotate(-3.5deg) scale(1); }
+    }
+
+    /* ============================================================
+       SLIDE 6: BOOKCASE & ANALOG CLOCK
+       ============================================================ */
+    .wood-plank {
+      height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #6B4F3B 0%, #4A3528 52%, #342319 100%);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(246, 241, 233, 0.22);
+    }
+    .clock-arc {
+      stroke-dasharray: 0 251.33;
+      transition: stroke-dasharray 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .clock-hand-hour, .clock-hand-min {
+      transform-origin: 50px 50px;
+      transform: rotate(0deg);
+      transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pace-bar {
+      width: 0%;
+      transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ============================================================
+       SLIDE 7: SFCP MONOGRAM & FANNED COVERS
+       ============================================================ */
+    .sfcp-tall {
+      display: inline-block;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 132px;
+      line-height: 0.78;
+      letter-spacing: -0.025em;
+      transform: scaleY(1.86);
+      color: rgba(246, 241, 233, 0.34);
+    }
+    .s7-cover {
+      border-radius: 2px 5px 5px 2px;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 16px 32px rgba(10, 4, 8, 0.54), inset 3px 0 0 rgba(255, 255, 255, 0.24);
+      opacity: 0;
+      transform: translateY(16px) scale(0.92);
+    }
+    .slide.active.play .s7-cover {
+      animation: s7Fan 0.76s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 220ms) forwards;
+    }
+    @keyframes s7Fan {
+      to { opacity: 1; transform: translateX(var(--tx, 0px)) translateY(var(--ty, 0px)) rotate(var(--rot, 0deg)) scale(1); }
+    }
+
+    /* ============================================================
+       SLIDE 8: PAGE STACK & DNF / 0 DNF
+       ============================================================ */
+    .page-slab {
+      width: 56px;
+      height: 10px;
+      border-radius: 3px;
+      background-color: rgba(246, 241, 233, 0.16);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateX(8px) scaleX(0.75);
+    }
+    .slide.active.play .page-slab {
+      animation: slabIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 260ms) forwards;
+    }
+    @keyframes slabIn {
+      to { opacity: 1; transform: translateX(0) scaleX(1); }
+    }
+    .s8-cover {
+      border-radius: 3px 7px 7px 3px;
+      overflow: hidden;
+      box-shadow: 0 18px 34px rgba(10, 4, 8, 0.56), inset 3px 0 0 rgba(255, 255, 255, 0.22);
+      opacity: 0;
+      transform: translateY(18px) scale(0.92);
+    }
+    .slide.active.play .s8-cover {
+      animation: s8In 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 180ms) forwards;
+    }
+    @keyframes s8In {
+      to { opacity: 1; transform: translateY(0) rotate(var(--rot, 0deg)) scale(1); }
+    }
+
+    /* ============================================================
+       SLIDE 9: 4-BEAT GUMBALL FINALE & CRUMPLED PAPER
+       ============================================================ */
+    .beat-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px) scale(0.97);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .beat-layer.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    .gm-dial-group {
+      transform-origin: 110px 176px;
+      transition: transform 0.9s cubic-bezier(0.42, 0.04, 0.24, 1);
+      cursor: pointer;
+    }
+    .gm-playing .gm-dial-group { transform: rotate(360deg); }
+    .gm-drop-capsule { opacity: 0; transform: translate(0px, -22px) scale(0.7); }
+    .gm-playing .gm-drop-capsule { animation: capsuleRollDrop 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards; }
+    @keyframes capsuleRollDrop {
+      0%   { opacity: 0; transform: translate(0, -24px) scale(0.65) rotate(-30deg); }
+      25%  { opacity: 1; transform: translate(0, 8px) scale(0.95) rotate(36deg); }
+      55%  { opacity: 1; transform: translate(0, 22px) scale(1.15) rotate(-14deg); }
+      100% { opacity: 1; transform: translate(0, -14px) scale(1.8) rotate(0deg); }
+    }
+    .gm-drop-cap-top { transform-origin: 110px 236px; }
+    .gm-playing .gm-drop-cap-top { animation: capPopOff 0.5s cubic-bezier(0.22, 1, 0.36, 1) 1.5s forwards; }
+    @keyframes capPopOff { to { transform: translate(-18px, -36px) rotate(-36deg); opacity: 0; } }
+    .gm-drop-paper-peek { opacity: 0; transform: scale(0.3); transform-origin: 110px 238px; }
+    .gm-playing .gm-drop-paper-peek { animation: paperPopPeek 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) 1.55s forwards; }
+    @keyframes paperPopPeek { to { opacity: 1; transform: scale(1.08); } }
+
+    .dial-ring { transform-origin: 110px 176px; animation: dialPulse 2.2s ease-out infinite; }
+    .gm-playing .dial-ring { animation: none; opacity: 0; }
+    @keyframes dialPulse {
+      0%, 100% { transform: scale(1); opacity: 0.48; }
+      50% { transform: scale(1.25); opacity: 0; }
+    }
+
+    .unfold-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      touch-action: none;
+      cursor: grab;
+    }
+    .unfold-stage.completed { cursor: default; touch-action: auto; }
+    .paper-shell {
+      position: relative;
+      width: 298px;
+      height: 444px;
+      transform-origin: center center;
+      will-change: transform, clip-path;
+    }
+    .flat-recap-sheet {
+      position: absolute;
+      inset: 0;
+      background-color: var(--cream);
+      color: var(--ink);
+      border-radius: 8px;
+      border: 1px solid rgba(36, 25, 23, 0.14);
+      box-shadow: 0 24px 48px rgba(10, 6, 5, 0.52);
+      padding: 16px 15px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .crumpled-svg-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      filter: drop-shadow(0 18px 24px rgba(10, 5, 4, 0.55));
+    }
+    .helper-below {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .helper-below.hidden-helper { opacity: 0; transform: translateY(6px); pointer-events: none; }
+    .hairline-track {
+      width: 104px;
+      height: 2px;
+      border-radius: 999px;
+      background-color: rgba(246, 241, 233, 0.24);
+      overflow: hidden;
+    }
+    .hairline-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background-color: var(--brass-light);
+    }
+
+    /* External Pills */
+    .ctrl-pill {
+      transition: transform 0.18s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .ctrl-pill:hover { background-color: #261b1e; }
+    .ctrl-pill.active {
+      border-color: var(--blush);
+      background-color: #342228;
+      color: var(--cream);
+      transform: translateY(-1px);
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background-color: var(--cream);
+      color: var(--ink);
+      border: 1px solid rgba(36, 25, 23, 0.16);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 100;
+    }
+    .toast-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @keyframes gentlePulse {
+      0%, 100% { opacity: 0.58; }
+      50% { opacity: 1; }
+    }
+    .pulse-gentle { animation: gentlePulse 2.2s ease-in-out infinite; }
+  </style>
+<style>body{padding:0!important;background:#000;height:100dvh;overflow:hidden;gap:0!important}body>div:not(.toast-banner),.toast-banner{display:none!important}
+.story-frame{max-width:min(100vw,56.25dvh)!important;height:min(100dvh,178vw)!important}
+.font-serif-ed,.font-dmserif,.font-serif-disp{font-family:var(--fd)!important}body{font-family:var(--fb)!important}</style>
+<script>for(const[k,v]of Object.entries(parent.__story.vars))document.documentElement.style.setProperty(k,v);document.head.insertAdjacentHTML('beforeend',parent.__story.fonts)</script></head>
+<body class="flex flex-col items-center justify-center px-4 py-6 gap-5">
+
+  <!-- ============================================================
+       9:16 VERTICAL MOBILE STORY FRAME (ALL 9 SLIDES UNIFIED)
+       ============================================================ -->
+  <main id="storyFrame" class="story-frame">
+    <!-- Animated CSS Radial-Gradient Fallback -->
+    <div id="cssAuraFallback" class="css-aura-fallback" aria-hidden="true"></div>
+    <!-- Continuous 60fps WebGL Domain-Warped Fluid Aura Shader -->
+    <canvas id="fluidCanvas" aria-hidden="true"></canvas>
+    <div class="soft-vignette"></div>
+
+    <!-- 1. TOP 9-SEGMENT STORY PROGRESS BAR -->
+    <nav id="progressBar" class="progress-bar-wrap" aria-label="Recap story progress"></nav>
+
+    <!-- Subtle Left / Right Edge Tap Zones -->
+    <div id="tapLeft" class="tap-zone left" title="Previous slide" aria-label="Previous slide"></div>
+    <div id="tapRight" class="tap-zone right" title="Next slide" aria-label="Next slide"></div>
+
+    <!-- 2. UNIFIED SLIDES VIEWPORT -->
+    <div class="slides-viewport">
+
+      <!-- ====================================================
+           SLIDE 1 — COVER ("Your December in pages.")
+           ==================================================== -->
+      <section class="slide active play" data-slide="1">
+        <div class="s1-watermark" aria-hidden="true">
+          <div class="s1-watermark-text">
+            <span class="block text-[134px]">DEC</span>
+            <span class="block text-[130px]">2026</span>
+          </div>
+        </div>
+
+        <header class="relative z-10 pt-2">
+          <p class="anim-up text-[9px] uppercase tracking-[0.26em] font-semibold accent-text mb-1.5" style="--delay:60ms;">
+            MARKD. MONTHLY RECAP
+          </p>
+          <h1 class="anim-up font-dmserif text-[44px] leading-[0.94] text-[#F6F1E9]" style="--delay:120ms;">
+            Your<br />December<br /><span class="italic accent-text">in pages.</span>
+          </h1>
+        </header>
+
+        <div class="relative z-10 w-full h-[260px] my-auto">
+          <div class="s1-book w-[96px] h-[140px] left-0 bottom-[48px]" style="background:#4B1120; color:#F6F1E9; --rot:-12deg; --delay:200ms;">
+            <span class="text-[5.5px] uppercase tracking-[0.16em] opacity-75">NOVEL</span>
+            <span class="font-dmserif text-[14px] leading-tight">Invitation Only</span>
+            <span class="text-[6px] opacity-60">2026</span>
+          </div>
+          <div class="s1-book w-[92px] h-[136px] left-[66px] bottom-[96px]" style="background:#C8B3E6; color:#24123E; --rot:7deg; --delay:290ms;">
+            <span class="text-[5.5px] uppercase tracking-[0.16em] opacity-70">EBOOK</span>
+            <span class="font-dmserif text-[14px] leading-tight">Quiet Season</span>
+            <span class="text-[6px] opacity-65">★ 4.5</span>
+          </div>
+          <div class="s1-book w-[96px] h-[140px] right-0 bottom-[66px]" style="background:#BFD3E6; color:#193148; --rot:12deg; --delay:380ms;">
+            <span class="text-[5.5px] uppercase tracking-[0.14em] opacity-70">ROMANCE</span>
+            <span class="font-dmserif text-[13.5px] leading-[1.05]">The Love Hypothesis</span>
+            <span class="text-[6px] opacity-70">ali h.</span>
+          </div>
+          <div class="s1-book w-[88px] h-[126px] left-[22px] bottom-[8px]" style="background:#F4C6D4; color:#541427; --rot:-7deg; --delay:470ms;">
+            <span class="text-[6px] uppercase tracking-[0.14em] opacity-70">ROMCOM</span>
+            <span class="font-extrabold text-[15px] leading-none">Serius?</span>
+            <span class="text-[6px] opacity-70">2026</span>
+          </div>
+          <div class="s1-book w-[114px] h-[162px] left-[106px] bottom-[12px] z-20" style="background:linear-gradient(156deg, #F6BD60 0%, #F6BD60 28%, #E63E76 28%, #CC295F 100%); color:#240610; --rot:-3deg; --delay:560ms;">
+            <span class="text-[6px] font-bold uppercase tracking-[0.12em] opacity-85">RECONNAISSANCE</span>
+            <span class="font-extrabold text-[18px] leading-[0.88] tracking-tight uppercase italic">Making the Bed</span>
+            <span class="text-[7px] font-bold">★ 5.0</span>
+          </div>
+        </div>
+
+        <footer class="relative z-10 text-center pb-0.5">
+          <span class="font-serif-ed italic font-medium text-[15px] tracking-[0.04em] text-[#F6F1E9]/82">Markd.</span>
+        </footer>
+      </section>
+
+      <!-- ====================================================
+           SLIDE 2 — THE TALLY & SCALE (123)
+           ==================================================== -->
+      <section class="slide" data-slide="2">
+        <header class="flex flex-col items-center text-center pt-1">
+          <p class="anim-up text-[9px] font-bold uppercase tracking-[0.26em] accent-text mb-1" style="--delay:40ms;">DECEMBER TALLY</p>
+          <div class="anim-up font-dmserif text-[74px] leading-[0.86] tabular-nums text-[#F6F1E9]" style="--delay:100ms;">
+            <span id="countBooks">123</span>
+          </div>
+          <p class="anim-up font-dmserif italic accent-text text-[14px] leading-[1.3] max-w-[260px] mt-2" style="--delay:160ms;">
+            This month, you wandered through 123 different worlds from 123 books.
+          </p>
+          <div class="anim-pop inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#241917] text-[#F6F1E9] mt-3.5 shadow-md" style="--delay:260ms;">
+            <span class="text-[9px] font-bold accent-text leading-none">▲</span>
+            <span class="text-[9px] font-bold tracking-wide">+12% vs Nov · New Record</span>
+          </div>
+        </header>
+
+        <div class="grid grid-cols-[1fr_92px] gap-3 items-end h-[222px] my-auto">
+          <div id="spineColumn" class="flex flex-col-reverse items-center gap-[2px] h-full w-full"></div>
+          <div class="relative h-full flex items-end">
+            <div class="relative w-[12px] h-[94%] flex items-end">
+              <div class="ruler-line"></div>
+              <div id="rulerTicks" class="absolute left-[3px] bottom-0 h-full flex flex-col-reverse justify-between opacity-70"></div>
+            </div>
+            <div class="absolute left-[18px] top-1/2 -translate-y-1/2 w-[76px] anim-up" style="--delay:360ms;">
+              <div class="font-dmserif text-[25px] leading-none text-[#F6F1E9] tabular-nums">
+                <span id="countMeters">2.81</span><span class="text-[13px] italic accent-text ml-0.5">m</span>
+              </div>
+              <p class="text-[7px] font-bold uppercase tracking-[0.14em] accent-text mt-1">TALL STACK</p>
+              <p class="text-[9px] leading-snug text-[#F6F1E9]/75 mt-1.5">≈ taller than a doorframe</p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="flex flex-col items-center gap-3 pb-0.5">
+          <div class="anim-up w-full grid grid-cols-2 gap-3" style="--delay:500ms;">
+            <div class="bg-[#F6F1E9] text-[#241917] rounded-2xl px-3 py-2.5 text-center shadow-md">
+              <div class="font-dmserif text-[22px] leading-none tabular-nums">
+                <span id="countPages">26.1</span><span class="text-[13px] italic text-[#C66647]">k</span>
+              </div>
+              <span class="text-[7.5px] font-bold uppercase tracking-[0.14em] text-[#241917]/70 mt-1 block">PAGES TURNED</span>
+            </div>
+            <div class="bg-[#EAE1D3] text-[#241917] rounded-2xl px-3 py-2.5 text-center shadow-md">
+              <div class="font-dmserif text-[22px] leading-none tabular-nums">
+                <span id="countAvg">4.0</span>
+              </div>
+              <span class="text-[7.5px] font-bold uppercase tracking-[0.14em] text-[#241917]/70 mt-1 block">BOOKS PER DAY</span>
+            </div>
+          </div>
+          <span class="font-serif-ed italic font-medium text-[14px] text-[#F6F1E9]/74">Markd.</span>
+        </footer>
+      </section>
+
+      <!-- ====================================================
+           SLIDE 3 — BEYOND PAPER (4-Cover Formats Collage)
+           ==================================================== -->
+      <section class="slide" data-slide="3">
+        <header class="flex flex-col items-center text-center pt-1">
+          <p class="anim-up text-[9px] font-bold uppercase tracking-[0.26em] accent-text mb-1" style="--delay:40ms;">DEC 2026 · FORMATS</p>
+          <h1 class="anim-up font-dmserif text-[36px] leading-[1.02] text-[#F6F1E9]" style="--delay:100ms;">
+            Beyond <span class="italic accent-text">Paper</span>
+          </h1>
+          <p class="anim-up font-dmserif italic text-[13.5px] leading-[1.34] text-[#F6F1E9]/88 max-w-[260px] mt-1.5" style="--delay:160ms;">
+            Every story you lived in — no matter how you read it.
+          </p>
+        </header>
+
+        <div class="relative w-full h-[330px] my-auto">
+          <!-- Books -->
+          <div class="s3-slot left-[10px] top-[12px] w-[108px] h-[150px]" style="--rot:-6deg; --delay:180ms;">
+            <div class="corner-tag -top-2.5 -left-2 bg-[#F6F1E9] text-[#241917]" style="transform:rotate(2deg);">Books · 26.1k p</div>
+            <div class="artwork-frame">
+              <svg viewBox="0 0 110 155" class="w-full h-full block"><rect width="110" height="155" fill="#6B1B30"/><path d="M18 118 V62 A37 37 0 0 1 92 62 V118 Z" fill="none" stroke="#F6F1E9" stroke-opacity="0.32" stroke-width="1.5"/><circle cx="72" cy="48" r="14" fill="#F6F1E9"/><path d="M0 118 Q36 96 66 112 T110 104 V155 H0 Z" fill="#1C060C"/></svg>
+            </div>
+          </div>
+          <!-- AO3 -->
+          <div class="s3-slot right-[10px] top-[18px] w-[108px] h-[146px]" style="--rot:5deg; --delay:280ms;">
+            <div class="corner-tag -top-2.5 -right-2 bg-[#E8C5C0] text-[#241917]" style="transform:rotate(-2deg);">AO3 · 185k w</div>
+            <div class="artwork-frame">
+              <svg viewBox="0 0 110 150" class="w-full h-full block"><rect width="110" height="150" fill="#F6F1E9"/><g stroke="#4B1120" stroke-opacity="0.18" stroke-width="2" stroke-linecap="round"><line x1="20" y1="28" x2="78" y2="28"/><line x1="20" y1="40" x2="90" y2="40"/><line x1="20" y1="52" x2="72" y2="52"/><line x1="20" y1="64" x2="86" y2="64"/></g><path d="M0 112 C32 92 58 128 110 92 V150 H0 Z" fill="#E8C5C0"/><circle cx="80" cy="112" r="20" fill="#4B1120"/></svg>
+            </div>
+          </div>
+          <!-- Audio -->
+          <div class="s3-slot left-[18px] bottom-[20px] w-[112px] h-[112px]" style="--rot:3deg; --delay:380ms;">
+            <div class="corner-tag -bottom-2.5 -left-2 bg-[#241917] text-[#F6F1E9]" style="transform:rotate(-2deg);">Audio · 38.5h</div>
+            <div class="artwork-frame">
+              <svg viewBox="0 0 116 116" class="w-full h-full block"><rect width="116" height="116" fill="#E8C5C0"/><rect x="8" y="8" width="100" height="100" rx="6" fill="#241917"/><circle cx="58" cy="58" r="38" fill="#4B1120"/><circle cx="58" cy="58" r="24" fill="none" stroke="#F6F1E9" stroke-opacity="0.24" stroke-width="1.4"/><circle cx="58" cy="58" r="13" fill="#F6F1E9"/><circle cx="58" cy="58" r="4" fill="#241917"/></svg>
+            </div>
+          </div>
+          <!-- Comic -->
+          <div class="s3-slot right-[14px] bottom-[10px] w-[104px] h-[142px]" style="--rot:-4deg; --delay:480ms;">
+            <div class="corner-tag -bottom-2.5 -right-2 bg-[#445B73] text-[#F6F1E9]" style="transform:rotate(2deg);">Comic · 142ch</div>
+            <div class="artwork-frame">
+              <svg viewBox="0 0 106 146" class="w-full h-full block"><rect width="106" height="146" fill="#9FB0C4"/><rect x="8" y="8" width="90" height="62" fill="#F6F1E9" stroke="#241917" stroke-width="2.5"/><circle cx="68" cy="36" r="16" fill="#E8C5C0" stroke="#241917" stroke-width="2"/><path d="M8 58 L38 30 L64 56 L98 42 V70 H8 Z" fill="#4B1120"/><rect x="8" y="76" width="42" height="62" fill="#4B1120" stroke="#241917" stroke-width="2.5"/><rect x="56" y="76" width="42" height="62" fill="#E8C5C0" stroke="#241917" stroke-width="2.5"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <footer class="flex flex-col items-center text-center gap-3 pb-0.5">
+          <p class="anim-up font-dmserif italic text-[13.5px] leading-[1.4] text-[#F6F1E9]/92 max-w-[290px]" style="--delay:560ms;">
+            That’s roughly <span class="not-italic font-sans font-bold text-[11px] accent-text">2 full novels</span> of fanfic,
+            <span class="not-italic font-sans font-bold text-[11px] accent-text">19 movies</span> in your ears, and
+            <span class="not-italic font-sans font-bold text-[11px] accent-text">18 hours</span> of panels.
+          </p>
+          <span class="font-serif-ed italic font-medium text-[14px] text-[#F6F1E9]/74">Markd.</span>
+        </footer>
+      </section>
+
+      <!-- ====================================================
+           SLIDE 4 — YOUR VIBE (Swatch Stack 54/37/8 + Tropes)
+           ==================================================== -->
+      <section class="slide" data-slide="4">
+        <header class="flex flex-col items-center text-center pt-1">
+          <p class="anim-up text-[9px] font-bold uppercase tracking-[0.26em] accent-text mb-1" style="--delay:40ms;">DECEMBER MOOD</p>
+          <h1 class="anim-up font-dmserif italic text-[40px] leading-[1] text-[#F6F1E9]" style="--delay:100ms;">Your Vibe</h1>
+          <p class="anim-up font-dmserif italic text-[13.5px] leading-[1.34] text-[#F6F1E9]/88 max-w-[268px] mt-1.5" style="--delay:160ms;">
+            Mostly yearning, a little mystery, and just enough chaos to keep you up.
+          </p>
+        </header>
+
+        <div class="flex flex-col items-center w-full my-auto py-2">
+          <div class="swatch-card z-[3]" style="background:#F6F1E9; color:#2B0D1B; --rot:-2deg; --delay:180ms;">
+            <div>
+              <span class="block text-[8px] font-bold uppercase tracking-[0.2em] opacity-65">66 BOOKS</span>
+              <p class="font-dmserif italic text-[22px] leading-tight mt-0.5">Romance</p>
+            </div>
+            <div class="font-dmserif text-[48px] leading-[0.82] tabular-nums">54<span class="italic text-[24px]">%</span></div>
+          </div>
+          <div class="swatch-card -mt-2.5 z-[2]" style="background:#445B73; color:#F6F1E9; --rot:1.5deg; --delay:300ms;">
+            <div>
+              <span class="block text-[8px] font-bold uppercase tracking-[0.2em] opacity-75">46 BOOKS</span>
+              <p class="font-dmserif italic text-[22px] leading-tight mt-0.5">Mystery</p>
+            </div>
+            <div class="font-dmserif text-[46px] leading-[0.82] tabular-nums">37<span class="italic text-[24px]">%</span></div>
+          </div>
+          <div class="swatch-card -mt-2.5 z-[1]" style="background:#C66647; color:#F6F1E9; --rot:-1deg; --delay:420ms;">
+            <div>
+              <span class="block text-[8px] font-bold uppercase tracking-[0.2em] opacity-80">10 BOOKS</span>
+              <p class="font-dmserif italic text-[20px] leading-tight mt-0.5">Fantasy / Sci-Fi</p>
+            </div>
+            <div class="font-dmserif text-[42px] leading-[0.84] tabular-nums">8<span class="italic text-[22px]">%</span></div>
+          </div>
+        </div>
+
+        <footer class="flex flex-col items-center gap-4 pb-0.5">
+          <div class="flex items-center gap-3 w-full">
+            <div class="w-[38%] text-left anim-up" style="--delay:500ms;">
+              <p class="font-dmserif italic text-[13px] leading-[1.3] text-[#F6F1E9]/90">
+                Slow tension, found warmth, and a little friction.
+              </p>
+            </div>
+            <div class="w-[62%] flex flex-wrap justify-end gap-1.5">
+              <span class="anim-pop px-2.5 py-1.5 rounded-full text-[9px] font-bold bg-[#F6F1E9] text-[#241917] shadow" style="--delay:540ms;">Slow Burn</span>
+              <span class="anim-pop px-2.5 py-1.5 rounded-full text-[9px] font-bold bg-[#E8C5C0] text-[#241917] shadow" style="--delay:600ms;">Found Family</span>
+              <span class="anim-pop px-2.5 py-1.5 rounded-full text-[9px] font-bold bg-[#445B73] text-[#F6F1E9] shadow" style="--delay:660ms;">Enemies to Lovers</span>
+              <span class="anim-pop px-2.5 py-1.5 rounded-full text-[9px] font-bold bg-[#C66647] text-[#F6F1E9] shadow" style="--delay:720ms;">Grumpy × Sunshine</span>
+            </div>
+          </div>
+          <span class="font-serif-ed italic font-medium text-[14px] text-[#F6F1E9]/74">Markd.</span>
+        </footer>
+      </section>
+
+      <!-- ====================================================
+           SLIDE 5 — THE STANDOUT (NEW Creative Museum Plaque)
+           ==================================================== -->
+      <section class="slide" data-slide="5">
+        <div class="flex items-center justify-between text-[9px] font-extrabold uppercase tracking-[0.26em] text-[#E8C5C0] pt-1">
+          <span>DEC 2026</span>
+          <span>05 / 09</span>
+        </div>
+
+        <header class="text-center mt-1">
+          <h1 class="anim-up font-serif-ed italic font-bold text-[42px] leading-[0.94] text-[#F6F1E9]" style="--delay:80ms;">
+            The Standout
+          </h1>
+          <p class="anim-up font-serif-ed italic text-[14px] text-[#F6F1E9]/85 mt-1" style="--delay:140ms;">
+            The one that lingered long after the last page.
+          </p>
+        </header>
+
+        <div class="relative flex flex-col items-center justify-center flex-1 my-2 gap-4">
+          <!-- Terracotta Ribbon Stamp -->
+          <div class="relative flex items-center justify-center">
+            <div class="standout-cover w-[154px] h-[222px]">
+              <svg viewBox="0 0 124 180" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg" aria-label="The Quiet Hours by Elena Vance">
+                <rect width="124" height="180" fill="#F6F1E9"/>
+                <rect x="0" y="0" width="9" height="180" fill="#DFD4C1"/>
+                <rect x="15" y="11" width="98" height="158" fill="none" stroke="#241917" stroke-opacity="0.28" stroke-width="1"/>
+                <text x="64" y="30" text-anchor="middle" fill="#241917" font-family="Cormorant Garamond, serif" font-style="italic" font-weight="700" font-size="14">The Quiet</text>
+                <text x="64" y="45" text-anchor="middle" fill="#241917" font-family="Cormorant Garamond, serif" font-weight="700" font-size="16">Hours</text>
+                <path d="M26 138 V78 A38 38 0 0 1 102 78 V138 Z" fill="#445B73"/>
+                <circle cx="76" cy="72" r="14" fill="#F6F1E9"/>
+                <circle cx="81" cy="68" r="12" fill="#445B73"/>
+                <path d="M26 122 Q54 96 102 120 V138 H26 Z" fill="#C66647"/>
+                <path d="M26 130 Q68 112 102 128 V138 H26 Z" fill="#241917"/>
+                <text x="64" y="156" text-anchor="middle" fill="#241917" font-family="Inter, sans-serif" font-weight="700" font-size="6" letter-spacing="1.4">ELENA VANCE</text>
+              </svg>
+            </div>
+            <div class="anim-pop absolute -top-2 -right-8 bg-[#C66647] text-[#F6F1E9] px-3 py-1 rounded shadow-lg text-[9px] font-extrabold tracking-[0.12em] uppercase rotate-[6deg]" style="--delay:360ms;">
+              ★ 5.0 · FAVORITE
+            </div>
+          </div>
+
+          <!-- Editorial Cream Quote Plaque -->
+          <div class="anim-up w-full max-w-[292px] bg-[#F6F1E9] text-[#241917] rounded-xl px-4 py-3 text-center shadow-lg border border-[#241917]/10" style="--delay:420ms;">
+            <p class="font-serif-ed italic font-semibold text-[15.5px] leading-[1.3]">
+              “Some stories feel like coming home to a room with the lamp still on.”
+            </p>
+            <div class="flex items-center justify-center gap-2 mt-2.5">
+              <span class="px-2.5 py-1 rounded-full bg-[#EAE1D3] text-[#241917] text-[8.5px] font-bold uppercase tracking-[0.08em]">Read in 2 nights</span>
+              <span class="px-2.5 py-1 rounded-full bg-[#241917] text-[#F6F1E9] text-[8.5px] font-bold uppercase tracking-[0.08em]">Re-read worthy</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="text-center pb-0.5">
+          <span class="font-serif-ed italic font-medium text-[14px] text-[#F6F1E9]/74">Markd.</span>
+        </footer>
+      </section>
+
+      <!-- ====================================================
+           SLIDE 6 — THE RHYTHM (3-Shelf Bookcase + Clock)
+           ==================================================== -->
+      <section class="slide" data-slide="6">
+        <header class="flex flex-col items-center text-center pt-1">
+          <p class="anim-up text-[9px] font-bold uppercase tracking-[0.26em] text-[#E8C5C0] mb-1" style="--delay:40ms;">DECEMBER CADENCE</p>
+          <h1 class="anim-up font-serif-ed italic text-[40px] leading-[0.96] text-[#F6F1E9]" style="--delay:100ms;">The Rhythm</h1>
+          <p class="anim-up font-serif-ed italic text-[14.5px] leading-[1.26] text-[#F6F1E9]/88 max-w-[290px] mt-1" style="--delay:160ms;">
+            Most chapters happened after dark, especially when Tuesday rolled around.
+          </p>
+        </header>
+
+        <div class="flex flex-col justify-center gap-3 my-auto">
+          <div class="grid grid-cols-12 items-center gap-2">
+            <div class="col-span-7 flex flex-col">
+              <div class="flex items-end gap-2 px-1">
+                <div class="flex items-end gap-[2.5px]">
+                  <div class="w-[11px] h-[50px] bg-[#C66647] rounded-[2px]"></div>
+                  <div class="w-[13px] h-[58px] bg-[#445B73] rounded-[2px]"></div>
+                  <div class="w-[10px] h-[44px] bg-[#EAE1D3] rounded-[2px]"></div>
+                </div>
+                <div class="w-[42px] h-[58px] rounded-[2px] bg-[#C66647] shadow-md flex items-center justify-center">
+                  <div class="w-[26px] h-[38px] rounded-t-full bg-[#F6F1E9]"></div>
+                </div>
+              </div>
+              <div class="wood-plank w-full"></div>
+            </div>
+
+            <div class="col-span-5 flex flex-col items-end">
+              <svg viewBox="0 0 100 100" class="w-[92px] h-[92px] drop-shadow-xl" aria-label="Analog clock 10 PM to 1 AM">
+                <circle cx="50" cy="50" r="48" fill="#6B4F3B"/>
+                <circle cx="50" cy="50" r="44" fill="#2A181D"/>
+                <g transform="rotate(-150 50 50)">
+                  <circle class="clock-arc" cx="50" cy="50" r="40" fill="none" stroke="#C66647" stroke-width="6.5" stroke-linecap="round" data-dash="62.83 251.33"/>
+                </g>
+                <g stroke="#E8C5C0" stroke-width="2" stroke-linecap="round">
+                  <line x1="50" y1="11" x2="50" y2="17"/><line x1="89" y1="50" x2="83" y2="50"/><line x1="50" y1="89" x2="50" y2="83"/><line x1="11" y1="50" x2="17" y2="50"/>
+                </g>
+                <g class="clock-hand-hour" data-deg="337.5"><line x1="50" y1="50" x2="50" y2="28" stroke="#F6F1E9" stroke-width="3" stroke-linecap="round"/></g>
+                <g class="clock-hand-min" data-deg="90"><line x1="50" y1="50" x2="50" y2="20" stroke="#C66647" stroke-width="2" stroke-linecap="round"/></g>
+                <circle cx="50" cy="50" r="3.4" fill="#F6F1E9"/>
+              </svg>
+              <span class="text-[7.5px] font-bold uppercase tracking-[0.2em] text-[#E8C5C0] mt-1">10 PM – 1 AM</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 items-end gap-2">
+            <div class="col-span-5 text-left pb-1 anim-up" style="--delay:300ms;">
+              <span class="block text-[7.5px] font-bold uppercase tracking-[0.22em] text-[#E8C5C0]">PEAK DAY</span>
+              <span class="font-serif-ed italic text-[36px] leading-[0.9] text-[#F6F1E9]">Tuesday</span>
+            </div>
+            <div class="col-span-7 flex flex-col">
+              <div class="flex items-end justify-end gap-2 px-1">
+                <div class="flex flex-col items-center gap-[1px]">
+                  <div class="w-[46px] h-[9px] bg-[#5E7360] rounded-[2px]"></div>
+                  <div class="w-[54px] h-[10px] bg-[#C66647] rounded-[2px]"></div>
+                  <div class="w-[62px] h-[11px] bg-[#445B73] rounded-[2px]"></div>
+                </div>
+                <div class="w-[40px] h-[54px] rounded-[2px] bg-[#5E7360] shadow-md flex items-center justify-center">
+                  <div class="w-[24px] h-[34px] rounded-full bg-[#F6F1E9]"></div>
+                </div>
+              </div>
+              <div class="wood-plank w-full"></div>
+            </div>
+          </div>
+
+          <div class="w-[82%] flex flex-col">
+            <div class="flex items-end justify-between px-2">
+              <div class="w-[38px] h-[52px] rounded-[2px] bg-[#F6F1E9] shadow-md"></div>
+              <div class="flex items-end gap-[2.5px]">
+                <div class="w-[11px] h-[44px] bg-[#5E7360] rounded-[2px]"></div>
+                <div class="w-[12px] h-[52px] bg-[#C66647] rounded-[2px]"></div>
+                <div class="w-[11px] h-[40px] bg-[#445B73] rounded-[2px]"></div>
+              </div>
+              <div class="flex flex-col items-center gap-[1px]">
+                <div class="w-[46px] h-[10px] bg-[#C66647] rounded-[2px]"></div>
+                <div class="w-[54px] h-[11px] bg-[#445B73] rounded-[2px]"></div>
+              </div>
+            </div>
+            <div class="wood-plank w-full"></div>
+          </div>
+
+          <div class="pt-3 border-t border-[#F6F1E9]/20 flex flex-col gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="text-[8.5px] font-bold uppercase tracking-[0.14em] text-[#E8C5C0] w-[70px]">Fiction</span>
+              <div class="flex-1 h-[4px] rounded-full bg-[#F6F1E9]/18 overflow-hidden">
+                <div class="pace-bar h-full rounded-full bg-[#C66647]" data-width="47%"></div>
+              </div>
+              <span class="font-serif-ed italic text-[15px] text-[#F6F1E9] w-[66px] text-right">3.2 days avg</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="text-[8.5px] font-bold uppercase tracking-[0.14em] text-[#E8C5C0] w-[70px]">Nonfiction</span>
+              <div class="flex-1 h-[4px] rounded-full bg-[#F6F1E9]/18 overflow-hidden">
+                <div class="pace-bar h-full rounded-full bg-[#445B73]" data-width="100%"></div>
+              </div>
+              <span class="font-serif-ed italic text-[15px] text-[#F6F1E9] w-[66px] text-right">6.8 days avg</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="text-center pb-0.5">
+          <span class="font-serif-ed italic font-medium text-[14px] text-[#F6F1E9]/74">Markd.</span>
+        </footer>
+      </section>
+
+      <!-- ====================================================
+           SLIDE 7 — THE AFTERGLOW (SFCP Monogram + 3 Covers)
+           ==================================================== -->
+      <section class="slide" data-slide="7">
+        <div class="flex flex-col gap-2 pt-1">
+          <div class="flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.26em] text-[#E8C5C0]">
+            <span>DEC 2026</span>
+            <span>07 / 09</span>
+          </div>
+          <header class="text-center">
+            <h1 class="anim-up font-serif-ed italic font-bold text-[40px] leading-[0.96] text-[#F6F1E9]" style="--delay:80ms;">The Afterglow</h1>
+            <p class="anim-up font-serif-ed italic text-[14px] leading-[1.28] text-[#F6F1E9]/88 max-w-[285px] mx-auto mt-1" style="--delay:140ms;">
+              Your reading aura turned out to be SFCP—soft, aching, and impossible to rush.
+            </p>
+          </header>
+        </div>
+
+        <div class="flex flex-col items-center justify-center my-auto gap-3">
+          <div class="relative w-full h-[240px] flex items-center justify-center">
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <span class="sfcp-tall">SFCP</span>
+            </div>
+            <div class="relative z-10 flex items-center justify-center h-[140px]">
+              <div class="s7-cover w-[82px] h-[120px] -mr-5" style="--tx:-2px; --ty:3px; --rot:-9deg; --delay:260ms;">
+                <svg viewBox="0 0 96 142" class="w-full h-full block"><rect width="96" height="142" fill="#5E7360"/><rect x="11" y="8" width="77" height="126" fill="none" stroke="#F6F1E9" stroke-opacity="0.4" stroke-width="1"/><text x="50" y="25" text-anchor="middle" fill="#F6F1E9" font-family="Cormorant Garamond, serif" font-style="italic" font-weight="600" font-size="13">Salt &amp; Cedar</text><rect x="19" y="42" width="62" height="72" rx="31" fill="#F6F1E9"/><circle cx="52" cy="58" r="4" fill="#C66647"/></svg>
+              </div>
+              <div class="s7-cover w-[96px] h-[140px] z-20" style="--tx:0px; --ty:-3px; --rot:0deg; --delay:200ms;">
+                <svg viewBox="0 0 124 180" class="w-full h-full block"><rect width="124" height="180" fill="#F6F1E9"/><rect x="14" y="10" width="100" height="160" fill="none" stroke="#241917" stroke-opacity="0.3" stroke-width="1"/><text x="64" y="29" text-anchor="middle" fill="#241917" font-family="Cormorant Garamond, serif" font-style="italic" font-weight="700" font-size="14">The Quiet Hours</text><path d="M26 138 V78 A38 38 0 0 1 102 78 V138 Z" fill="#445B73"/><circle cx="78" cy="72" r="14" fill="#F6F1E9"/><path d="M26 122 Q54 96 102 120 V138 H26 Z" fill="#C66647"/></svg>
+              </div>
+              <div class="s7-cover w-[82px] h-[120px] -ml-5 z-10" style="--tx:2px; --ty:3px; --rot:9deg; --delay:320ms;">
+                <svg viewBox="0 0 96 142" class="w-full h-full block"><rect width="96" height="142" fill="#C66647"/><rect x="11" y="8" width="77" height="126" fill="none" stroke="#F6F1E9" stroke-opacity="0.4" stroke-width="1"/><text x="50" y="25" text-anchor="middle" fill="#F6F1E9" font-family="Cormorant Garamond, serif" font-style="italic" font-weight="600" font-size="14">Paper Alibi</text><path d="M22 112 V66 A28 28 0 0 1 78 66 V112 Z" fill="#241917"/><circle cx="50" cy="64" r="14" fill="#F6F1E9"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-center w-full">
+            <div class="w-[62%] h-[1px] bg-[#F6F1E9]/32 mx-auto mb-2"></div>
+            <p class="text-[10.5px] font-bold uppercase tracking-[0.26em] text-[#F6F1E9]">HOPELESS ROMANTIC</p>
+            <p class="font-serif-ed italic text-[14px] text-[#E8C5C0] mt-0.5">Soft · Feeling · Character · Poetic</p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2 max-w-[300px]">
+            <span class="anim-pop px-3 py-1.5 rounded-full text-[10px] font-bold bg-[#F6F1E9] text-[#241917] shadow" style="--delay:460ms;">Butterflies ×5</span>
+            <span class="anim-pop px-3 py-1.5 rounded-full text-[10px] font-bold bg-[#445B73] text-[#F6F1E9] shadow" style="--delay:520ms;">Thought Provoking ×3</span>
+            <span class="anim-pop px-3 py-1.5 rounded-full text-[10px] font-bold bg-[#C66647] text-[#F6F1E9] shadow" style="--delay:580ms;">Heartbroken ×2</span>
+            <span class="anim-pop px-3 py-1.5 rounded-full text-[10px] font-bold bg-[#E8C5C0] text-[#241917] shadow" style="--delay:640ms;">Cozy ×2</span>
+          </div>
+        </div>
+
+        <footer class="text-center pb-0.5">
+          <span class="font-serif-ed italic font-medium text-[14px] text-[#F6F1E9]/74">Markd.</span>
+        </footer>
+      </section>
+
+      <!-- ====================================================
+           SLIDE 8 — LETTING GO (Open Spread + Page Stack)
+           ==================================================== -->
+      <section class="slide" data-slide="8">
+        <div class="flex flex-col gap-1.5 pt-1">
+          <div class="flex items-center justify-between text-[9px] font-extrabold uppercase tracking-[0.26em] text-[#E8C5C0]">
+            <span>DEC 2026</span>
+            <button id="s8ModeToggle" type="button" class="px-2 py-0.5 rounded-full bg-[#241917] text-[#F6F1E9] text-[7.5px] font-bold tracking-[0.14em] uppercase cursor-pointer hover:bg-[#C66647] transition">
+              DNF
+            </button>
+            <span>08 / 09</span>
+          </div>
+          <header class="text-center">
+            <h1 id="s8Title" class="font-serif-ed italic font-bold text-[38px] leading-[0.96] text-[#F6F1E9]">Letting Go</h1>
+            <p id="s8Sub" class="font-serif-ed italic text-[14px] leading-[1.26] text-[#F6F1E9]/88 max-w-[290px] mx-auto mt-1">
+              Life is too short for chapters that feel like a chore.
+            </p>
+          </header>
+        </div>
+
+        <div id="s8Spread" class="flex-1 flex flex-col justify-between my-2 min-h-0"></div>
+
+        <footer class="text-center pb-0.5">
+          <span class="font-serif-ed italic font-medium text-[14px] text-[#F6F1E9]/74">Markd.</span>
+        </footer>
+      </section>
+
+      <!-- ====================================================
+           SLIDE 9 — GUMBALL FINALE RECAP (4-Beat Interactive)
+           ==================================================== -->
+      <section class="slide" data-slide="9">
+        <div class="flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.26em] text-[#E8C5C0] pt-1">
+          <span>DEC 2026</span>
+          <span>09 / 09</span>
+        </div>
+
+        <div class="relative flex-1 my-1 min-h-0">
+          <!-- BEAT 1: Auto-transition intro -->
+          <div id="beatIntro" class="beat-layer active text-center px-5">
+            <h1 class="font-serif-ed italic font-semibold text-[32px] leading-[1.12] text-[#F6F1E9] max-w-[270px]">
+              Before December closes, turn the dial for your final note.
+            </h1>
+          </div>
+
+          <!-- BEAT 2: Standalone vintage brass gumball machine -->
+          <div id="beatGumball" class="beat-layer justify-center gap-2.5">
+            <svg id="gumballSvg" viewBox="0 0 220 296" class="w-[228px] h-auto overflow-visible" xmlns="http://www.w3.org/2000/svg" aria-label="Vintage brass gumball machine">
+              <ellipse cx="110" cy="284" rx="64" ry="9" fill="rgba(0,0,0,0.32)"/>
+              <path d="M62 152 H158 L174 268 Q174 278 164 278 H56 Q46 278 46 268 Z" fill="#b55b42"/>
+              <path d="M62 152 H84 L74 278 H56 Q46 278 46 268 Z" fill="#8c412d"/>
+              <rect x="52" y="140" width="116" height="16" rx="8" fill="#b59256"/>
+              <rect x="82" y="212" width="56" height="48" rx="9" fill="#241f1c"/>
+              <rect x="88" y="218" width="44" height="34" rx="5" fill="#141110"/>
+              <rect x="78" y="256" width="64" height="7" rx="3.5" fill="#b59256"/>
+              <circle cx="110" cy="82" r="62" fill="#f4efe6" fill-opacity="0.18"/>
+              <circle cx="110" cy="82" r="62" fill="none" stroke="#f4efe6" stroke-opacity="0.48" stroke-width="2.5"/>
+              <circle cx="82" cy="108" r="13" fill="#b55b42"/><circle cx="108" cy="112" r="14" fill="#f4efe6"/><circle cx="136" cy="106" r="12.5" fill="#576b5a"/>
+              <circle cx="94" cy="86" r="13" fill="#b59256"/><circle cx="122" cy="84" r="13.5" fill="#43576a"/><circle cx="72" cy="82" r="11" fill="#eae1d2"/>
+              <circle cx="106" cy="62" r="12" fill="#b55b42"/><circle cx="132" cy="64" r="10.5" fill="#eae1d2"/><circle cx="84" cy="62" r="10" fill="#576b5a"/>
+              <path d="M80 26 Q110 8 140 26 Z" fill="#241f1c"/><rect x="76" y="24" width="68" height="6" rx="3" fill="#b59256"/><circle cx="110" cy="12" r="6" fill="#b59256"/>
+              <circle class="dial-ring" cx="110" cy="176" r="24" fill="none" stroke="#f4efe6" stroke-width="2"/>
+              <g id="dialButton" class="gm-dial-group" role="button" tabindex="0" aria-label="Turn the dial">
+                <circle cx="110" cy="176" r="20" fill="#241f1c"/>
+                <circle cx="110" cy="176" r="16" fill="#b59256"/>
+                <rect x="103" y="160" width="14" height="32" rx="7" fill="#f4efe6"/>
+                <circle cx="110" cy="176" r="4.5" fill="#241f1c"/>
+              </g>
+              <g class="gm-drop-capsule">
+                <polygon class="gm-drop-paper-peek" points="100,234 106,225 117,228 122,238 112,245 102,242" fill="#f4efe6" stroke="#c8bcab" stroke-width="1"/>
+                <path d="M90 238 A20 20 0 0 0 130 238 Z" fill="#f4efe6"/>
+                <g class="gm-drop-cap-top"><path d="M90 238 A20 20 0 0 1 130 238 Z" fill="#b55b42"/></g>
+              </g>
+            </svg>
+            <span id="dialHint" class="text-[9px] font-mono-ed uppercase tracking-[0.22em] text-[#F6F1E9]/75 pulse-gentle">Turn the dial</span>
+          </div>
+
+          <!-- BEAT 3 & 4: Heavily crumpled paper wad -> Flat December 2026 Recap -->
+          <div id="beatPaper" class="beat-layer justify-center">
+            <div id="unfoldStage" class="unfold-stage">
+              <div id="paperShell" class="paper-shell">
+                <div id="flatRecapSheet" class="flat-recap-sheet">
+                  <div class="flex flex-col items-center text-center gap-0.5 border-b border-[#241917]/12 pb-2">
+                    <span class="text-[8px] font-mono-ed font-bold uppercase tracking-[0.22em] text-[#C66647]">DECEMBER 2026 RECAP</span>
+                    <span class="font-serif-disp italic font-bold text-[19px] leading-tight text-[#241917]">Your Final Note</span>
+                  </div>
+
+                  <div class="flex flex-col gap-1.5 my-1">
+                    <span class="text-[7.5px] font-mono-ed font-bold uppercase tracking-[0.18em] text-[#665850]">Top 3 Books</span>
+                    <div class="grid grid-cols-3 gap-2">
+                      <div class="flex flex-col items-center text-center gap-1">
+                        <div class="w-[62px] h-[90px] rounded overflow-hidden shadow">
+                          <svg viewBox="0 0 64 94" class="w-full h-full block"><rect width="64" height="94" fill="#eae1d2"/><path d="M16 70 V44 A17 17 0 0 1 50 44 V70 Z" fill="#43576a"/><circle cx="33" cy="43" r="7" fill="#f4efe6"/><path d="M16 58 Q33 48 50 60 V70 H16 Z" fill="#b55b42"/></svg>
+                        </div>
+                        <p class="font-serif-disp italic font-bold text-[8px] leading-tight">The Quiet Hours</p>
+                      </div>
+                      <div class="flex flex-col items-center text-center gap-1">
+                        <div class="w-[62px] h-[90px] rounded overflow-hidden shadow">
+                          <svg viewBox="0 0 64 94" class="w-full h-full block"><rect width="64" height="94" fill="#576b5a"/><circle cx="33" cy="50" r="16" fill="#eae1d2"/><circle cx="33" cy="43" r="5" fill="#b55b42"/></svg>
+                        </div>
+                        <p class="font-serif-disp italic font-bold text-[8px] leading-tight">Salt &amp; Cedar</p>
+                      </div>
+                      <div class="flex flex-col items-center text-center gap-1">
+                        <div class="w-[62px] h-[90px] rounded overflow-hidden shadow">
+                          <svg viewBox="0 0 64 94" class="w-full h-full block"><rect width="64" height="94" fill="#b55b42"/><rect x="18" y="34" width="30" height="32" rx="2" fill="#f4efe6"/><circle cx="33" cy="50" r="8" fill="#241917"/></svg>
+                        </div>
+                        <p class="font-serif-disp italic font-bold text-[8px] leading-tight">Paper Alibi</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-col gap-1 border-t border-[#241917]/12 pt-2">
+                    <span class="text-[7.5px] font-mono-ed font-bold uppercase tracking-[0.18em] text-[#665850]">Top 3 Authors</span>
+                    <div class="flex flex-wrap items-center justify-between text-[9px] font-serif-ed font-semibold text-[#241917]">
+                      <span><strong class="font-mono-ed text-[7px] text-[#C66647] mr-1">01</strong>Elena Vance</span>
+                      <span><strong class="font-mono-ed text-[7px] text-[#C66647] mr-1">02</strong>Claire Bennett</span>
+                      <span><strong class="font-mono-ed text-[7px] text-[#C66647] mr-1">03</strong>Julian Hart</span>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between border-t border-b border-[#241917]/12 py-2">
+                    <div class="flex flex-col text-left">
+                      <span class="text-[7px] font-mono-ed font-bold uppercase tracking-[0.16em] text-[#665850]">Top Genre</span>
+                      <span class="font-serif-disp italic font-bold text-[12px]">Literary Fiction</span>
+                    </div>
+                    <div class="w-[1px] h-6 bg-[#241917]/14"></div>
+                    <div class="flex flex-col text-right items-end">
+                      <span class="text-[7px] font-mono-ed font-bold uppercase tracking-[0.16em] text-[#665850]">Avg. Rating</span>
+                      <span class="font-mono-ed font-bold text-[11px]">4.6 / 5.0</span>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between pt-0.5">
+                    <span class="text-[7px] font-mono-ed font-bold uppercase tracking-[0.14em] text-[#C66647] border border-[#C66647]/50 rounded px-1.5 py-0.5">DEC 2026</span>
+                    <button id="saveRecapBtn" type="button" class="bg-[#241917] hover:bg-[#C66647] text-[#F6F1E9] text-[8.5px] font-bold tracking-[0.12em] uppercase px-3 py-1.5 rounded-full cursor-pointer transition">
+                      Save Recap Card
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Crumpled cream paper wad SVG -->
+                <svg id="crumpledSvg" viewBox="0 0 304 454" class="crumpled-svg-overlay" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <polygon points="48,26 112,8 176,34 238,14 282,66 268,142 294,218 272,296 286,368 232,424 166,408 108,442 46,412 18,342 32,262 8,188 34,112" fill="#ede4d5" stroke="#c3b49d" stroke-width="1.4" stroke-linejoin="round"/>
+                  <polygon points="48,26 112,8 128,118 66,136" fill="#f7f2e8"/>
+                  <polygon points="112,8 176,34 168,144 128,118" fill="#d5c6b0"/>
+                  <polygon points="176,34 238,14 226,126 168,144" fill="#ebe1d1"/>
+                  <polygon points="238,14 282,66 268,142 226,126" fill="#c9b8a0"/>
+                  <polygon points="66,136 128,118 148,214 92,238" fill="#f4efe6"/>
+                  <polygon points="128,118 168,144 202,228 148,214" fill="#c4b299"/>
+                  <polygon points="168,144 226,126 242,208 202,228" fill="#f5efe5"/>
+                  <polygon points="92,238 148,214 166,312 108,334" fill="#cbb9a1"/>
+                  <polygon points="148,214 202,228 214,326 166,312" fill="#f7f3eb"/>
+                  <polygon points="202,228 242,208 272,296 214,326" fill="#cfc0a9"/>
+                  <polygon points="108,334 166,312 166,408 108,442" fill="#d4c5af"/>
+                  <polygon points="166,312 214,326 232,424 166,408" fill="#f4efe6"/>
+                  <g id="midRidges" stroke="#ffffff" stroke-opacity="0.68" stroke-width="1.3" fill="none">
+                    <polyline points="66,136 128,118 148,214"/><polyline points="168,144 226,126 242,208"/><polyline points="92,238 148,214 202,228"/>
+                  </g>
+                  <g id="heavyCreases" stroke="#241f1c" stroke-opacity="0.34" stroke-width="1.2" fill="none">
+                    <polyline points="48,26 66,136 128,118 112,8"/><polyline points="128,118 168,144 176,34"/><polyline points="34,112 66,136 92,238 148,214 128,118"/><polyline points="8,188 92,238 108,334 78,322 32,262"/>
+                    <polyline points="92,238 166,312 148,214"/><polyline points="166,312 214,326 202,228"/><line x1="118" y1="168" x2="148" y2="214"/><line x1="128" y1="268" x2="166" y2="312"/>
+                  </g>
+                </svg>
+              </div>
+
+              <div id="helperBelow" class="helper-below">
+                <span class="text-[9px] font-mono-ed uppercase tracking-[0.2em] text-[#F6F1E9]/80 pulse-gentle">Swipe across to unfold</span>
+                <div class="hairline-track"><div id="hairlineFill" class="hairline-fill"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="text-center pb-0.5">
+          <span class="font-serif-ed italic font-medium text-[14px] text-[#F6F1E9]/74">Markd.</span>
+        </footer>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ============================================================
+       EXTERNAL CONTROLS (OUTSIDE THE 9:16 CARD)
+       ============================================================ -->
+  <div class="w-full max-w-[680px] flex flex-col items-center gap-3.5">
+    <!-- Prev / Slide X of 9 / Next + Replay Slide -->
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <button id="prevBtn" type="button" class="ctrl-pill px-4 py-1.5 rounded-full border border-white/15 bg-[#1b1416] text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#F6F1E9] cursor-pointer">
+        ← Prev
+      </button>
+      <span id="slideCounter" class="px-3 text-[10.5px] font-mono-ed font-bold text-[#E8C5C0] tracking-wider">Slide 1 of 9</span>
+      <button id="nextBtn" type="button" class="ctrl-pill px-4 py-1.5 rounded-full border border-white/15 bg-[#1b1416] text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#F6F1E9] cursor-pointer">
+        Next →
+      </button>
+      <button id="replayBtn" type="button" class="inline-flex items-center gap-1.5 bg-[#F6F1E9] hover:bg-[#E8C5C0] text-[#241917] font-bold text-[10px] uppercase tracking-[0.12em] px-4 py-1.5 rounded-full shadow cursor-pointer transition active:scale-95">
+        ↻ Replay Slide
+      </button>
+    </div>
+
+    <!-- 6 WebGL Fluid Aura Palette Pills -->
+    <div id="paletteSwitcher" class="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Aura Color Palettes"></div>
+  </div>
+
+  <!-- Non-blocking Toast -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite">
+    <svg class="w-3.5 h-3.5 text-[#5E7360]" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span>Recap saved</span>
+  </div>
+
+  <script src="recapstory.js?v=4"></script>
+<script src="gumball.js?v=1"></script>
+<script>
+(function () {
+      'use strict';
+
+      const TOTAL_SLIDES = 9;
+      let currentSlide = 1;
+      let s8Mode = 'dnf';
+      let s9Beat = 1;
+      let s9Spinning = false;
+      let s9Unfold = 0;
+      let s9Timers = [];
+      let s9AutoTimer = null;
+      let toastTimer = null;
+
+      /* ============================================================
+         1. 6 WEBGL FLUID AURA PALETTES
+         ============================================================ */
+      function hexToVec3(hex) {
+        const c = hex.replace('#', '');
+        return [parseInt(c.slice(0, 2), 16) / 255, parseInt(c.slice(2, 4), 16) / 255, parseInt(c.slice(4, 6), 16) / 255];
+      }
+
+      const PALETTES = [parent.__story.palette].map(p => ({ ...p, colors: p.hexes.map(hexToVec3), dot: p.hexes[2] }));
+
+      let currentColors = PALETTES[0].colors.map(c => [...c]);
+      let targetColors = PALETTES[0].colors.map(c => [...c]);
+
+      /* ============================================================
+         2. BUILD TOP 9-SEGMENT PROGRESS BAR
+         ============================================================ */
+      const progressBar = document.getElementById('progressBar');
+      progressBar.innerHTML = Array.from({ length: TOTAL_SLIDES }, (_, i) =>
+        `<div class="prog-seg" data-target="${i + 1}" title="Slide ${i + 1}"><div class="prog-seg-fill"></div></div>`
+      ).join('');
+
+      progressBar.addEventListener('click', (e) => {
+        const seg = e.target.closest('.prog-seg');
+        if (seg) goToSlide(parseInt(seg.dataset.target, 10));
+      });
+
+      /* ============================================================
+         3. SLIDE 2: SPINES & RULER
+         ============================================================ */
+      const SPINE_DATA = [
+        { title: 'INVITATION ONLY', pages: '412', w: '98%', h: 12, bg: '#3e0d1d', fg: '#f7efe6', rot: 0.2 },
+        { title: 'LOVE HYPOTHESIS', pages: '384', w: '94%', h: 11, bg: '#b8ccdf', fg: '#1a3147', rot: -0.7 },
+        { title: 'SOFT LANDING', pages: '296', w: '88%', h: 10, bg: '#f4ebe1', fg: '#3b1521', rot: 0.8 },
+        { title: 'MAKING THE BED', pages: '318', w: '96%', h: 12, bg: '#e85882', fg: '#260610', rot: -0.4 },
+        { title: 'QUIET SEASON', pages: '264', w: '84%', h: 10, bg: '#cbb8e6', fg: '#24143c', rot: 1.0 },
+        { title: 'GILDED HOURS', pages: '408', w: '92%', h: 12, bg: '#f0b860', fg: '#3b1d06', rot: -0.6 },
+        { title: 'SERIUS?', pages: '248', w: '80%', h: 10, bg: '#f6cad6', fg: '#4f1426', rot: 0.7 },
+        { title: 'NIGHT ARCHIVE', pages: '356', w: '95%', h: 11, bg: '#5a162c', fg: '#f6e8ec', rot: -0.5 },
+        { title: 'SALT & INK', pages: '288', w: '86%', h: 10, bg: '#dce4ea', fg: '#223342', rot: 0.6 },
+        { title: 'VELVET NOISE', pages: '332', w: '91%', h: 11, bg: '#a34864', fg: '#fff2f6', rot: -0.8 },
+        { title: 'PAPER MOON', pages: '304', w: '89%', h: 10, bg: '#8ea6bd', fg: '#152536', rot: -0.3 },
+        { title: 'CRIMSON HOUR', pages: '370', w: '93%', h: 12, bg: '#6e1e36', fg: '#f8e6ec', rot: 0.7 },
+        { title: 'HONEY & ASH', pages: '252', w: '82%', h: 10, bg: '#e9c389', fg: '#3c2107', rot: -0.8 },
+        { title: 'FIN.', pages: '198', w: '72%', h: 10, bg: '#f2c6d4', fg: '#3a0e1d', rot: 0.5 }
+      ];
+
+      
+
+      document.getElementById('rulerTicks').innerHTML = Array.from({ length: 16 }, (_, i) =>
+        `<span style="height:1px;width:${i % 3 === 0 ? 8 : 4}px;background:rgba(246,241,233,0.65);"></span>`
+      ).join('');
+
+      function runSlide2Counters() {
+        const anim = (id, target, dec) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const start = performance.now();
+          const dur = 950;
+          function tick(now) {
+            const p = Math.min((now - start) / dur, 1);
+            const eased = 1 - Math.pow(1 - p, 4);
+            el.textContent = (target * eased).toFixed(dec);
+            if (p < 1) requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        };
+        for(const[i,v]of Object.entries(parent.__story.count))anim(i,v[0],v[1]);
+      }
+
+      /* ============================================================
+         4. SLIDE 6: CLOCK & BARS
+         ============================================================ */
+      function animateSlide6() {
+        document.querySelectorAll('[data-slide="6"] .clock-arc').forEach(a => {
+          a.style.transition = 'none';
+          a.setAttribute('stroke-dasharray', '0 251.33');
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            a.style.transition = 'stroke-dasharray 1.05s cubic-bezier(0.22, 1, 0.36, 1)';
+            a.setAttribute('stroke-dasharray', a.dataset.dash);
+          }));
+        });
+        document.querySelectorAll('[data-slide="6"] .clock-hand-hour, [data-slide="6"] .clock-hand-min').forEach(h => {
+          h.style.transition = 'none';
+          h.style.transform = 'rotate(0deg)';
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            h.style.transition = 'transform 1.1s cubic-bezier(0.22, 1, 0.36, 1)';
+            h.style.transform = `rotate(${h.dataset.deg}deg)`;
+          }));
+        });
+        document.querySelectorAll('[data-slide="6"] .pace-bar').forEach(b => {
+          b.style.transition = 'none';
+          b.style.width = '0%';
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            b.style.transition = 'width 0.9s cubic-bezier(0.22, 1, 0.36, 1)';
+            b.style.width = b.dataset.width;
+          }));
+        });
+      }
+
+      /* ============================================================
+         5. SLIDE 8: LETTING GO / AUTHOR SPOTLIGHT
+         ============================================================ */
+      function renderSlide8(){}
+
+
+      /* ============================================================
+         6. SLIDE 9: 4-BEAT GUMBALL FINALE & SWIPE-TO-UNFOLD PAPER
+         ============================================================ */
+      const beatIntro = document.getElementById('beatIntro');
+      const beatGumball = document.getElementById('beatGumball');
+      const beatPaper = document.getElementById('beatPaper');
+      const gumballSvg = document.getElementById('gumballSvg');
+      const dialButton = document.getElementById('dialButton');
+      const dialHint = document.getElementById('dialHint');
+      const unfoldStage = document.getElementById('unfoldStage');
+      const paperShell = document.getElementById('paperShell');
+      const crumpledSvg = document.getElementById('crumpledSvg');
+      const heavyCreases = document.getElementById('heavyCreases');
+      const midRidges = document.getElementById('midRidges');
+      const flatRecapSheet = document.getElementById('flatRecapSheet');
+      const helperBelow = document.getElementById('helperBelow');
+      const hairlineFill = document.getElementById('hairlineFill');
+
+      function clearS9Timers() {
+        s9Timers.forEach(t => clearTimeout(t));
+        s9Timers = [];
+        if (s9AutoTimer) { clearInterval(s9AutoTimer); s9AutoTimer = null; }
+      }
+
+      function applyUnfold(pct) {
+        s9Unfold = Math.max(0, Math.min(100, pct));
+        const t = s9Unfold / 100;
+        const scale = 0.36 + t * 0.64;
+        paperShell.style.transform = `scale(${scale}) rotate(${(1 - t) * -14}deg)`;
+        paperShell.style.clipPath = t >= 0.96 ? 'none' : `polygon(${(1 - t) * 10}% ${(1 - t) * 12}%, 50% ${(1 - t) * 8}%, ${100 - (1 - t) * 6}% ${(1 - t) * 12}%, 100% 50%, ${100 - (1 - t) * 6}% ${100 - (1 - t) * 8}%, 50% ${100 - (1 - t) * 8}%, ${(1 - t) * 6}% ${100 - (1 - t) * 8}%, 0% 50%)`;
+        heavyCreases.style.opacity = Math.max(0, 1 - t * 1.6).toFixed(3);
+        midRidges.style.opacity = Math.max(0, 1 - Math.max(0, t - 0.15) * 1.4).toFixed(3);
+        crumpledSvg.style.opacity = Math.max(0, 1 - Math.pow(t, 1.15) * 1.08).toFixed(3);
+        flatRecapSheet.style.opacity = Math.min(1, Math.max(0, (t - 0.14) / 0.62)).toFixed(3);
+        hairlineFill.style.width = `${Math.round(s9Unfold)}%`;
+        if (s9Unfold >= 99.5) {
+          helperBelow.classList.add('hidden-helper');
+          unfoldStage.classList.add('completed');
+          s9Beat = 4;
+        } else {
+          helperBelow.classList.remove('hidden-helper');
+          unfoldStage.classList.remove('completed');
+        }
+      }
+
+      function goToS9Beat(num) {
+window.s9Go=goToS9Beat;if(num===2)window.gmInit();
+        clearS9Timers();
+        s9Spinning = false;
+        s9Beat = num;
+        beatIntro.classList.toggle('active', num === 1);
+        beatGumball.classList.toggle('active', num === 2);
+        beatPaper.classList.toggle('active', num === 3 || num === 4);
+        if (num === 1) {
+          s9Timers.push(setTimeout(() => { if (currentSlide === 9 && s9Beat === 1) goToS9Beat(2); }, 2200));
+        } else if (num === 2) {
+          gumballSvg.classList.remove('gm-playing');
+          dialHint.style.opacity = '1';
+        } else if (num === 3) {
+          applyUnfold(0);
+        } else if (num === 4) {
+          applyUnfold(100);
+        }
+      }
+
+      dialButton.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (s9Beat !== 2 || s9Spinning) return;
+        s9Spinning = true;
+        dialHint.style.opacity = '0';
+        gumballSvg.classList.remove('gm-playing');
+        void gumballSvg.offsetWidth;
+        gumballSvg.classList.add('gm-playing');
+        s9Timers.push(setTimeout(() => goToS9Beat(3), 2100));
+      });
+
+      let dragging = false, lx = 0, ly = 0;
+      const startD = (x, y) => { if (currentSlide === 9 && s9Beat === 3) { dragging = true; lx = x; ly = y; } };
+      const moveD = (x, y) => {
+        if (!dragging || currentSlide !== 9 || s9Beat !== 3) return;
+        const d = Math.hypot(x - lx, y - ly);
+        lx = x; ly = y;
+        if (d > 0.5) applyUnfold(s9Unfold + (d / 160) * 100);
+      };
+      const endD = () => {
+        if (!dragging) return;
+        dragging = false;
+        if (s9Unfold >= 72) {
+          s9AutoTimer = setInterval(() => {
+            if (s9Unfold >= 100) { clearInterval(s9AutoTimer); s9AutoTimer = null; return; }
+            applyUnfold(Math.min(100, s9Unfold + 4));
+          }, 16);
+        }
+      };
+
+      unfoldStage.addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) startD(e.clientX, e.clientY); });
+      window.addEventListener('pointermove', (e) => moveD(e.clientX, e.clientY));
+      window.addEventListener('pointerup', endD);
+      unfoldStage.addEventListener('touchstart', (e) => { if (!e.target.closest('button') && e.touches[0]) startD(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      window.addEventListener('touchmove', (e) => { if (dragging && e.touches[0]) moveD(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      window.addEventListener('touchend', endD);
+
+      document.getElementById('saveRecapBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (toastTimer) clearTimeout(toastTimer);
+        const banner = document.getElementById('toastBanner');
+        banner.classList.add('show');
+        toastTimer = setTimeout(() => banner.classList.remove('show'), 2200);
+      });
+
+      /* ============================================================
+         7. NAVIGATION CONTROLLER
+         ============================================================ */
+      function triggerSlideAnimations(num) {
+        const slideEl = document.querySelector(`.slide[data-slide="${num}"]`);
+        if (slideEl) {
+          slideEl.classList.remove('play');
+          void slideEl.offsetWidth;
+          slideEl.classList.add('play');
+        }
+        if (num === 2) runSlide2Counters();
+        if (num === 6) animateSlide6();
+        if (num === 8) renderSlide8();
+        if (num === 9) goToS9Beat(1);
+      }
+
+      function goToSlide(num) {
+        clearS9Timers();
+        currentSlide = Math.max(1, Math.min(TOTAL_SLIDES, num));
+        document.querySelectorAll('.slide').forEach(s => {
+          s.classList.toggle('active', parseInt(s.dataset.slide, 10) === currentSlide);
+        });
+        document.querySelectorAll('.prog-seg').forEach((seg, i) => {
+          const idx = i + 1;
+          seg.classList.toggle('done', idx < currentSlide);
+          seg.classList.toggle('active', idx === currentSlide);
+        });
+        document.getElementById('slideCounter').textContent = `Slide ${currentSlide} of ${TOTAL_SLIDES}`;
+        triggerSlideAnimations(currentSlide);
+      }
+
+      document.getElementById('prevBtn').addEventListener('click', () => goToSlide(currentSlide - 1));
+      document.getElementById('nextBtn').addEventListener('click', () => goToSlide(currentSlide + 1));
+      document.getElementById('tapLeft').addEventListener('click', () => goToSlide(currentSlide - 1));
+      document.getElementById('tapRight').addEventListener('click', () => goToSlide(currentSlide + 1));
+      document.getElementById('replayBtn').addEventListener('click', () => triggerSlideAnimations(currentSlide));
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') goToSlide(currentSlide - 1);
+        if (e.key === 'ArrowRight') goToSlide(currentSlide + 1);
+      });
+
+      /* ============================================================
+         8. PALETTE SWITCHER & 60FPS WEBGL SHADER
+         ============================================================ */
+      const cssFallback = document.getElementById('cssAuraFallback');
+      const paletteSwitcher = document.getElementById('paletteSwitcher');
+
+      function applyFallback(p) {
+        cssFallback.style.background =
+          `radial-gradient(circle at 25% 25%, ${p.hexes[1]} 0%, transparent 55%), ` +
+          `radial-gradient(circle at 75% 35%, ${p.hexes[2]} 0%, transparent 50%), ` +
+          `radial-gradient(circle at 45% 80%, ${p.hexes[3]} 0%, transparent 55%), ${p.hexes[0]}`;
+        document.documentElement.style.setProperty('--accent-soft', p.accent);
+      }
+
+      paletteSwitcher.innerHTML = PALETTES.map((p, i) => `
+        <button type="button" data-palette="${p.id}"
+          class="ctrl-pill inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/15 bg-[#1a1216] text-[10.5px] font-medium text-[#F6F1E9]/88 cursor-pointer ${i === 0 ? 'active' : ''}">
+          <span class="w-2.5 h-2.5 rounded-full" style="background:${p.dot};"></span>${p.name}
+        </button>
+      `).join('');
+
+      paletteSwitcher.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-palette]');
+        if (!btn) return;
+        const p = PALETTES.find(item => item.id === btn.dataset.palette);
+        if (!p) return;
+        targetColors = p.colors.map(c => [...c]);
+        applyFallback(p);
+        document.querySelectorAll('#paletteSwitcher .ctrl-pill').forEach(b => b.classList.toggle('active', b === btn));
+      });
+
+      (function initWebGL() {
+        const canvas = document.getElementById('fluidCanvas');
+        try {
+          const gl = canvas.getContext('webgl', { antialias: true, alpha: false }) || canvas.getContext('experimental-webgl');
+          if (!gl) return;
+          const vsSrc = `attribute vec2 a_position; void main() { gl_Position = vec4(a_position, 0.0, 1.0); }`;
+          const fsSrc = `
+            precision highp float;
+            uniform vec2 u_resolution; uniform float u_time;
+            uniform vec3 u_color0, u_color1, u_color2, u_color3;
+            vec2 hash22(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return -1.0+2.0*fract(sin(p)*43758.5453123); }
+            float gradNoise(vec2 p){ vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.0-15.0)+10.0); return mix(mix(dot(hash22(i),f),dot(hash22(i+vec2(1.0,0.0)),f-vec2(1.0,0.0)),u.x),mix(dot(hash22(i+vec2(0.0,1.0)),f-vec2(0.0,1.0)),dot(hash22(i+vec2(1.0,1.0)),f-vec2(1.0,1.0)),u.x),u.y)*0.5+0.5; }
+            float fbm(vec2 p){ float v=0.0,a=0.55; mat2 r=mat2(0.8,-0.6,0.6,0.8); for(int i=0;i<3;i++){ v+=a*gradNoise(p); p=r*p*1.85+vec2(1.7,9.2); a*=0.48; } return v; }
+            void main(){
+              vec2 st=gl_FragCoord.xy/u_resolution.xy; vec2 p=st; p.x*=u_resolution.x/u_resolution.y; p*=1.45; float t=u_time*0.16;
+              vec2 q=vec2(fbm(p+vec2(t*0.9,t*0.4)),fbm(p+vec2(5.2-t*0.6,1.3+t*0.7)));
+              vec2 r=vec2(fbm(p+2.2*q+vec2(1.7,9.2)+t*0.55),fbm(p+2.2*q+vec2(8.3,2.8)-t*0.45));
+              float f=fbm(p+1.9*r+vec2(t*0.25,-t*0.2));
+              vec3 col=mix(u_color0,u_color1,smoothstep(0.18,0.55,f));
+              col=mix(col,u_color2,smoothstep(0.32,0.78,q.x*0.6+f*0.55));
+              col=mix(col,u_color3,smoothstep(0.56,0.90,r.y*0.7+f*0.42)*0.88);
+              gl_FragColor=vec4(col,1.0);
+            }`;
+          const compile = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null; };
+          const vs = compile(gl.VERTEX_SHADER, vsSrc), fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+          if (!vs || !fs) return;
+          const prog = gl.createProgram();
+          gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+          if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+          gl.useProgram(prog);
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+          const loc = gl.getAttribLocation(prog, 'a_position');
+          gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+          const uRes = gl.getUniformLocation(prog, 'u_resolution'), uTime = gl.getUniformLocation(prog, 'u_time');
+          const uCols = [0, 1, 2, 3].map(i => gl.getUniformLocation(prog, `u_color${i}`));
+          const resize = () => {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
+            if (w > 0 && h > 0 && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+          };
+          window.addEventListener('resize', resize); resize();
+          const t0 = performance.now();
+          const render = (now) => {
+            for (let i = 0; i < 4; i++) {
+              for (let j = 0; j < 3; j++) currentColors[i][j] += (targetColors[i][j] - currentColors[i][j]) * 0.05;
+              gl.uniform3f(uCols[i], currentColors[i][0], currentColors[i][1], currentColors[i][2]);
+            }
+            gl.uniform2f(uRes, canvas.width, canvas.height);
+            gl.uniform1f(uTime, (now - t0) * 0.001);
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+            requestAnimationFrame(render);
+          };
+          requestAnimationFrame(render);
+        } catch (e) {
+          canvas.style.display = 'none';
+        }
+      })();
+
+      applyFallback(PALETTES[0]);
+      renderSlide8();
+      goToSlide(1);
+    })();
+  </script>
+</body>
+</html>
