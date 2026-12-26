@@ -2860,8 +2860,8 @@ document.querySelectorAll("img").forEach(f);
 new MutationObserver(function(ms){for(var a=0;a<ms.length;a++){var ns=ms[a].addedNodes;for(var b=0;b<ns.length;b++){var n=ns[b];if(n.nodeType!==1)continue;if(n.tagName==="IMG")f(n);else if(n.getElementsByTagName){var l=n.getElementsByTagName("img");for(var c=0;c<l.length;c++)f(l[c])}}}}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}})();
 </script>
 <script src="tour.js?v=ft2"></script>
-<link rel="modulepreload" href="recap.js?v=rc39">
-<link rel="modulepreload" href="recapslides.js?v=1">
+<link rel="modulepreload" href="recap.js?v=rc40">
+<link rel="modulepreload" href="recapslides.js?v=2">
 <script type="module" src="app.js?v=rd7"></script>
 
 <script src="importext.js?v=imx10"></script>
@@ -4479,5 +4479,7 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
 #fz-ov #fz-moods .my-own{border:1.5px dashed var(--border-soft);background:none}#fz-ov #fz-md{min-height:34px}
 #fz-moods [hidden],.fz-moods [hidden]{display:none!important}
 .my-box{display:flex;gap:8px;margin:8px 0}.my-box input{flex:1;min-width:0;border:1.5px solid var(--border-soft);border-radius:12px;padding:10px 12px;font:500 16px var(--font-body);background:var(--cream-surface);color:var(--choco-deep)}.my-box button{border:0;border-radius:12px;padding:0 16px;background:var(--choco-deep);color:var(--cream-surface);font:700 13px var(--font-body)}</style>
+<link rel="stylesheet" href="journal-tease.css?v=2">
+<script src="journal-tease.js?v=2" defer></script>
 </body>
 </html>

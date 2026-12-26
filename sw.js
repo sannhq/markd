@@ -4,8 +4,8 @@
 // with no signal (or a very slow one) you get the last copy that loaded. Images, icons and the web fonts / libraries it uses are
 // kept after their first use and refreshed in the background.
 
-const APP_CACHE = "markd-app-v57";   // only caches named markd-app-* are managed here; "markd-meta" (reminders) and others are left alone
-const PRECACHE = ["manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "badge-mono.png",
+const APP_CACHE = "markd-app-v60";   // only caches named markd-app-* are managed here; "markd-meta" (reminders) and others are left alone
+const PRECACHE = ["journal-spines.webp", "journal-cover.webp", "journal-tease.css?v=2", "journal-tease.js?v=2", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "badge-mono.png",
   "icons/apple-touch-icon.png", "a.webp", "b.webp", "c.webp", "d.webp", "e.webp",
   "tarot.html", "F1.webp", "F2.webp", "F3.webp", "F4.webp", "F5.webp", "F6.webp", "F7.webp", "MIRROR1.webp", "SUN1.webp", "TIMB1.webp", "TIMB2.webp", "VE1.webp", "VE2.webp", "VE3.webp", "VE4.webp", "VE5.webp", "VE6.webp", "VE7.webp", "VE8.webp", "back.webp"];
 // Libraries the yearly tarot needs, saved at install so it also opens offline. Tailwind sends no CORS headers, so it is kept as an opaque copy.

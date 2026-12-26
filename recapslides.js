@@ -89,15 +89,18 @@ function background(c, S, k) {
   });
   c.fillStyle = 'rgba(14,7,10,.2)'; c.fillRect(0, 0, W, H);
 }
-function chrome(c, S, n, total) {
-  text(c, S.tag, 62, 138, { size: 34, body: 1, align: 'left', color: SOFT, ls: 5, max: 600 });
-  text(c, `${n} / ${total}`, W - 62, 138, { size: 34, body: 1, align: 'right', color: SOFT, ls: 4, max: 300 });
-  text(c, 'Markd.', 540, 1872, { size: 46, it: 1 });
+function chrome(c, S, n, total, row) {
+  if (row) {
+    text(c, S.tag, 62, 122, { size: 31, body: 1, align: 'left', color: SOFT, ls: 6, max: 420 });
+    text(c, `${String(n).padStart(2, '0')} / ${String(total).padStart(2, '0')}`, W - 62, 122, { size: 31, body: 1, align: 'right', color: SOFT, ls: 4, max: 260 });
+  }
+  text(c, 'Markd.', 540, 1868, { size: 44, it: 1 });
 }
+const eyebrow = (c, s) => text(c, s, 540, 122, { size: 31, body: 1, color: SOFT, ls: 9 });
 /* judul besar + kalimat; mengembalikan y bawah header */
-function head(c, title, sub, size = 138) {
-  text(c, title, 540, 290, { size, it: 1, max: 960 });
-  return text(c, sub, 540, 372, { size: 52, it: 1, w: 600, max: 920, lines: 3 }) + 30;
+function head(c, title, sub, size = 122) {
+  text(c, title, 540, 252, { size, it: 1, max: 940 });
+  return text(c, sub, 540, 325, { size: 43, it: 1, w: 600, max: 860, lines: 2 }) + 20;
 }
 function chips(c, list, k, y, size = 42) {
   const h = size * 2.1, gap = 20, rows = [[]]; let used = 0;
@@ -129,63 +132,59 @@ function stat(c, x, y, w, h, value, label, fill) {
 /* ---------- slide ---------- */
 const DRAW = {
   cover(c, S, k) {
-    text(c, `MARKD. ${S.kind} RECAP`, 70, 250, { size: 36, body: 1, align: 'left', color: SOFT, ls: 8, max: 940 });
+    text(c, `MARKD. ${S.kind} RECAP`, 66, 130, { size: 31, body: 1, align: 'left', color: SOFT, ls: 8, max: 940 });
     const words = S.mode === 'half' ? ['Your ' + S.year, 'halfway.'] : ['Your ' + S.name, 'in pages.'];
-    text(c, words[0], 66, 420, { size: 180, align: 'left', max: 950 });
-    text(c, words[1], 66, 600, { size: 180, align: 'left', it: 1, color: SOFT, max: 950 });
-    c.save(); c.globalAlpha = .1; text(c, String(S.year), 540, 1350, { size: 520, max: 1040 }); c.restore();
-    fan(c, S.top, 680, 1100);
+    text(c, words[0], 62, 290, { size: 150, align: 'left', max: 920 });
+    text(c, words[1], 62, 440, { size: 150, align: 'left', it: 1, color: SOFT, max: 920 });
+    c.save(); c.globalAlpha = .1; text(c, String(S.year), 540, 1230, { size: 480, max: 1000 }); c.restore();
+    c.save(); c.translate(540, 1160); c.scale(.9, .9); c.translate(-540, -1160); fan(c, S.top, 610, 1100); c.restore();
   },
 
   tally(c, S, k) {
-    text(c, `${S.up} TALLY`, 540, 225, { size: 36, body: 1, color: SOFT, ls: 8 });
-    text(c, S.n, 540, 455, { size: 270 });
-    text(c, `${S.n === 1 ? 'world' : 'different worlds'} you wandered through this ${S.per}.`, 540, 540, { size: 50, it: 1, w: 600, color: SOFT, max: 940 });
-    let top = 580;
-    if (S.delta) { chips(c, [S.delta], k, 590, 36); top = 675; }
-    const all = S.books, n = all.length, area = 1540 - top;
-    if (n === 1) fan(c, all, top + 20, area - 40);
-    else if (n <= 5) fan(c, all, top + 20, area - 40);
+    eyebrow(c, `${S.up} TALLY`);
+    text(c, S.n, 540, 322, { size: 205 });
+    text(c, `This ${S.per}, you wandered through ${S.n} different ${S.n === 1 ? 'world' : 'worlds'}.`, 540, 398, { size: 43, it: 1, w: 600, color: SOFT, max: 700, lines: 2 });
+    if (S.delta) {
+      c.font = font(33, { body: 1 }); const w = Math.min(820, c.measureText(S.delta).width + 70);
+      shadowBox(c, 540 - w / 2, 500, w, 72, 36, '#241917');
+      text(c, S.delta, 540, 548, { size: 33, body: 1, max: w - 40 });
+    }
+    const all = S.books, n = all.length;
+    if (n <= 5) fan(c, all, 640, 820);
     else {
-      const list = all.slice(0, 20), more = S.n - list.length, avail = area - (more > 0 ? 80 : 20);
-      const gap = 5, weight = list.map(b => Math.max(70, Math.min(1000, b.pages || 300)));
-      const room = avail - gap * (list.length - 1);
-      /* minimal 30px supaya judul terbaca, sisa ruang dibagi sebanding halaman */
-      const spare = Math.max(0, room - 30 * list.length), ex = weight.map(w => w - 60), es = ex.reduce((a, b) => a + b, 0);
-      const hs = ex.map(v => Math.min(140, 30 + v / es * spare));
-      const total = hs.reduce((a, b) => a + b, 0) + gap * (list.length - 1);
-      let y = top + (more > 0 ? 70 : 10) + (avail - total) / 2 + total;
+      const list = all.slice(0, 20), more = S.n - list.length, gap = 5, bottom = 1500, top = more > 0 ? 680 : 630;
+      const room = bottom - top - gap * (list.length - 1);
+      const ex = list.map(b => Math.max(70, Math.min(1000, b.pages || 300)) - 60), sum = ex.reduce((a, b) => a + b, 0);
+      const spare = Math.max(0, room - 28 * list.length), hs = ex.map(v => Math.min(96, 28 + v / sum * spare));
+      let y = bottom;
       list.forEach((b, i) => {
-        const h = hs[i], w = 590 + (i * 53 % 110), x = 60 + (700 - w) / 2;
+        const h = hs[i], w = 580 + (i * 53 % 90), x = 62 + (670 - w) / 2 + (i % 3 - 1) * 8;
         y -= h;
-        c.save(); shadowBox(c, x, y, w, h, 9, b.color);
-        c.beginPath(); c.roundRect(x, y, w, h, 9); c.clip();
+        c.save(); shadowBox(c, x, y, w, h, 10, b.color);
+        c.beginPath(); c.roundRect(x, y, w, h, 10); c.clip();
         const im = IMG.get(b.src);
-        if (im) { const s = Math.max(w / im.width, h / im.height); c.drawImage(im, x + (w - im.width * s) / 2, y + (h - im.height * s) / 2, im.width * s, im.height * s); }
-        c.fillStyle = 'rgba(0,0,0,.38)'; c.fillRect(x, y, w, h); c.restore();
-        const size = Math.max(26, Math.min(44, h * .7));
-        text(c, b.title, x + w / 2, y + h / 2 + size * .34, { size, min: 26, body: 1, color: '#fff', max: w - 36 });
+        if (im) { const q = Math.max(w / im.width, h / im.height); c.drawImage(im, x + (w - im.width * q) / 2, y + (h - im.height * q) / 2, im.width * q, im.height * q); }
+        c.fillStyle = 'rgba(0,0,0,.34)'; c.fillRect(x, y, w, h); c.restore();
+        const size = Math.max(25, Math.min(34, h * .7));
+        text(c, b.title, x + 24, y + h / 2 + size * .34, { size, min: 25, body: 1, align: 'left', color: '#fff', max: w - 48 });
         y -= gap;
       });
-      if (more > 0) text(c, `+ ${more} more book${more === 1 ? '' : 's'}`, 410, y - 14, { size: 46, body: 1, color: SOFT });
-      /* penggaris tinggi tumpukan */
-      const ry = top + 90, rh = area - 120;
-      box(c, 800, ry, 8, rh, 4, SOFT);
-      for (let i = 0; i <= 12; i++) box(c, 814, ry + i * rh / 12 - 2, i % 3 ? 18 : 36, 4, 2, SOFT);
-      const mid = ry + rh / 2;
-      text(c, S.meters.toFixed(2) + 'm', 862, mid, { size: 90, align: 'left', max: 180 });
-      text(c, 'tall stack', 862, mid + 56, { size: 36, body: 1, align: 'left', color: SOFT, max: 180 });
-      text(c, S.tall, 862, mid + 110, { size: 30, body: 1, w: 500, align: 'left', max: 180, lines: 3 });
+      if (more > 0) text(c, `+ ${more} more book${more === 1 ? '' : 's'}`, 397, y - 14, { size: 37, body: 1, color: SOFT });
+      box(c, 768, 680, 6, 820, 3, SOFT);
+      for (let i = 0; i <= 14; i++) box(c, 778, 680 + i * 58.4, i % 3 ? 13 : 28, 4, 2, SOFT);
+      text(c, S.meters.toFixed(2) + 'm', 818, 1085, { size: 78, align: 'left', max: 215 });
+      text(c, 'TALL STACK', 818, 1137, { size: 25, body: 1, align: 'left', color: SOFT, ls: 3, max: 215 });
+      text(c, S.tall, 818, 1190, { size: 29, body: 1, w: 500, align: 'left', max: 210, lines: 3 });
     }
-    stat(c, 60, 1570, 465, 230, S.k(S.pages), 'pages turned', CREAM);
-    stat(c, 555, 1570, 465, 230, S.perDay, 'books per day', mix(k.g, '#ffffff', .65));
+    stat(c, 62, 1565, 462, 200, S.k(S.pages), 'PAGES TURNED', CREAM);
+    stat(c, 556, 1565, 462, 200, S.perDay, 'BOOKS PER DAY', mix(k.g, '#ffffff', .65));
   },
 
   formats(c, S, k) {
-    text(c, `${S.tag} · FORMATS`, 540, 225, { size: 36, body: 1, color: SOFT, ls: 8 });
-    text(c, 'Beyond Paper', 540, 380, { size: 140, it: 1 });
-    text(c, 'Every story you lived in, however you took it in.', 540, 470, { size: 48, it: 1, w: 600, lines: 2, max: 900 });
-    const list = S.formats, n = list.length, top = 550, h = 1190;
+    eyebrow(c, `${S.tag} · FORMATS`);
+    text(c, 'Beyond Paper', 540, 285, { size: 122, it: 1 });
+    text(c, 'Every story you lived in, however you took it in.', 540, 370, { size: 43, it: 1, w: 600, lines: 2, max: 860 });
+    const list = S.formats, n = list.length, top = 500, h = 1190;
     const put = (f, x, y, w, rot) => {
       cover(c, f.book, x, y, w, w * 1.5, rot);
       const lw = Math.min(w + 30, 470), ly = y + w * .75 - 66;
@@ -207,97 +206,130 @@ const DRAW = {
   },
 
   vibe(c, S, k) {
-    text(c, `${S.up} MOOD`, 540, 215, { size: 36, body: 1, color: SOFT, ls: 8 });
-    text(c, 'Your Vibe', 540, 370, { size: 160, it: 1 });
-    const sub = text(c, S.vibeLine, 540, 460, { size: 52, it: 1, w: 600, lines: 3, max: 930 });
+    eyebrow(c, `${S.up} MOOD`);
+    text(c, 'Your Vibe', 540, 265, { size: 135, it: 1 });
+    text(c, S.vibeLine, 540, 340, { size: 43, it: 1, w: 600, lines: 2, max: 800 });
     const g = S.genres, n = g.length;
-    let y = sub + 55;
-    const bottom = S.tropes.length ? 1400 : 1680;
     if (n) {
-      const h = Math.min(n === 1 ? 560 : n === 2 ? 390 : 300, (bottom - y) / n);
-      y += (bottom - y - h * n) / 2;
-      g.forEach((v, i) => {
-        const fill = [CREAM, k.c2, k.c3][i];
-        c.save(); c.translate(540, y + i * h + h / 2); c.rotate([-1.6, 1.3, -1][i] * Math.PI / 180);
-        shadowBox(c, -485, -h / 2 + 6, 970, h - 12, 52, fill);
-        text(c, v.name, -430, 4, { size: 100, it: 1, align: 'left', color: on(fill), max: 500 });
-        text(c, v.count + (v.count === 1 ? ' book' : ' books'), -430, 76, { size: 46, body: 1, align: 'left', color: on(fill) });
-        text(c, v.pct + '%', 435, h * .24, { size: Math.min(220, h * .72), align: 'right', color: on(fill), max: 370 });
+      const top = 500, bottom = 1335, h = Math.min(290, (bottom - top) / n), start = top + (bottom - top - h * n) / 2;
+      [...g.keys()].reverse().forEach(i => {
+        const v = g[i], fill = [CREAM, k.c2, k.c3][i];
+        c.save(); c.translate(540, start + i * h + h / 2); c.rotate([-2, 1.4, -1][i] * Math.PI / 180);
+        shadowBox(c, -475, -h / 2 - 4, 950, h + 8, 48, fill);
+        text(c, v.count + (v.count === 1 ? ' BOOK' : ' BOOKS'), -420, -38, { size: 29, body: 1, align: 'left', color: on(fill), ls: 5 });
+        text(c, v.name, -420, 54, { size: 84, it: 1, align: 'left', color: on(fill), max: 500 });
+        text(c, v.pct + '%', 425, 54, { size: 160, align: 'right', color: on(fill), max: 330 });
         c.restore();
       });
-    } else text(c, '?', 540, 1100, { size: 600, color: SOFT });
-    if (S.tropes.length) chips(c, S.tropes.slice(0, 4), k, 1435, 38);
-    text(c, S.vibeNote, 540, 1795, { size: 40, it: 1, w: 600, color: SOFT, max: 940 });
+    } else text(c, '?', 540, 1050, { size: 560, color: SOFT });
+    /* kaki: kalimat di kiri, trope bertumpuk di kanan (seperti layout awal) */
+    text(c, S.vibeNote, 62, 1505, { size: 41, it: 1, w: 600, align: 'left', max: 330, lines: 4 });
+    S.tropes.slice(0, 4).forEach((t, i) => {
+      const fill = [CREAM, mix(k.g, '#ffffff', .6), k.c2, k.c3][i];
+      c.font = font(31, { body: 1 });
+      const w = Math.min(580, c.measureText(t).width + 56), y = 1430 + i * 90;
+      shadowBox(c, 1018 - w, y, w, 74, 37, fill);
+      text(c, t, 1018 - w / 2, y + 48, { size: 31, min: 24, body: 1, color: on(fill), max: w - 40 });
+    });
   },
 
   standout(c, S, k) {
     const s = S.standout;
-    let y = head(c, 'The Standout', 'The one you had the most to say about.');
-    const h = 1280 - y - 30, w = Math.min(560, h / 1.5);
-    cover(c, s.book, 540, y + 20 + w * .75, w, w * 1.5, -3);
-    y = y + 30 + w * 1.5;
-    y = text(c, s.book.title, 540, y + 85, { size: 72, it: 1, lines: 2, max: 960 });
-    text(c, 'by ' + s.book.author, 540, y + 62, { size: 42, body: 1, w: 500, color: SOFT });
-    const sy = s.quote ? 1450 : 1540;
-    stat(c, 50, sy, 310, 200, s.quotes, s.quotes === 1 ? 'quote' : 'quotes', CREAM);
-    stat(c, 385, sy, 310, 200, s.reviews, s.reviews === 1 ? 'review' : 'reviews', mix(k.g, '#ffffff', .65));
-    stat(c, 720, sy, 310, 200, s.rating ? '★' + s.rating.toFixed(1) : '—', s.rating ? 'rating' : 'not rated', mix(k.p, '#ffffff', .75));
-    if (s.quote) text(c, `“${s.quote}”`, 540, 1718, { size: 40, it: 1, w: 600, lines: 3, max: 960, min: 30 });
+    head(c, 'The Standout', 'The one you had the most to say about.');
+    const w = 430, h = w * 1.5;
+    cover(c, s.book, 540, 735, w, h, -3);
+    if (s.rating) {
+      const fill = mix(k.p, '#ffffff', .12);
+      c.save(); c.translate(760, 430); c.rotate(6 * Math.PI / 180);
+      shadowBox(c, -125, -38, 250, 76, 12, fill);
+      text(c, `★ ${s.rating.toFixed(1)} · FAVORITE`, 0, 11, { size: 29, body: 1, color: on(fill), max: 220 });
+      c.restore();
+    }
+    const top = 1115, ink = '#241917';
+    shadowBox(c, 90, top, 900, 655, 36, CREAM);
+    const quote = s.quote ? `“${s.quote}”` : 'No quote saved from this one yet.';
+    /* quote ditengahkan di ruang atas kartu */
+    let size = 46, lines;
+    for (;;) { c.font = font(size, { it: 1, w: 600 }); lines = wrap(c, quote, 800); if (lines.length <= 5 || size <= 32) break; size -= 2; }
+    const qy = top + 195 - (Math.min(5, lines.length) - 1) * size * .59 + size * .3;
+    text(c, quote, 540, qy, { size, min: size, it: 1, w: 600, lines: 5, max: 800, color: ink });
+    box(c, 390, top + 392, 300, 3, 1, 'rgba(36,25,23,.2)');
+    text(c, s.book.title, 540, top + 465, { size: 55, it: 1, max: 800, min: 36, color: ink });
+    text(c, 'by ' + s.book.author, 540, top + 517, { size: 31, body: 1, w: 500, max: 800, color: ink });
+    [[`${s.quotes} ${s.quotes === 1 ? 'QUOTE' : 'QUOTES'}`, mix(k.g, '#ffffff', .6)], [`${s.reviews} ${s.reviews === 1 ? 'REVIEW' : 'REVIEWS'}`, '#241917']].forEach(([label, fill], i) => {
+      const x = 300 + i * 250;
+      box(c, x, top + 555, 230, 66, 33, fill);
+      text(c, label, x + 115, top + 598, { size: 28, body: 1, color: on(fill), max: 200 });
+    });
   },
 
   rhythm(c, S, k) {
-    text(c, `${S.up} CADENCE`, 540, 215, { size: 36, body: 1, color: SOFT, ls: 8 });
-    text(c, 'The Rhythm', 540, 365, { size: 148, it: 1 });
-    text(c, S.rhythmLine, 540, 450, { size: 48, it: 1, w: 600, lines: 2, max: 940 });
-    const cx = 540, cy = 790, R = 230, t = S.time;
-    c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fillStyle = '#6B4F3B'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 40; c.shadowOffsetY = 18; c.fill(); c.restore();
-    c.beginPath(); c.arc(cx, cy, R - 18, 0, 7); c.fillStyle = dim(k.p, .28); c.fill();
+    eyebrow(c, `${S.up} CADENCE`);
+    text(c, 'The Rhythm', 540, 265, { size: 132, it: 1 });
+    text(c, S.rhythmLine, 540, 340, { size: 43, it: 1, w: 600, lines: 2, max: 880 });
+    let i = 0; const next = () => S.books[i++ % S.books.length];
+    const plank = (x, y, w) => shadowBox(c, x, y, w, 32, 9, '#553a2c');
+    const spines = (x, base, hs) => hs.forEach((h, j) => cover(c, next(), x + j * 68 + 30, base - h / 2, 60, h, 0, 6));
+    const face = (x, base, w) => cover(c, next(), x + w / 2, base - w * .75, w, w * 1.5, 0, 8);
+    const flat = (x, base, ws) => ws.forEach((w, j) => cover(c, next(), x, base - 24 - j * 50, w, 46, 0, 5));
+    /* rak 1 + jam */
+    spines(92, 750, [245, 290, 220]); face(330, 750, 195); plank(62, 750, 560);
+    const cx = 838, cy = 610, R = 170, t = S.time;
+    c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fillStyle = '#6B4F3B'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 34; c.shadowOffsetY = 16; c.fill(); c.restore();
+    c.beginPath(); c.arc(cx, cy, R - 15, 0, 7); c.fillStyle = dim(k.p, .28); c.fill();
     const ang = h => (h % 12) / 12 * Math.PI * 2 - Math.PI / 2;
-    for (let i = 1; i <= 12; i++) text(c, i, cx + Math.cos(ang(i)) * (R - 62), cy + Math.sin(ang(i)) * (R - 62) + 13, { size: 36, body: 1, color: SOFT });
+    [12, 3, 6, 9].forEach(n => text(c, n, cx + Math.cos(ang(n)) * (R - 48), cy + Math.sin(ang(n)) * (R - 48) + 11, { size: 31, body: 1, color: SOFT }));
     if (t) {
-      c.beginPath(); c.arc(cx, cy, R - 30, ang(t.hour - 3), ang(t.hour + 1)); c.strokeStyle = mix(k.p, '#ffffff', .25); c.lineWidth = 18; c.lineCap = 'round'; c.stroke();
+      c.beginPath(); c.arc(cx, cy, R - 24, ang(t.hour - 3), ang(t.hour + 1)); c.strokeStyle = mix(k.p, '#ffffff', .25); c.lineWidth = 14; c.lineCap = 'round'; c.stroke();
       const hand = (a, len, lw) => { c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len); c.strokeStyle = CREAM; c.lineWidth = lw; c.lineCap = 'round'; c.stroke(); };
-      hand(ang(t.hour), R * .42, 16); hand(-Math.PI / 2, R * .6, 9);
-    } else text(c, '?', cx, cy + 60, { size: 170 });
-    c.beginPath(); c.arc(cx, cy, 16, 0, 7); c.fillStyle = CREAM; c.fill();
-    text(c, t ? t.label : 'Time unidentified', 540, 1085, { size: 46, body: 1, color: SOFT, max: 900 });
-    text(c, 'PEAK DAY', 540, 1175, { size: 34, body: 1, ls: 8, color: SOFT });
-    text(c, S.peakDay || 'Unidentified', 540, 1305, { size: 150, it: 1 });
-    const bs = S.books.slice(0, 6), bw = Math.min(150, (940 - 14 * (bs.length - 1)) / bs.length);
-    let x = 540 - (bw * bs.length + 14 * (bs.length - 1)) / 2;
-    bs.forEach((b, i) => { const bh = bw * [1.55, 1.7, 1.45][i % 3]; cover(c, b, x + bw / 2, 1610 - bh / 2, bw, bh, 0, 8); x += bw + 14; });
-    shadowBox(c, 60, 1610, 960, 30, 8, '#5a3d2a');
-    S.pace.forEach((p, i) => {
-      const px = 60 + i * 500;
-      text(c, p.name, px, 1710, { size: 34, body: 1, align: 'left', color: SOFT, max: 220 });
-      text(c, p.value, px + 460, 1712, { size: 46, it: 1, align: 'right', max: 240 });
-      box(c, px, 1740, 460, 14, 7, 'rgba(246,241,233,.2)');
-      if (p.fill) box(c, px, 1740, Math.max(14, 460 * p.fill), 14, 7, i ? k.c2 : mix(k.p, '#ffffff', .3));
+      hand(ang(t.hour), R * .4, 12); hand(-Math.PI / 2, R * .58, 7);
+      c.beginPath(); c.arc(cx, cy, 12, 0, 7); c.fillStyle = CREAM; c.fill();
+    } else text(c, '?', cx, cy + 38, { size: 110 });
+    text(c, t ? t.label : 'Time unidentified', cx, 838, { size: 31, body: 1, color: SOFT, max: 360 });
+    /* rak 2: peak day di tengah-tengah tinggi baris, sebelah rak */
+    text(c, 'PEAK DAY', 250, 955, { size: 30, body: 1, ls: 7, color: SOFT });
+    text(c, S.peakDay || 'Unidentified', 250, 1070, { size: 118, it: 1, max: 380, min: 50 });
+    flat(650, 1120, [250, 215, 180]); face(815, 1120, 180); plank(468, 1120, 550);
+    /* rak 3 */
+    face(92, 1455, 180); spines(410, 1455, [210, 250, 190]); flat(740, 1455, [220, 190]); plank(62, 1455, 830);
+    box(c, 62, 1540, 956, 3, 1, 'rgba(246,241,233,.25)');
+    S.pace.forEach((p, j) => {
+      const y = 1630 + j * 100;
+      text(c, p.name, 62, y, { size: 30, body: 1, align: 'left', color: SOFT, ls: 4, max: 260 });
+      box(c, 345, y - 14, 420, 12, 6, 'rgba(246,241,233,.2)');
+      if (p.fill) box(c, 345, y - 14, Math.max(12, 420 * p.fill), 12, 6, j ? k.c2 : mix(k.p, '#ffffff', .3));
+      text(c, p.value, 1018, y + 4, { size: 42, it: 1, align: 'right', max: 230 });
     });
   },
 
   afterglow(c, S, k) {
     const a = S.aura;
     head(c, 'The Afterglow', a ? `Your reading aura turned out to be ${a.title}.` : 'Your aura is still unidentified. A few more finishes will reveal it.');
-    text(c, a ? a.code : '?', 540, 735, { size: 230, max: 900, color: SOFT });
-    const t = S.top.slice(0, 3);
-    fan(c, t, 775, 500);
-    text(c, (a ? a.title : S.arch).toUpperCase(), 540, 1355, { size: 66, body: 1, ls: 6, max: 960, lines: 2 });
-    if (a) text(c, a.dims, 540, 1470, { size: 44, it: 1, color: SOFT, lines: 2, max: 940 });
-    if (S.moods.length) chips(c, S.moods, k, a ? 1570 : 1500, 40);
+    c.save(); c.globalAlpha = .28; text(c, a ? a.code : '?', 540, 1130, { size: 590, max: 1010 }); c.restore();
+    const t = S.top, side = (b, d) => cover(c, b, 540 + d * 235, 940, 300, 450, d * 10);
+    if (t.length === 2) side(t[1], -1); else if (t.length > 2) { side(t[1], -1); side(t[2], 1); }
+    cover(c, t[0], 540, 915, 360, 540, 0);
+    box(c, 250, 1300, 580, 3, 1, 'rgba(246,241,233,.35)');
+    text(c, (a ? a.title : S.arch).toUpperCase(), 540, 1385, { size: 46, body: 1, ls: 9, max: 900 });
+    if (a) text(c, a.dims, 540, 1455, { size: 41, it: 1, color: SOFT, lines: 2, max: 900 });
+    if (S.moods.length) chips(c, S.moods, k, 1575, 33);
   },
 
   letting(c, S, k) {
     const d = S.dnf, is = d.books.length > 0;
-    let y = head(c, is ? 'Letting Go' : 'Author Spotlight', is ? 'Life is too short for chapters that feel like a chore.' : S.author ? 'One voice you kept returning to.' : 'Not a single book left behind.');
-    const books = (is ? d.books : S.authorBooks).slice(0, 3);
-    fan(c, books, y + 30, 1180 - y);
+    const pill = is ? 'DNF' : '0 DNF';
+    box(c, 470, 87, 140, 52, 26, '#241917'); text(c, pill, 540, 123, { size: 27, body: 1, ls: 3, max: 120 });
+    head(c, is ? 'Letting Go' : 'Author Spotlight', is ? 'Life is too short for chapters that feel like a chore.' : S.author ? 'One voice you kept returning to.' : 'Not a single book left behind.');
+    const bs = is ? d.books : S.authorBooks;
+    if (bs.length === 1) cover(c, bs[0], 430, 970, 500, 750, -6);
+    else { cover(c, bs[0], 270, 795, 390, 585, -7); cover(c, bs[1], 580, 1220, 390, 585, 6); }
     const big = is ? (d.pct == null ? d.books.length : d.pct + '%') : S.authorBooks.length || S.n;
-    text(c, big, 540, 1460, { size: 210 });
-    text(c, is ? (d.pct == null ? 'set down' : 'read before you let go, on average') : big === 1 ? 'book finished' : 'books finished', 540, 1530, { size: 42, body: 1, color: SOFT, max: 940 });
-    for (let i = 0; i < 10; i++) box(c, 90 + i * 91, 1565, 80, 30, 8, i < Math.round((is ? (d.pct || 0) / 10 : 10)) ? CREAM : 'rgba(246,241,233,.2)');
+    text(c, big, 920, 800, { size: 150, it: 1, max: 190 });
+    text(c, is ? (d.pct == null ? 'SET DOWN' : 'AVG. STOPPED AT') : 'FINISHED', 920, 860, { size: 25, body: 1, color: SOFT, max: 200 });
+    const fill = is ? (d.pct == null ? 0 : Math.round(d.pct / 10)) : 10;
+    for (let i = 0; i < 10; i++) box(c, 835, 900 + i * 62, 172, 46, 10, 9 - i < fill ? CREAM : 'rgba(246,241,233,.2)');
     const tags = is ? d.reasons : [S.author, ...S.genres.slice(0, 2).map(g => g.name), 'Zero DNFs'].filter(Boolean);
-    chips(c, tags.slice(0, 4), k, 1640, 36);
+    chips(c, tags.slice(0, 4), k, 1605, 31);
   },
 
   final(c, S, k) {
@@ -369,7 +401,7 @@ export const RS = {
     const k = theme(t), keys = this.keys(S);
     c.save();
     if (bg) background(c, S, k);
-    chrome(c, S, keys.indexOf(key) + 1, keys.length);
+    chrome(c, S, keys.indexOf(key) + 1, keys.length, /standout|afterglow|letting/.test(key));
     DRAW[key](c, S, k);
     c.restore();
   },
