@@ -3345,7 +3345,7 @@ function apply(state,doc){
   }
   if(l===undefined&&b){state.base[p]={rev:d.rev,data:copy(d.data)};if(S(d.data)!==S(b.data))state.items[p]=d.data;return}
   if(l===undefined){state.items[p]=d.data;state.base[p]={rev:d.rev,data:copy(d.data)};return}
-  const m=merge(p,b?.data,l,d.data);
+  const m=state.me&&d.by===state.me&&l!==undefined?{data:l,clash:false}:merge(p,b?.data,l,d.data);
   if(m.clash)(state.lost||(state.lost={}))[p]=l;
   state.items[p]=m.data;state.base[p]={rev:d.rev,data:copy(d.data)};
 }
@@ -3357,13 +3357,16 @@ async function sync(state,cloud){
     const l=state.items[p],b=state.base[p];
     if(S(l)===S(b?.data)&&!state.lost?.[p])continue;
     if(l===undefined&&p.startsWith("images/"))continue;
+    if(state.budget<=0){state.more=true;break} /* rem darurat */
     let again=false,out;
     try{out=await cloud.tx(p,cur=>{
       again=false;
       if(cur&&cur.rev!==b?.rev){again=true;return null} /* cloud berubah duluan: tarik dulu */
-      return{path:p,rev:newRev(),data:l===undefined?null:l,deleted:l===undefined,prev:state.lost?.[p]??cur?.prev??null};
+      if(state.budget<=0)return null;
+      return{path:p,by:state.me||null,rev:newRev(),data:l===undefined?null:l,deleted:l===undefined,prev:state.lost?.[p]??cur?.prev??null};
     })}catch(x){state.failed=(state.failed||0)+1;console.warn("sync item",p,x);continue}
     if(again||!out)continue;
+    state.budget--;(state.sent||(state.sent={}))[p]={rev:out.rev,data:l===undefined?undefined:structuredClone(l)};
     if(l===undefined)delete state.base[p];else state.base[p]={rev:out.rev,data:structuredClone(l)};if(out.prev!=null)(state.prev||(state.prev={}))[p]=out.prev;
     if(state.lost)delete state.lost[p];
   }
@@ -3396,18 +3399,26 @@ async function asSync2(){
   const st=asState();if(!st.on||asBusy||!navigator.onLine)return;asBusy=!0;
   try{
     await asLoad();const u=asFb.auth.currentUser;if(!u){asStatus("Signed out. Turn sync on again.");return}
-    if(!st.v2){await asKV.clear();asSave({v2:1});asLastAt=0}
-    const saved=await asKV.get()||{base:{},since:0},items=MKI.split(asLocal()),before=MKI.join(items),sig=asHash(asCanon(before));
+    let saved=await asKV.get();
+    if(saved&&saved.uid&&saved.uid!==u.uid){await asKV.clear();saved=null;asLastAt=0}
+    saved=saved||{base:{},since:0};
+    const day=new Date().toDateString(),used=st.wd===day?st.w||0:0,slow=used>=5000;
+    if(slow&&Date.now()-asLastAt<18e5)return;
+    const items=MKI.split(asLocal()),before=MKI.join(items),sig=asHash(asCanon(before));
     const dirty=sig!==saved.sig;
     if(!dirty&&Date.now()-asLastAt<12e4)return;
     if(dirty&&asLastAt&&sig!==asSeenSig){asSeenSig=sig;asStatus("Saving in a moment…");return} /* tunggu berhenti ngedit */
-    const state={...saved,items,failed:0};
-    await MKE.sync(state,MKE.firestoreCloud(asFb.F,asFb.db,u.uid));asLastAt=Date.now();
+    const budget=slow?50:5000-used,state={...saved,items,failed:0,me:mkDeviceId(),budget,more:false,sent:{}};
+    try{await MKE.sync(state,MKE.firestoreCloud(asFb.F,asFb.db,u.uid))}finally{
+      asSave({wd:day,w:used+budget-state.budget});
+      await asKV.set({...saved,uid:u.uid,base:{...saved.base,...state.sent}}); /* catat yang sudah terkirim */
+    }
+    asLastAt=Date.now();
     for(const[p,b]of Object.entries(state.base))p.startsWith("images/")&&!state.items[p]&&(state.items[p]=b.data);
     const after=MKI.join(state.items),changed=asCanon(after)!==asCanon(before);
     if(asHash(asCanon(MKI.join(MKI.split(asLocal()))))!==sig)return; /* diedit pas sync: ulang nanti */
     const a=document.activeElement;if(changed&&a&&(a.isContentEditable||/INPUT|TEXTAREA/.test(a.tagName)))return;
-    const{items:_,failed,...keep}=state;keep.sig=asHash(asCanon(after));
+    const{items:_,failed,me,budget:__,more,sent,...keep}=state;keep.uid=u.uid;keep.sig=more?"":asHash(asCanon(after));
     if(changed){
       const lib={updatedAt:Date.now()};
       Object.entries(after).forEach(([k,v])=>{if(k.indexOf("ls:")!==0){lib[k]=v;return}const n=k.slice(3);n.indexOf("markd_")===0&&n!==MK_LIC_KEY&&n!==MK_DEV_KEY&&n.indexOf("markd_drive_")!==0&&lsSet(n,v.j?JSON.stringify(v.j):v.s)});
@@ -3415,7 +3426,7 @@ async function asSync2(){
       await driveWriteLocalLibrary(lib);await asKV.set(keep);location.reload();return;
     }
     await asKV.set(keep);
-    asStatus(failed?failed+" item(s) couldn't sync yet":"Synced "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}));
+    asStatus(more?"Saved · syncing soon":failed?failed+" item(s) couldn't sync yet":"Synced "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}));
   }catch(e){console.warn("autosync",e);asStatus("Saved on this device. Will sync soon.")}finally{asBusy=!1}
 }
 /* Versi yang kalah saat bentrok: bisa dilihat dan disalin */
