@@ -3021,7 +3021,7 @@ async function asWatch(){return;if(!asState().on||asUnsub)return;await asLoad();
 async function asOn(){const lic=mkAnyLicense();if(!lic||!lic.code)return showToast("Activate your pass first.");
 if(!asFb){await asLoad();return showToast("Ready. Tap the button once more.")}
 try{const r=await asFb.U.signInWithPopup(asFb.auth,new asFb.U.GoogleAuthProvider),res=await mkPassCall({action:"link",code:lic.code,deviceId:mkDeviceId(),idToken:await r.user.getIdToken()});
-if(!res.ok)throw new Error(res.message||"Could not link this code");asSave({on:1,rev:"",hash:"",v2:0});driveRefreshBadge();await asSync();asWatch();mpRenderSettings()}catch(e){console.warn(e);showToast(e.message||"Sign-in failed")}}
+if(!res.ok)throw new Error(res.message||"Could not link this code");asSave({on:1,rev:"",hash:"",v2:0,stop:0});driveRefreshBadge();await asSync();asWatch();mpRenderSettings()}catch(e){console.warn(e);showToast(e.message||"Sign-in failed")}}
 
 async function asOff(){localStorage.setItem(AS_LATER,JSON.stringify({n:3,at:Date.now()}));asUnsub&&asUnsub(),asUnsub=null;asSave({on:0,rev:"",hash:"",v2:0});driveRefreshBadge();await asLoad();await asFb.U.signOut(asFb.auth);mpRenderSettings()}
 
@@ -3369,7 +3369,8 @@ async function sync(state,cloud){
       if(cur&&cur.rev!==b?.rev){again=true;return null} /* cloud berubah duluan: tarik dulu */
       if(state.budget<=0)return null;
       return{path:p,by:S(l)===S(orig[p])&&state.me||null,rev:newRev(),data:l===undefined?null:l,deleted:l===undefined,prev:state.lost?.[p]??cur?.prev??null};
-    })}catch(x){state.failed=(state.failed||0)+1;console.warn("sync item",p,x);continue}
+    })}catch(x){if(x.code==="permission-denied"||x.code==="resource-exhausted")throw x; /* ditolak: berhenti, jangan lanjut */
+      state.failed=(state.failed||0)+1;console.warn("sync item",p,x);continue}
     if(again||!out)continue;
     state.budget--;if(S(l)===S(orig[p]))(state.sent||(state.sent={}))[p]={rev:out.rev,data:l===undefined?undefined:structuredClone(l)};
     if(l===undefined)delete state.base[p];else state.base[p]={rev:out.rev,data:structuredClone(l)};if(out.prev!=null)(state.prev||(state.prev={}))[p]=out.prev;
@@ -3401,7 +3402,9 @@ function asLocal(){
 const asCanon=x=>JSON.stringify(x,(k,v)=>v&&typeof v=="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(i=>[i,v[i]])):v);
 let asLastAt=0,asSeenSig="";
 async function asSync2(){
-  const st=asState();if(!st.on||asBusy||!navigator.onLine)return;asBusy=!0;
+  const st=asState();if(!st.on||asBusy||!navigator.onLine)return;
+  if(st.stop&&Date.now()-st.stop<216e5){asStatus("Sync paused: the cloud refused it. Saved on this device.");return}
+  asBusy=!0;
   try{
     await asLoad();const u=asFb.auth.currentUser;if(!u){asStatus("Signed out. Turn sync on again.");return}
     let saved=await asKV.get();
@@ -3434,7 +3437,7 @@ async function asSync2(){
     }
     await asKV.set(keep);
     asStatus(more?"Saved · syncing soon":failed?failed+" item(s) couldn't sync yet":"Synced "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}));
-  }catch(e){console.warn("autosync",e);asStatus("Saved on this device. Will sync soon.")}finally{asBusy=!1}
+  }catch(e){console.warn("autosync",e);const no=e.code==="permission-denied"||e.code==="resource-exhausted";no&&asSave({stop:Date.now()});asStatus(no?"Sync paused: the cloud refused it. Saved on this device.":"Saved on this device. Will sync soon.")}finally{asBusy=!1}
 }
 /* Versi yang kalah saat bentrok: bisa dilihat dan disalin */
 document.addEventListener("click",async e=>{
