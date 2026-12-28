@@ -132,7 +132,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@200..800&family=Inter:wght@300;400;500;600;700;800&family=Anton&family=Merriweather:wght@400;700&family=Montserrat:wght@300;600;700&family=Playfair+Display:ital,wght@1,600&family=Oswald:wght@700&family=Cormorant+Garamond:ital,wght@0,700;1,500&family=Space+Grotesk:wght@500;700&family=Great+Vibes&family=Archivo:wght@700;800&family=Lora:wght@600&family=Caveat:wght@400&family=JetBrains+Mono:wght@400;500;700&family=Berkshire+Swash&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=DM+Sans:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Courier+Prime:wght@400;700&family=Cinzel:wght@500..800&family=Pirata+One&family=Fredoka:wght@500..700&family=Reenie+Beanie&family=La+Belle+Aurore&family=Space+Mono:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=Jost:wght@300;500;700&family=Bowlby+One&family=Abril+Fatface&family=Pinyon+Script&family=Permanent+Marker&family=Archivo+Black&family=Outfit:wght@500&family=Arapey:ital@0;1&family=Homemade+Apple&family=Caprasimo&family=DM+Serif+Display&family=Rozha+One&family=Six+Caps&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="main.css?v=shad9">
+  <link rel="stylesheet" href="main.css?v=shad10">
 <style>
 #log-session-view{background:rgba(38,20,13,.45)!important;justify-content:flex-end;overflow:hidden!important;z-index:60!important}
 .ls-sheet{background:var(--cream-bg);border-radius:26px 26px 0 0;padding:8px 20px calc(18px + var(--safe-bottom,0px));display:flex;flex-direction:column;gap:14px;max-height:94%;overflow-y:auto;animation:lsUp .26s ease;color:var(--choco-deep)}
@@ -2860,9 +2860,9 @@ document.querySelectorAll("img").forEach(f);
 new MutationObserver(function(ms){for(var a=0;a<ms.length;a++){var ns=ms[a].addedNodes;for(var b=0;b<ns.length;b++){var n=ns[b];if(n.nodeType!==1)continue;if(n.tagName==="IMG")f(n);else if(n.getElementsByTagName){var l=n.getElementsByTagName("img");for(var c=0;c<l.length;c++)f(l[c])}}}}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}})();
 </script>
 <script src="tour.js?v=ft2"></script>
-<link rel="modulepreload" href="recap.js?v=rc40">
+<link rel="modulepreload" href="recap.js?v=rc40ab">
 <link rel="modulepreload" href="recapslides.js?v=2">
-<script type="module" src="app.js?v=rd7sync12"></script>
+<script type="module" src="app.js?v=rd7sync19"></script>
 
 <script src="importext.js?v=imx10"></script>
 <script src="extra.js?v=f5831ada"></script>
@@ -4403,13 +4403,10 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
   ] : [
     [home, '[data-dock="plus"]', "Add Your First Book ➕", "Tap + to add a book or log your reading."],
     [home, '[data-home-sec="reading"]', "Track Your Progress 📖", "Books you’re reading show up here, ready for a quick page log."],
-    [lib, "#library-search-input", "Your Library 🔍", "Search your books, or look up any new book or author."],
-    [home, "#brh", "Read Together 📚", "Start a Buddy Read with up to 5 readers and chat spoiler-free."],
-    [recap, YR, "Your Recaps 📊", "Your monthly and yearly reading recaps live in My Page, Recap."],
-    CODE, DEV, MORE
+    CODE, MORE
   ];
   var i = -1, box, run = 0;
-  function done() { run++; removeEventListener("resize", draw); box.remove(); home(); }
+  function done() { window.mkTourOpen = false; run++; removeEventListener("resize", draw); box.remove(); home(); }
   function draw() {
     var n = ++run, s = S[i];
     if (!s) return paint(null, null);
@@ -4451,18 +4448,23 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
     } catch (e) {}
     return false;
   }
-  var t0 = 0, hold = 0;
+  var t0 = 0, hold = 0, asked = 0, ready = false;
   var wait = setInterval(function () {
     var home = document.getElementById("home-view"), sp = document.getElementById("mk-splash");
     if (!home || home.style.display !== "flex" || document.visibilityState !== "visible") return;
     if (sp && sp.offsetParent !== null) { var c = getComputedStyle(sp); if (c.display !== "none" && c.visibility !== "hidden" && c.opacity !== "0") return; }
     if (!t0) t0 = Date.now();
-    if (mailPending() && Date.now() - t0 < 60000) { hold = Date.now() + 900; return; }   /* give the mail up to a minute to appear and be closed */
+    if ($("#mk-lifemail") || $(".asx") || (mailPending() && Date.now() - t0 < 60000)) { hold = Date.now() + 900; return; }   /* give the mail up to a minute to appear and be closed */
     if (Date.now() < hold) return;
+    if (!ready) {   /* tanya server dulu: sudah pernah lihat tour di device lain? */
+      if (!asked && window.mkSeen) { asked = 1; window.mkSeen().then(function (r) { if (r.seen.indexOf("tour") !== -1) { set("seen"); clearInterval(wait); } ready = true; }); }
+      if (window.mkSeen || Date.now() - t0 < 8000) return;
+    }
     clearInterval(wait);
     if (st === "new" && window.__mkLib && window.__mkLib().length) { set("seen"); return; }
     if (!set("seen")) return;
     try { localStorage.removeItem("markd_upd_note"); window.mdInboxDrop && window.mdInboxDrop("update"); } catch (e) {}
+    window.mkTourOpen = true; if (window.mkSeen) window.mkSeen(["tour"]);
     box = document.createElement("div"); document.body.appendChild(box); draw();
     addEventListener("resize", draw);
     box.addEventListener("click", function (e) {

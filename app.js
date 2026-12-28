@@ -2936,13 +2936,13 @@ function rdHeroHtml(list){
     start=b.startDate||b.startedDate||b.dateStarted,from=start?day(start):null,n=from&&from<=now?Math.round((now-from)/864e5)+1:0;
   const g=(calendarLogs[markdTodayIso()]||[]).find(x=>String(x.bookId)===String(b.id)),today=g?Math.round((+g.amt||0)/(bookUnit(b)==="pages"?1:10)):0;
   const art=x=>`<span class="rd-art" style="${renderCoverStyle(x)}">${x.coverUrl?"":rdEsc(x.title||"")}</span>`,
-    top=list.slice(0,4);if(!top.includes(b))top[3]=b;
+    others=list.filter(x=>x!==b),top=others.slice(0,4);
   const info=[b.status==="On Hold"?"On Hold":"",n?"Day "+n:""].filter(Boolean).join(" · "),added=today?"+"+today+" "+unitWord(b,today)+" today":"";
   return`<div class="rd-card"><div class="rd-head"><h2>Reading</h2><span class="rd-badge">${list.length} active</span></div>
     <div class="book-card-item rd-hero" data-book-id="${b.id}">${art(b)}<div class="rd-info"><div class="rd-title">${rdEsc(b.title||"")}</div><div class="rd-author">${rdEsc(b.author||"")}</div>
       <div class="rd-prog">${tot?`<b>${pct}%</b><i><u style="width:${pct}%"></u></i><span>${cur}/${tot}</span>`:`<span>${cur} ${unitWord(b,cur)}</span>`}</div><div class="rd-sub"><span>${info}</span><span>${added}</span></div>
       <div class="cr-actions"><button type="button" class="quick-log-btn" data-quick-log="${b.id}">+ Log</button><button type="button" class="quick-add-pill" data-quick-add="${b.id}" aria-label="Add ${qaStep(b)} ${unitWord(b,qaStep(b))}">${qaLabel(b)}</button></div></div></div>
-    ${list.length>1?`<div class="rd-strip">${top.map(x=>`<button type="button" class="rd-th${x===b?" on":""}" data-rd="${x.id}" aria-label="${rdEsc(x.title||"")}">${art(x)}</button>`).join("")}${list.length>4?`<button type="button" class="rd-more" data-rd="all">+${list.length-4}<small>ALL</small></button>`:""}</div>`:""}
+    ${list.length>1?`<div class="rd-strip">${top.map(x=>`<button type="button" class="rd-th" data-rd="${x.id}" aria-label="${rdEsc(x.title||"")}">${art(x)}</button>`).join("")}${others.length>4?`<button type="button" class="rd-more" data-rd="all">+${others.length-4}<small>ALL</small></button>`:""}</div>`:""}
     <div id="carousel-see-all-card" hidden></div></div>`}
 function rdBind(box){box.querySelectorAll("[data-rd]").forEach(el=>el.addEventListener("click",ev=>{ev.stopPropagation();if(el.dataset.rd==="all")box.querySelector("#carousel-see-all-card").click();else{rdSel=el.dataset.rd;renderCurrentlyReadingCarousel()}}))}
 
@@ -2985,7 +2985,7 @@ const asState=()=>{try{return JSON.parse(localStorage.getItem(AS_K))||{}}catch{r
 const asSave=p=>localStorage.setItem(AS_K,JSON.stringify(Object.assign(asState(),p)));
 let asFb=null,asBusy=!1,asUnsub=null,asMsg="",asAsked=0;
 const asLoad=async()=>{if(asFb)return asFb;const u="https://www.gstatic.com/firebasejs/13.5.0/firebase-",[A,U,F]=await Promise.all([import(u+"app.js"),import(u+"auth.js"),import(u+"firestore.js")]),app=A.initializeApp({apiKey:"AIzaSyCiaqSVu9FUgmA1Ajnnc2qWoJMbzY0J0ic",authDomain:"markd-655ce.firebaseapp.com",projectId:"markd-655ce",appId:"1:143881774660:web:ecaf358e4fabcd7f223e11"},"sync"),auth=U.getAuth(app);await auth.authStateReady();return asFb={U,F,auth,db:F.getFirestore(app)}};
-const asLib=()=>JSON.stringify(buildSerializableLibraryPayload());
+const asLib=()=>{const p=buildSerializableLibraryPayload();delete p.updatedAt;return JSON.stringify(p)}; /* jam dibuang: bukan perubahan */
 const asHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h+":"+s.length};
 const asPipe=async(data,stream)=>new Response(new Blob([data]).stream().pipeThrough(stream));
 async function asPack(s){const b=new Uint8Array(await(await asPipe(s,new CompressionStream("gzip"))).arrayBuffer());let t="";for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(t)}
@@ -2993,10 +2993,10 @@ async function asUnpack(t){return(await asPipe(Uint8Array.from(atob(t),c=>c.char
 const asRef=(...p)=>asFb.F.doc(asFb.db,"users",asFb.auth.currentUser.uid,...p);
 function asStatus(m){asMsg=m;const e=document.getElementById("as-msg");e&&(e.textContent=m)}
 
-async function asPush(){const{F,db}=asFb,hash=asHash(asLib()),data=await asPack(JSON.stringify(driveBuildBackup())),rev=Date.now()+"-"+Math.random().toString(36).slice(2,7),n=Math.ceil(data.length/2e5),base=asState().rev||"";
+async function asPush(){const day=new Date().toDateString(),g=asState(),used=g.day===day?g.count||0:0;if(used>=40){asStatus("Sync paused until tomorrow");throw new Error("push-limit")}if(Date.now()-(g.pushed||0)<6e4)throw new Error("push-wait");asSave({day,count:used+1,pushed:Date.now()});const{F,db}=asFb,hash=asHash(asLib()),data=await asPack(JSON.stringify(driveBuildBackup())),rev=Date.now()+"-"+Math.random().toString(36).slice(2,7),n=Math.ceil(data.length/2e5),base=asState().rev||"";
 for(let i=0;i<n;i++)await F.setDoc(asRef("items",rev+"_"+i),{v:data.slice(i*2e5,(i+1)*2e5)});
 const old=await F.runTransaction(db,async t=>{const s=await t.get(asRef()),m=s.exists()?s.data():null;if(m&&m.rev!==base)throw new Error("conflict");t.set(asRef(),{rev,n,at:Date.now()});return m});
-asSave({rev,hash});if(old)for(let i=0;i<old.n;i++)F.deleteDoc(asRef("items",old.rev+"_"+i)).catch(()=>{})}
+asSave({rev,hash});await asBase.set(data);if(old)for(let i=0;i<old.n;i++)F.deleteDoc(asRef("items",old.rev+"_"+i)).catch(()=>{})}
 
 async function asPull(m){const{F}=asFb;let t="";for(let i=0;i<m.n;i++){const s=await F.getDoc(asRef("items",m.rev+"_"+i));if(!s.exists())throw new Error("Cloud data changed, trying again");t+=s.data().v}
 const o=JSON.parse(await asUnpack(t));if(!o.library||!Array.isArray(o.library.booksData))throw new Error("Cloud data looks damaged");
@@ -3007,11 +3007,10 @@ async function asSync(){const st=asState();if(!st.on||asBusy||!navigator.onLine)
 const s=await asFb.F.getDocFromServer(asRef()),m=s.exists()?s.data():null;
 if(st.hash==="reload")asSave({hash:asHash(asLib())});
 const cur=asState(),dirty=asHash(asLib())!==cur.hash;
-if(m&&m.rev!==cur.rev){if(dirty&&booksData.length){if(Date.now()-asAsked<6e5)return;asAsked=Date.now();
-await asChoose(m)}else await asPull(m)}
+if(m&&m.rev!==cur.rev)await asChoose(m);
 else if(!m){if(!booksData.length){asStatus("Nothing to upload yet");return}asSave({rev:""});await asPush()}else if(dirty)await asPush();
 asStatus("Synced "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))}
-catch(e){console.warn("autosync",e);asStatus("Sync failed: "+(e.code||e.message))}finally{asBusy=!1}}
+catch(e){console.warn("autosync",e);asStatus(e.message==="push-wait"?"Saving in a moment…":e.message==="push-limit"?"Saved on this device. Syncing again tomorrow.":"Sync failed: "+(e.code||e.message))}finally{asBusy=!1}}
 
 async function asWatch(){if(!asState().on||asUnsub)return;await asLoad();if(!asFb.auth.currentUser)return;asUnsub=asFb.F.onSnapshot(asRef(),s=>{s.exists()&&s.data().rev!==asState().rev&&setTimeout(asSync,3e3)},()=>{asUnsub=null})}
 
@@ -3109,7 +3108,26 @@ async function asNag(){
   return true;
 }
 const asOldPrompt=mkPassPrompt;
-mkPassPrompt=async function(){if(!await asNag())return asOldPrompt()};
+mkPassPrompt=async function(){
+  const l=mkAnyLicense();
+  if(l&&l.plan==="LIFETIME"&&lsGet(MK_LM_KEY)!==String(l.code||"1"))return asOldPrompt();
+  const t=lsGet("markd_tour_v3");
+  if((t&&t!=="seen")||window.mkTourOpen)return asOldPrompt();
+  if(!await asNag())return asOldPrompt();
+};
+/* "sudah dilihat" dipakai bareng semua device; device lama ikut melapor */
+window.mkSeen=asSeen;
+async function asReport(){
+  const l=mkAnyLicense();if(!l||!l.code)return;
+  const k=[];
+  lsGet(MK_LM_KEY)===String(l.code)&&k.push("lifemail");
+  lsGet("markd_tour_v3")==="seen"&&k.push("tour");
+  const tag=l.code+":"+k.join();
+  if(!k.length||lsGet("mk_seen_sent")===tag)return;
+  const r=await asSeen(k);
+  k.every(x=>r.seen.includes(x))&&localStorage.setItem("mk_seen_sent",tag);
+}
+setTimeout(asReport,2000);
 
 let asTried=0;
 async function asRelink(){
@@ -3172,6 +3190,7 @@ function asSlides(known,drive){
   const good=["📱","Same shelf on every device",["Sign in on a new phone, iPad or laptop and your books, progress, quotes and look appear there.","Changes follow within moments when you're online. A copy in the cloud helps if a phone is lost."]];
   const first=["☝️","Start on your fullest device",["Turn it on first on the device with <b>the most up-to-date library</b>. Then do your other devices.",drive?"Books missing that you had on Drive? Get your Drive data before you turn it on.":"Use the same Google account everywhere."]];
   const pages=known?[["📱","Connect this device",["Sign in with the <b>same Google account</b> to get your library here.","Google Drive sync has been replaced by Auto Sync."]]]:[why,good,first];
+  if(!known&&!booksData.length&&lsGet(K_DCON)!=="1")pages.splice(0,pages.length,["\u2601\ufe0f","Keep your library safe",["Turn on Auto Sync and your books follow you to your other devices."]]);
   return new Promise(done=>{let i=0;const d=asEl("");
     const draw=()=>{const [ico,t,ps]=pages[i],last=i===pages.length-1;
       d.innerHTML=`<div class="body"><div class="ico">${ico}</div><h2>${t}</h2>${ps.map(p=>`<p>${p}</p>`).join("")}</div><div>${pages.length>1?`<div class="dots">${pages.map((_,n)=>`<i class="${n===i?"on":""}"></i>`).join("")}</div>`:""}<button data-v="${last?"on":"next"}">${last?"Turn on Auto Sync":"Next"}</button>${last&&drive?'<button class="alt" data-v="alt">Get my Drive data</button>':""}${i?'<button class="txt" data-v="back">Back</button>':'<button class="txt" data-v="later">Later</button>'}</div>`};
@@ -3192,9 +3211,50 @@ function asCompare(dev,cloud,when){
     draw()});
 }
 
-async function asChoose(m){
-  let t="";for(let i=0;i<m.n;i++){const x=await asFb.F.getDoc(asRef("items",m.rev+"_"+i));if(!x.exists())throw new Error("Cloud data changed, trying again");t+=x.data().v}
-  const o=JSON.parse(await asUnpack(t));if(!o.library)throw new Error("Cloud data looks damaged");
-  const v=await asCompare(buildSerializableLibraryPayload(),o.library,m.at);
-  if(v==="cloud")await asPull(m);else if(v==="keep"){asSave({rev:m.rev});await asPush()}
+/* Gabung otomatis 3 arah: base (sinkron terakhir), local, cloud. Bentrok di data yang sama: cloud menang. */
+const asSt=x=>JSON.stringify(x,(k,v)=>v&&typeof v=="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,i)=>(o[i]=v[i],o),{}):v);
+function asM3(b,l,c){
+  const same=(x,y)=>asSt(x)===asSt(y);
+  if(same(l,c))return l;
+  if(b!==void 0){if(same(l,b))return c;if(same(c,b))return l}
+  if(typeof l=="string"&&typeof c=="string"&&/^[[{]/.test(l)&&/^[[{]/.test(c))try{return JSON.stringify(asM3(b===void 0?b:JSON.parse(b),JSON.parse(l),JSON.parse(c)))}catch{return c}
+  if(!l||!c||typeof l!="object"||typeof c!="object"||Array.isArray(l)!==Array.isArray(c))return c;
+  const arr=Array.isArray(l),key=x=>x&&x.id!=null?"id:"+x.id:asSt(x),
+    map=v=>new Map(arr?(Array.isArray(v)?v:[]).map(x=>[key(x),x]):Object.entries(v&&typeof v=="object"?v:{})),
+    B=map(b),L=map(l),C=map(c),out=[];
+  new Set([...L.keys(),...C.keys()]).forEach(k=>{
+    if(L.has(k)&&C.has(k))out.push([k,asM3(B.get(k),L.get(k),C.get(k))]);
+    else{const v=L.has(k)?L.get(k):C.get(k);B.has(k)&&same(v,B.get(k))||out.push([k,v])} /* sama dgn base = dihapus di device lain */
+  });
+  return arr?out.map(x=>x[1]):Object.fromEntries(out);
 }
+const asLoose=v=>Array.isArray(v)?"["+v.map(asLoose).sort().join()+"]":v&&typeof v=="object"?"{"+Object.keys(v).sort().filter(k=>k!=="touchedAt"&&k!=="updatedAt").map(k=>k+":"+asLoose(v[k])).join()+"}":JSON.stringify(v);
+const asBase={url:"/mkas-base",async set(t){try{await(await caches.open("mkas-base")).put(this.url,new Response(t))}catch{}},
+  async get(){try{const r=await(await caches.open("mkas-base")).match(this.url);return r?JSON.parse(await asUnpack(await r.text())):void 0}catch{}}};
+async function asChoose(m){
+  const a=document.activeElement;if(a&&(a.isContentEditable||/INPUT|TEXTAREA/.test(a.tagName)))return; /* jangan reload pas lagi ngetik */
+  let t="";for(let i=0;i<m.n;i++){const x=await asFb.F.getDoc(asRef("items",m.rev+"_"+i));if(!x.exists())throw new Error("Cloud data changed, trying again");t+=x.data().v}
+  const c=JSON.parse(await asUnpack(t));if(!c.library||!Array.isArray(c.library.booksData))throw new Error("Cloud data looks damaged");
+  const l=JSON.parse(JSON.stringify(driveBuildBackup())),b=asState().rev?await asBase.get():void 0;
+  const lib=asM3(b&&b.library,l.library,c.library),ls=asM3(b&&b.localStorage,l.localStorage||{},c.localStorage||{});
+  await asBase.set(t);
+  const push=asLoose(lib)!==asLoose(c.library);
+  if(asSt(lib)===asSt(l.library)&&asSt(ls)===asSt(l.localStorage||{})){asSave({rev:m.rev,hash:push?"push":asHash(asLib())});return}
+  Object.entries(ls).forEach(([k,v])=>{k.indexOf("markd_")===0&&k!==MK_LIC_KEY&&k!==MK_DEV_KEY&&k.indexOf("markd_drive_")!==0&&k!=="markd_buddy_rooms"&&typeof v=="string"&&lsSet(k,v)});
+  await driveWriteLocalLibrary(lib);asSave({rev:m.rev,hash:push?"push":"reload"});location.reload();
+}
+
+;/* Notif recap kebuka: masuk panel saja, sekali per recap (markd_ = ikut Auto Sync) */
+function mdRecapNotif(){
+  if(!booksData.length)return;
+  let done=[];try{done=JSON.parse(localStorage.getItem("markd_recap_notif"))||[]}catch{}
+  const now=new Date,list=[];
+  for(const y of[now.getFullYear()-1,now.getFullYear()]){
+    for(let m=0;m<12;m++)list.push(["m"+y+"-"+m,new Date(y,m+1,1),new Date(y,m,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"})]);
+    for(let q=0;q<4;q++)list.push(["q"+y+"-"+q,new Date(y,q*3+3,0),"Q"+(q+1)+" "+y]);
+    list.push(["h"+y,new Date(y,6,0),"Mid-year "+y],["y"+y,new Date(y,11,1),"Yearly "+y]);
+  }
+  list.filter(([k,u])=>u<=now&&now-u<31*864e5&&!done.includes(k)).forEach(([k,,n])=>{mdInbox("recap","recap|"+k,n+" recap is ready","Find it in My Page, Recap.");done.push(k)});
+  localStorage.setItem("markd_recap_notif",JSON.stringify(done.slice(-40)));
+}
+setTimeout(mdRecapNotif,6e3);
