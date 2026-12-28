@@ -247,6 +247,8 @@
       if (armed !== b) {
         if (armed) { armed.textContent = "Restore"; armed.classList.remove("warn"); }
         armed = b; b.textContent = "Tap again to restore"; b.classList.add("warn");
+        var on = false; try { on = !!JSON.parse(LS("mkas_state") || "{}").on; } catch (e) {}
+        if (on && $("sf-snap-note")) $("sf-snap-note").textContent = "Auto Sync is on. This will change your library on all devices, and books added after this copy will be removed.";
         setTimeout(function () { if (armed === b) { b.textContent = "Restore"; b.classList.remove("warn"); armed = null; } }, 4000);
         return;
       }

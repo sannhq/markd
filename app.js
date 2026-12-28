@@ -3023,7 +3023,7 @@ if(!asFb){await asLoad();return showToast("Ready. Tap the button once more.")}
 try{const r=await asFb.U.signInWithPopup(asFb.auth,new asFb.U.GoogleAuthProvider),res=await mkPassCall({action:"link",code:lic.code,deviceId:mkDeviceId(),idToken:await r.user.getIdToken()});
 if(!res.ok)throw new Error(res.message||"Could not link this code");asSave({on:1,rev:"",hash:"",v2:0});driveRefreshBadge();await asSync();asWatch();mpRenderSettings()}catch(e){console.warn(e);showToast(e.message||"Sign-in failed")}}
 
-async function asOff(){asUnsub&&asUnsub(),asUnsub=null;asSave({on:0,rev:"",hash:"",v2:0});driveRefreshBadge();await asLoad();await asFb.U.signOut(asFb.auth);mpRenderSettings()}
+async function asOff(){localStorage.setItem(AS_LATER,JSON.stringify({n:3,at:Date.now()}));asUnsub&&asUnsub(),asUnsub=null;asSave({on:0,rev:"",hash:"",v2:0});driveRefreshBadge();await asLoad();await asFb.U.signOut(asFb.auth);mpRenderSettings()}
 
 const asOldCloud=mkCloudPageHtml;
 mkCloudPageHtml=function(){const on=asState().on;asLoad().catch(()=>{});const box=document.createElement("template");box.innerHTML=asOldCloud();const q=box.content,ref=[...q.querySelectorAll("button")].find(x=>x.outerHTML.includes("drive-refresh"));if(!ref)return q.querySelector("h2")?box.innerHTML:asOldCloud();
@@ -3097,17 +3097,21 @@ mkLifeMailShow=async function(upgraded){
 };
 let asNagged=false;
 /* Auto Sync ditutup sementara: cuma device yang sudah nyala atau mode uji (ketuk "AUTO SYNC" 5x) */
-const asBeta=()=>!!asState().on||lsGet("mk_sync_beta")==="1";
+const asBeta=()=>true;
+/* popup ajakan: maksimal 3 kali per device, jeda 2 hari */
+const AS_LATER="mk_sync_later",asLater=()=>{try{return JSON.parse(localStorage.getItem(AS_LATER))||{n:0,at:0}}catch{return{n:0,at:0}}};
 let asTaps=0;
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest(".dx-eyebrow");if(!t||t.textContent!=="AUTO SYNC"||++asTaps<5)return;localStorage.setItem("mk_sync_beta","1");showToast("Sync test mode on");openMpSettings("cloud")});
 async function asNag(){
   const l=mkAnyLicense();
-  if(!asBeta()||asNagged||asState().on||!l||!l.code||!navigator.onLine||mkPromptBusy||!mkCalm())return false;
+  if(!asBeta()||asNagged||asState().on||!l||!l.code||!navigator.onLine||mkPromptBusy||!mkCalm()||mkIsExpired())return false;
+  const later=asLater();if(later.n>=3||Date.now()-later.at<1728e5)return false;
   asNagged=true;mkPromptBusy=true;
   try{
     asLoad().catch(()=>{});
     const s=await asSeen(),known=s.synced||s.seen.includes("migrate");
     const mayHaveDrive=lsGet(K_DCON)==="1"||!booksData.length;
+    localStorage.setItem(AS_LATER,JSON.stringify({n:later.n+1,at:Date.now()}));
     const pick=await asSlides(known,mayHaveDrive);
     if(!known&&pick===true)asSeen(["migrate"]);
     mkPopSet("sync",{st:pick===true?"turn_on":pick==="alt"?"get_drive":"later"});
@@ -3350,6 +3354,7 @@ function apply(state,doc){
   state.items[p]=m.data;state.base[p]={rev:d.rev,data:copy(d.data)};
 }
 async function sync(state,cloud){
+  const orig={...state.items};
   for(const d of await cloud.changes(state.since||0)){apply(state,d);state.since=Math.max(state.since||0,d.at)}
   const paths=new Set([...Object.keys(state.items),...Object.keys(state.base)]);
   const order=[...paths].sort((a,b)=>b.startsWith("images/")-a.startsWith("images/"));
@@ -3363,10 +3368,10 @@ async function sync(state,cloud){
       again=false;
       if(cur&&cur.rev!==b?.rev){again=true;return null} /* cloud berubah duluan: tarik dulu */
       if(state.budget<=0)return null;
-      return{path:p,by:state.me||null,rev:newRev(),data:l===undefined?null:l,deleted:l===undefined,prev:state.lost?.[p]??cur?.prev??null};
+      return{path:p,by:S(l)===S(orig[p])&&state.me||null,rev:newRev(),data:l===undefined?null:l,deleted:l===undefined,prev:state.lost?.[p]??cur?.prev??null};
     })}catch(x){state.failed=(state.failed||0)+1;console.warn("sync item",p,x);continue}
     if(again||!out)continue;
-    state.budget--;(state.sent||(state.sent={}))[p]={rev:out.rev,data:l===undefined?undefined:structuredClone(l)};
+    state.budget--;if(S(l)===S(orig[p]))(state.sent||(state.sent={}))[p]={rev:out.rev,data:l===undefined?undefined:structuredClone(l)};
     if(l===undefined)delete state.base[p];else state.base[p]={rev:out.rev,data:structuredClone(l)};if(out.prev!=null)(state.prev||(state.prev={}))[p]=out.prev;
     if(state.lost)delete state.lost[p];
   }
@@ -3408,6 +3413,8 @@ async function asSync2(){
     const dirty=sig!==saved.sig;
     if(!dirty&&Date.now()-asLastAt<12e4)return;
     if(dirty&&asLastAt&&sig!==asSeenSig){asSeenSig=sig;asStatus("Saving in a moment…");return} /* tunggu berhenti ngedit */
+    const had=Object.keys(saved.base).filter(p=>p.startsWith("books/")&&saved.base[p].data!==undefined),gone=had.filter(p=>!items[p]).length;
+    if(had.length&&(gone===had.length&&had.length>1||gone>20&&gone>had.length/2)){asStatus("Sync paused: many books are missing on this device");return}
     const budget=slow?50:5000-used,state={...saved,items,failed:0,me:mkDeviceId(),budget,more:false,sent:{}};
     try{await MKE.sync(state,MKE.firestoreCloud(asFb.F,asFb.db,u.uid))}finally{
       asSave({wd:day,w:used+budget-state.budget});
