@@ -85,7 +85,7 @@
     { id: "safe", e: "🛡️", t: "Keep your data safe", d: "Sync, backups and copies", stops: [
       [home, "#sync-status-pill", "Is my data safe? 🟢", "Green means synced. Yellow means offline or waiting to sync. Red means this device only, or an error. Tap it for details."],
       [settings, row("data"), "Import, Export & Backup 💾", "Bring books in from CSV, XLSX, AO3 and more. Export or back up whenever you like."],
-      [settings, row("cloud"), "Cloud Sync ☁️", "Back up and sync with Google Drive."],
+      [settings, row("cloud"), "Cloud Sync ☁️", "Sync your library across devices."],
       [settings, row("safety"), "Device & Safety 🛡️", "Lite mode for slower phones, local copies of your library, and a debug report if something looks off."]
     ] },
     { id: "yours", e: "🎨", t: "Make it yours", d: "Layout, themes and goals", stops: [

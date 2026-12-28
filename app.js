@@ -1,5 +1,5 @@
 import {initRecap,__RCS} from "./recap.js?v=rc40";
-let userCustomAvatarDataUrl="",userBannerDataUrl="",currentDisplayName="Reader";function updateSyncBadge(e,t){const a=document.getElementById("sync-status-pill"),n=document.getElementById("sync-status-text");if(!a||!n)return;a.classList.remove("is-syncing","is-guest"),e==="syncing"||/offline/i.test(t||"")?a.classList.add("is-syncing"):e==="guest"&&a.classList.add("is-guest"),n.textContent=t,a.dataset.mode=e;const s=document.getElementById("sync-pop");s&&s.classList.contains("open")&&syncPopRender();try{mkRemMeta()}catch{}}function syncPopRender(){const e=document.getElementById("sync-status-pill"),t=document.getElementById("sync-pop");if(!e||!t)return;const a=(document.getElementById("sync-status-text").textContent||"").trim(),n=e.classList.contains("is-guest")?"#D2503F":e.classList.contains("is-syncing")?"#E3A82B":"#4CAF6A",s=e.classList.contains("is-guest")?/paused/i.test(a)?"Drive sync is waiting. Open Settings → Cloud Sync and tap Sync Now.":"Saved on this device only. Connect Google Drive in Settings → Cloud Sync to back up.":e.classList.contains("is-syncing")?/pending|tap to sync/i.test(a)?"Changes are waiting. Tap the badge to sync.":"Saving to your Google Drive…":"All changes are backed up to your Google Drive.";t.innerHTML=`<div class="sp-row"><i class="sp-dot" style="background:${n}"></i>${a||"Local Only"}</div><small>${s}</small><button type="button" id="sync-pop-go">Cloud Sync</button>`,document.getElementById("sync-pop-go").onclick=()=>{t.classList.remove("open"),openMpSettings("cloud")}}(function(){const e=document.createElement("div");e.id="sync-pop",document.body.appendChild(e);const t=document.getElementById("sync-status-pill");t.addEventListener("click",a=>{if(a.stopPropagation(),e.classList.contains("open")){e.classList.remove("open");return}if(driveConnected()&&!drv.busy&&lsGet(K_DDIRTY)==="1"&&!driveTokenOk()&&!(drv.err&&/^Drive has newer/.test(drv.err))){driveSyncNow();return}syncPopRender();const n=t.getBoundingClientRect();e.style.top=n.bottom+8+"px",e.style.right=Math.max(12,window.innerWidth-n.right)+"px",e.classList.add("open")}),document.addEventListener("click",a=>{e.contains(a.target)||e.classList.remove("open")})})();const loginView=document.getElementById("login-view"),homeView=document.getElementById("home-view"),STATUS_LABEL={"Currently Reading":"Reading","On Hold":"On Hold","Want to Read (WTR)":"Want to Read",Finished:"Finished",Wishlist:"Wishlist",DNF:"DNF"},statusLabel=e=>STATUS_LABEL[e]||e,searchView=document.getElementById("search-view"),seeAllView=document.getElementById("see-all-view"),bookDetailView=document.getElementById("book-detail-view"),addBookView=document.getElementById("add-book-view"),floatingDockWrap=document.getElementById("floating-dock-wrap");let viewHistoryStack=["home"],currentScreenName="home",bdIds=[],bdTabRet=[],libRet=[],lastEdgeBackAt=0,lastSwipeAt=0,lastPopAt=0;function edgeBack(){const e=Date.now();return e-lastEdgeBackAt<300||e-lastPopAt<700?!1:(lastEdgeBackAt=e,lastSwipeAt=e,navigateBackOneStep())}function bdCount(){return viewHistoryStack.filter(e=>e==="bookDetail").length}function bdRestore(){const e=booksData.find(t=>String(t.id)===String(bdIds[bdIds.length-1]));return e?(bdTabRet.length=0,activeBookId=e.id,activeDetailTab="about",showAllGenres=!1,showAllTropes=!1,showAllSessions=!1,bdSynOpen=!1,bdTagsAll=!1,bookDetailView.style.display="flex",renderBookDetailHeader(),renderBookDetailTab(),bookDetailView.scrollTop=0,!0):!1}function navRoot(e){let t=viewHistoryStack.filter(n=>n!=="bookDetail"&&n!=="addBook"&&n!=="logSession");const a=t.indexOf(e);a>0&&(t=t.slice(0,a)),(!t.length||t[0]!=="home")&&(t=["home"].concat(t.filter(n=>n!=="home"))),viewHistoryStack=t,currentScreenName=t[t.length-1],bdIds.length=0,libRet.length=0}function pushScreenHistory(e){currentScreenName!==e&&(viewHistoryStack.push(e),currentScreenName=e,armHistoryGuard())}let histGuard=!1,histExiting=!1,exitHintAt=0;
+let userCustomAvatarDataUrl="",userBannerDataUrl="",currentDisplayName="Reader";function updateSyncBadge(e,t){const a=document.getElementById("sync-status-pill"),n=document.getElementById("sync-status-text");if(!a||!n)return;a.classList.remove("is-syncing","is-guest"),e==="syncing"||/offline/i.test(t||"")?a.classList.add("is-syncing"):e==="guest"&&a.classList.add("is-guest"),n.textContent=t,a.dataset.mode=e;const s=document.getElementById("sync-pop");s&&s.classList.contains("open")&&syncPopRender();try{mkRemMeta()}catch{}}function syncPopRender(){const e=document.getElementById("sync-status-pill"),t=document.getElementById("sync-pop");if(!e||!t)return;const a=(document.getElementById("sync-status-text").textContent||"").trim(),n=e.classList.contains("is-guest")?"#D2503F":e.classList.contains("is-syncing")?"#E3A82B":"#4CAF6A",s=e.classList.contains("is-guest")?/paused/i.test(a)?"Drive sync is waiting. Open Settings → Cloud Sync and tap Sync Now.":"Saved on this device only. Turn on Auto Sync in Settings → Cloud Sync.":e.classList.contains("is-syncing")?/pending|tap to sync/i.test(a)?"Changes are waiting. Tap the badge to sync.":"Saving…":"Your library syncs by itself.";t.innerHTML=`<div class="sp-row"><i class="sp-dot" style="background:${n}"></i>${a||"Local Only"}</div><small>${s}</small><button type="button" id="sync-pop-go">Cloud Sync</button>`,document.getElementById("sync-pop-go").onclick=()=>{t.classList.remove("open"),openMpSettings("cloud")}}(function(){const e=document.createElement("div");e.id="sync-pop",document.body.appendChild(e);const t=document.getElementById("sync-status-pill");t.addEventListener("click",a=>{if(a.stopPropagation(),e.classList.contains("open")){e.classList.remove("open");return}if(driveConnected()&&!drv.busy&&lsGet(K_DDIRTY)==="1"&&!driveTokenOk()&&!(drv.err&&/^Drive has newer/.test(drv.err))){driveSyncNow();return}syncPopRender();const n=t.getBoundingClientRect();e.style.top=n.bottom+8+"px",e.style.right=Math.max(12,window.innerWidth-n.right)+"px",e.classList.add("open")}),document.addEventListener("click",a=>{e.contains(a.target)||e.classList.remove("open")})})();const loginView=document.getElementById("login-view"),homeView=document.getElementById("home-view"),STATUS_LABEL={"Currently Reading":"Reading","On Hold":"On Hold","Want to Read (WTR)":"Want to Read",Finished:"Finished",Wishlist:"Wishlist",DNF:"DNF"},statusLabel=e=>STATUS_LABEL[e]||e,searchView=document.getElementById("search-view"),seeAllView=document.getElementById("see-all-view"),bookDetailView=document.getElementById("book-detail-view"),addBookView=document.getElementById("add-book-view"),floatingDockWrap=document.getElementById("floating-dock-wrap");let viewHistoryStack=["home"],currentScreenName="home",bdIds=[],bdTabRet=[],libRet=[],lastEdgeBackAt=0,lastSwipeAt=0,lastPopAt=0;function edgeBack(){const e=Date.now();return e-lastEdgeBackAt<300||e-lastPopAt<700?!1:(lastEdgeBackAt=e,lastSwipeAt=e,navigateBackOneStep())}function bdCount(){return viewHistoryStack.filter(e=>e==="bookDetail").length}function bdRestore(){const e=booksData.find(t=>String(t.id)===String(bdIds[bdIds.length-1]));return e?(bdTabRet.length=0,activeBookId=e.id,activeDetailTab="about",showAllGenres=!1,showAllTropes=!1,showAllSessions=!1,bdSynOpen=!1,bdTagsAll=!1,bookDetailView.style.display="flex",renderBookDetailHeader(),renderBookDetailTab(),bookDetailView.scrollTop=0,!0):!1}function navRoot(e){let t=viewHistoryStack.filter(n=>n!=="bookDetail"&&n!=="addBook"&&n!=="logSession");const a=t.indexOf(e);a>0&&(t=t.slice(0,a)),(!t.length||t[0]!=="home")&&(t=["home"].concat(t.filter(n=>n!=="home"))),viewHistoryStack=t,currentScreenName=t[t.length-1],bdIds.length=0,libRet.length=0}function pushScreenHistory(e){currentScreenName!==e&&(viewHistoryStack.push(e),currentScreenName=e,armHistoryGuard())}let histGuard=!1,histExiting=!1,exitHintAt=0;
 /* Back button design: exactly ONE sentinel history entry sits above a "root" entry.
    Pressing back lands on root -> we close one in-app layer -> we push the sentinel again.
    (The old code kept 4 sentinels; browsers skip entries pushed without a tap, so one back could jump over several.) */
@@ -1807,7 +1807,7 @@ function vxAsk(e,t){if(!e)return;const a=e.id,n=()=>booksData.find(u=>u.id===a);
             ${s("tags",MP_ICONS.tag,"Tags &amp; Tropes","Genres, tropes, shelves, formats &amp; apps")}
             ${s("goals",MP_ICONS.goal,"Reading Goals","Yearly, monthly &amp; weekly reading targets")}
             ${s("data",'<svg viewBox="0 0 24 24"><path d="M7 3v14M3 13l4 4 4-4M17 21V7M13 11l4-4 4 4"/></svg>',"Import, Export &amp; Backup","CSV, XLSX, TXT, JSON &amp; backups")}
-            ${s("cloud",'<svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5z"/></svg>',"Cloud Sync","Back up &amp; sync with Google Drive")}
+            ${s("cloud",'<svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5z"/></svg>',"Cloud Sync","Sync your library across devices")}
             ${s("reminders",'<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>',"Notifications","Daily reading nudge &amp; loan due dates")}
             <button type="button" class="mp-set-row" data-hf="open"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/></svg></span><span><b>Help &amp; FAQ</b><small>Setup, sync, recaps &amp; more</small></span>${a}</button>
             </div>
@@ -2978,3 +2978,154 @@ document.addEventListener("submit",ev=>{
   editSelectedFormat=addBookSelectedFormat;editSelectedStoryType=addBookSelectedStoryType;editSelectedApp=addBookSelectedApp;editUnit=addBookUnit;
   mkEid("edit-book-cover-url").value="";pendingEditedCoverDataUrl=addCoverCustomUrl!==mkEd.cover?addCoverCustomUrl:null;
   mkEid("form-edit-book").requestSubmit();addFormDirty=!1;navBackNoGuard()},!0);
+
+/* Markd auto sync: Google sign-in + Firestore. Separate Firebase app so Buddy Read's anonymous login is untouched. */
+const AS_K="mkas_state";
+const asState=()=>{try{return JSON.parse(localStorage.getItem(AS_K))||{}}catch{return{}}};
+const asSave=p=>localStorage.setItem(AS_K,JSON.stringify(Object.assign(asState(),p)));
+let asFb=null,asBusy=!1,asUnsub=null,asMsg="",asAsked=0;
+const asLoad=async()=>{if(asFb)return asFb;const u="https://www.gstatic.com/firebasejs/13.5.0/firebase-",[A,U,F]=await Promise.all([import(u+"app.js"),import(u+"auth.js"),import(u+"firestore.js")]),app=A.initializeApp({apiKey:"AIzaSyCiaqSVu9FUgmA1Ajnnc2qWoJMbzY0J0ic",authDomain:"markd-655ce.firebaseapp.com",projectId:"markd-655ce",appId:"1:143881774660:web:ecaf358e4fabcd7f223e11"},"sync"),auth=U.getAuth(app);await auth.authStateReady();return asFb={U,F,auth,db:F.getFirestore(app)}};
+const asLib=()=>JSON.stringify(buildSerializableLibraryPayload());
+const asHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h+":"+s.length};
+const asPipe=async(data,stream)=>new Response(new Blob([data]).stream().pipeThrough(stream));
+async function asPack(s){const b=new Uint8Array(await(await asPipe(s,new CompressionStream("gzip"))).arrayBuffer());let t="";for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(t)}
+async function asUnpack(t){return(await asPipe(Uint8Array.from(atob(t),c=>c.charCodeAt(0)),new DecompressionStream("gzip"))).text()}
+const asRef=(...p)=>asFb.F.doc(asFb.db,"users",asFb.auth.currentUser.uid,...p);
+function asStatus(m){asMsg=m;const e=document.getElementById("as-msg");e&&(e.textContent=m)}
+
+async function asPush(){const{F,db}=asFb,hash=asHash(asLib()),data=await asPack(JSON.stringify(driveBuildBackup())),rev=Date.now()+"-"+Math.random().toString(36).slice(2,7),n=Math.ceil(data.length/2e5),base=asState().rev||"";
+for(let i=0;i<n;i++)await F.setDoc(asRef("items",rev+"_"+i),{v:data.slice(i*2e5,(i+1)*2e5)});
+const old=await F.runTransaction(db,async t=>{const s=await t.get(asRef()),m=s.exists()?s.data():null;if(m&&m.rev!==base)throw new Error("conflict");t.set(asRef(),{rev,n,at:Date.now()});return m});
+asSave({rev,hash});if(old)for(let i=0;i<old.n;i++)F.deleteDoc(asRef("items",old.rev+"_"+i)).catch(()=>{})}
+
+async function asPull(m){const{F}=asFb;let t="";for(let i=0;i<m.n;i++){const s=await F.getDoc(asRef("items",m.rev+"_"+i));if(!s.exists())throw new Error("Cloud data changed, trying again");t+=s.data().v}
+const o=JSON.parse(await asUnpack(t));if(!o.library||!Array.isArray(o.library.booksData))throw new Error("Cloud data looks damaged");
+Object.entries(o.localStorage||{}).forEach(([k,v])=>{k.indexOf("markd_")===0&&k!==MK_LIC_KEY&&k!==MK_DEV_KEY&&k.indexOf("markd_drive_")!==0&&k!=="markd_buddy_rooms"&&typeof v=="string"&&lsSet(k,v)});
+await driveWriteLocalLibrary(o.library);asSave({rev:m.rev,hash:"reload"});location.reload()}
+
+async function asSync(){const st=asState();if(!st.on||asBusy||!navigator.onLine)return;asBusy=!0;try{await asLoad();if(!asFb.auth.currentUser){asStatus("Signed out. Turn sync on again.");return}
+const s=await asFb.F.getDocFromServer(asRef()),m=s.exists()?s.data():null;
+if(st.hash==="reload")asSave({hash:asHash(asLib())});
+const cur=asState(),dirty=asHash(asLib())!==cur.hash;
+if(m&&m.rev!==cur.rev){if(dirty&&booksData.length){if(Date.now()-asAsked<6e5)return;asAsked=Date.now();
+if(await mdConfirm("Two different versions","This device and your cloud both have changes. Loading the cloud version replaces what is on this device.","Use cloud","Not yet"))await asPull(m);
+else if(await mdConfirm("Keep this device instead?","This replaces the cloud version with what is on this device.","Keep this device","Cancel",!0)){asSave({rev:m.rev});await asPush()}}else await asPull(m)}
+else if(!m){if(!booksData.length){asStatus("Nothing to upload yet");return}asSave({rev:""});await asPush()}else if(dirty)await asPush();
+asStatus("Synced "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))}
+catch(e){console.warn("autosync",e);asStatus("Sync failed: "+(e.code||e.message))}finally{asBusy=!1}}
+
+async function asWatch(){if(!asState().on||asUnsub)return;await asLoad();if(!asFb.auth.currentUser)return;asUnsub=asFb.F.onSnapshot(asRef(),s=>{s.exists()&&s.data().rev!==asState().rev&&setTimeout(asSync,3e3)},()=>{asUnsub=null})}
+
+async function asOn(){const lic=mkAnyLicense();if(!lic||!lic.code)return showToast("Activate your pass first.");
+if(!asFb){await asLoad();return showToast("Ready. Tap the button once more.")}
+try{const r=await asFb.U.signInWithPopup(asFb.auth,new asFb.U.GoogleAuthProvider),res=await mkPassCall({action:"link",code:lic.code,deviceId:mkDeviceId(),idToken:await r.user.getIdToken()});
+if(!res.ok)throw new Error(res.message||"Could not link this code");asSave({on:1,rev:"",hash:""});driveRefreshBadge();await asSync();asWatch();mpRenderSettings()}catch(e){console.warn(e);showToast(e.message||"Sign-in failed")}}
+
+async function asOff(){asUnsub&&asUnsub(),asUnsub=null;asSave({on:0,rev:"",hash:""});driveRefreshBadge();await asLoad();await asFb.U.signOut(asFb.auth);mpRenderSettings()}
+
+const asOldCloud=mkCloudPageHtml;
+mkCloudPageHtml=function(){const on=asState().on;asLoad().catch(()=>{});const box=document.createElement("template");box.innerHTML=asOldCloud();const q=box.content,ref=[...q.querySelectorAll("button")].find(x=>x.outerHTML.includes("drive-refresh"));if(!ref)return q.querySelector("h2")?box.innerHTML:asOldCloud();
+const row=(act,title,sub)=>{const c=ref.cloneNode(!0);[...c.attributes].forEach(t=>t.name.startsWith("data-")&&c.removeAttribute(t.name));c.dataset.as=act;const l=[...c.querySelectorAll("*")].filter(x=>!x.children.length&&!x.closest("svg")&&x.textContent.trim());l[0]&&(l[0].textContent=title);l[1]&&(l[1].textContent=sub);return c.outerHTML};
+const card=`<div class="mp-glass dx-store"><div class="dx-eyebrow">AUTO SYNC</div><div class="dx-big" style="font-size:26px">${on?"On":"Off"}</div><div class="dx-meta" id="as-msg">${on?asMsg||"Your library saves by itself":"Your library is saved on this device only"}</div></div><div class="mp-glass" style="margin-top:12px">${on?row("off","Turn off","Stop syncing on this device"):row("on","Turn on with Google","Saves by itself and shows up on your other devices")}${ref.outerHTML}</div>`;
+if(!on&&driveConnected())return card+box.innerHTML;
+return`<h2 class="mp-set-h">Cloud Sync</h2>${card}<div style="margin-top:14px">${mkPlanCardHtml()}</div>`};
+const asOldBadge=updateSyncBadge;
+updateSyncBadge=function(m,t){asState().on?asOldBadge(navigator.onLine?"synced":"syncing",navigator.onLine?"Auto Sync":"Offline"):asOldBadge(m,t)};
+document.addEventListener("click",e=>{asState().on&&e.target.closest&&e.target.closest("#sync-status-pill")&&(e.stopPropagation(),e.preventDefault(),showToast(asMsg||"Auto Sync is on"),asSync())},!0);
+setTimeout(driveRefreshBadge,500);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-as]");b&&(b.dataset.as==="on"?asOn():asOff())});
+setInterval(()=>{document.visibilityState==="visible"&&asSync()},2e4);
+document.addEventListener("visibilitychange",()=>{asSync()});
+window.addEventListener("online",asSync);
+setTimeout(()=>{asSync().then(asWatch)},4e3);
+
+/* Drive sync retired. Only the one-time import for old users remains; remove it after the migration period. */
+driveConnected=()=>false;
+driveSyncNow=async()=>{};
+mkRemState=()=>null;
+mkRemPlan=()=>({on:false});
+mkRemMeta();
+async function asImportDrive(){
+  if(asBusy)return showToast("Sync is running. Try again in a moment.");
+  asBusy=true;
+  try{
+    await driveToken();
+    const file=await driveFind();
+    if(!file)return showToast("No Drive backup found. Check that you picked the same Google account.");
+    const o=await(await driveApi(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`)).json();
+    if(!o||!o.library||!Array.isArray(o.library.booksData))throw new Error("That backup looks damaged.");
+    const d=driveDiff(buildSerializableLibraryPayload(),o.library);
+    const none=x=>!x.books&&!x.logs&&!x.quotes&&!x.days;
+    if(none(d.lo)&&none(d.ro)&&!d.both&&!d.dd&&!d.other)return showToast("This device already matches your Drive backup.");
+    if(!await mdConfirm("Load your Drive backup?",driveCmpText(d,file)+"\n\nLoading replaces what is on this device. Anything listed under Only on this device will be lost.","Load backup","Cancel",true))return;
+    Object.entries(o.localStorage||{}).forEach(([k,v])=>{k.indexOf("markd_")===0&&k!==MK_LIC_KEY&&k!==MK_DEV_KEY&&k.indexOf("markd_drive_")!==0&&k!=="markd_buddy_rooms"&&typeof v=="string"&&lsSet(k,v)});
+    await driveWriteLocalLibrary(o.library);
+    location.reload();
+  }catch(e){console.warn(e);showToast(e.message||"Couldn't read Google Drive.")}
+  finally{asBusy=false}
+}
+mkCloudPageHtml=function(){
+  const on=asState().on;
+  asLoad().catch(()=>{});
+  const row=(attr,title,sub)=>`<button type="button" class="mp-set-row" ${attr}><span><b>${title}</b><small>${sub}</small></span></button>`;
+  return `<h2 class="mp-set-h">Cloud Sync</h2><div class="mp-glass dx-store"><div class="dx-eyebrow">AUTO SYNC</div><div class="dx-big" style="font-size:26px">${on?"On":"Off"}</div><div class="dx-meta" id="as-msg">${on?asMsg||"Your library saves by itself":"Your library is saved on this device only"}</div></div><div class="mp-glass" style="margin-top:12px">${on?row('data-as="off"',"Turn off","Stop syncing on this device"):row('data-as="on"',"Turn on with Google","Saves by itself and shows up on your other devices")}${row('data-as-import',"Get old Google Drive data","For backups made before Auto Sync")}${row('data-ms="drive-refresh"',"Refresh app","You're on v"+MK_VERSION)}</div><div style="margin-top:14px">${mkPlanCardHtml()}</div>`;
+};
+document.addEventListener("click",e=>{e.target.closest&&e.target.closest("[data-as-import]")&&asImportDrive()});
+mkSignOutFlow=async function(){
+  if(mkSigningOut)return;
+  await mdConfirm("Sign out?","Your library stays on this device, and you'll need your activation code to sign back in.","Sign out","Cancel",true)&&await mkSignOutNow();
+};
+
+/* Seen-once popups shared across devices, required-sync prompt, silent Yearly refresh */
+async function asSeen(add){
+  const l=mkAnyLicense();if(!l||!l.code||!navigator.onLine)return{seen:[]};
+  try{const r=await Promise.race([mkPassCall({action:"ping",code:l.code,deviceId:mkDeviceId(),seen:add||[]}),new Promise(ok=>setTimeout(ok,6e3,{}))]);return{seen:r.seen||[],synced:!!r.synced}}catch{return{seen:[]}}
+}
+const asOldLife=mkLifeMailShow;
+mkLifeMailShow=async function(upgraded){
+  const l=mkAnyLicense();
+  if((await asSeen()).seen.includes("lifemail")){
+    try{localStorage.setItem(MK_LM_KEY,String(l&&l.code||"1"));upgraded&&localStorage.removeItem(MK_NOTICE_KEY)}catch{}
+    return true;
+  }
+  const shown=await asOldLife(upgraded);
+  shown&&asSeen(["lifemail"]);
+  return shown;
+};
+let asNagged=false;
+async function asNag(){
+  const l=mkAnyLicense();
+  if(asNagged||asState().on||!l||!l.code||!navigator.onLine||mkPromptBusy||!mkCalm())return false;
+  asNagged=true;mkPromptBusy=true;
+  try{
+    asLoad().catch(()=>{});
+    const s=await asSeen(),known=s.synced||s.seen.includes("migrate");
+    const mayHaveDrive=lsGet(K_DCON)==="1"||!booksData.length;
+    const title=known?"Connect this device":"Sync has moved";
+    let msg=known?"Auto Sync has replaced Google Drive, so your library now saves by itself. Sign in with the same Google account to get it on this device."
+      :"Markd. now uses Auto Sync instead of Google Drive.\n\nWhy: it saves by itself, so no more manual syncing or mismatched versions between devices, and you always have a cloud copy. Books on this device stay where they are.";
+    if(mayHaveDrive)msg+="\n\nMissing books here that you had on Google Drive? Get your Drive data. If this device is already up to date, just turn on Auto Sync.";
+    const pick=await mdConfirm(title,msg,"Turn on Auto Sync","Later",false,mayHaveDrive?"Get my Drive data":"");
+    if(!known&&pick===true)asSeen(["migrate"]);
+    if(pick===true){openMpSettings("cloud");await asOn()}
+    else if(pick==="alt")await asImportDrive();
+  }finally{mkPromptBusy=false}
+  return true;
+}
+const asOldPrompt=mkPassPrompt;
+mkPassPrompt=async function(){if(!await asNag())return asOldPrompt()};
+
+let asTried=0;
+async function asRelink(){
+  const st=asState(),l=mkAnyLicense();
+  if(!st.on||!l||!l.code||!navigator.onLine||Date.now()-asTried<6e5)return;
+  if(st.exp===String(l.expiresAt)&&Date.now()-(st.linked||0)<432e5)return;
+  asTried=Date.now();
+  try{
+    await asLoad();const u=asFb.auth.currentUser;if(!u)return;
+    const r=await mkPassCall({action:"link",code:l.code,deviceId:mkDeviceId(),idToken:await u.getIdToken()});
+    r.ok&&asSave({linked:Date.now(),exp:String(l.expiresAt)});
+  }catch(e){console.warn("relink",e)}
+}
+const asOldSync=asSync;
+asSync=async function(){await asRelink();return asOldSync()};
