@@ -3160,9 +3160,9 @@ asSync=async function(){await asRelink();return asOldSync()};
 /* Usage log: screen and button names only, never book content. One record per session. */
 const AS_Q="mkas_sessions";
 let asSes=null,asLast="";
-const asNote=n=>{if(asSes&&n&&n!==asLast&&asSes.ev.length<80){asLast=n;asSes.ev.push(n)}};
+const asNote=n=>{if(asSes&&n&&n!==asLast&&asSes.ev.length<80){asLast=n;asSes.ev.push(n);asSes.t.push(Date.now())}};
 const asScreen=()=>{try{asNote(currentScreenName==="mpSettings"?"settings:"+mpS.page:currentScreenName)}catch{}};
-const asStart=()=>{if(!asSes){asSes={start:Date.now(),ev:[]};asLast="";asScreen()}};
+const asStart=()=>{if(!asSes){asSes={start:Date.now(),ev:[],t:[]};asLast="";asScreen()}};
 async function asFlush(){
   const l=mkAnyLicense();if(!l||!l.code||!navigator.onLine)return;
   let q=[];try{q=JSON.parse(localStorage.getItem(AS_Q))||[]}catch{}
@@ -3174,11 +3174,12 @@ async function asFlush(){
 function asEnd(){
   if(!asSes)return;
   const s=Object.assign(asSes,{end:Date.now()});asSes=null;
+  s.ev=s.ev.map((n,i)=>{if(n.startsWith("tap:"))return n;let j=i+1;while(j<s.ev.length&&s.ev[j].startsWith("tap:"))j++;return n+" "+Math.round(((j<s.ev.length?s.t[j]:s.end)-s.t[i])/1000)+"s"});delete s.t;
   try{const q=JSON.parse(localStorage.getItem(AS_Q))||[];q.push(s);localStorage.setItem(AS_Q,JSON.stringify(q.slice(-20)))}catch{}
   asFlush();
 }
 document.addEventListener("click",e=>{
-  const b=e.target.closest&&e.target.closest('[data-dock],[id^="btn-launch-"],[data-ms],[data-as],[data-as-import]');
+  const b=e.target.closest&&e.target.closest('[data-dock],[id^="btn-launch-"],[data-ms],[data-as],[data-as-import],button[id^="btn-"]');
   if(b)asNote("tap:"+(b.dataset.dock||b.dataset.ms||(b.dataset.as&&"sync-"+b.dataset.as)||(b.hasAttribute("data-as-import")?"drive-import":b.id.replace("btn-launch-",""))));
 },true);
 document.addEventListener("visibilitychange",()=>{document.visibilityState==="hidden"?asEnd():asStart()});
