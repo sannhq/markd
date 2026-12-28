@@ -3003,7 +3003,7 @@ const o=JSON.parse(await asUnpack(t));if(!o.library||!Array.isArray(o.library.bo
 Object.entries(o.localStorage||{}).forEach(([k,v])=>{k.indexOf("markd_")===0&&k!==MK_LIC_KEY&&k!==MK_DEV_KEY&&k.indexOf("markd_drive_")!==0&&k!=="markd_buddy_rooms"&&typeof v=="string"&&lsSet(k,v)});
 await driveWriteLocalLibrary(o.library);asSave({rev:m.rev,hash:"reload"});location.reload()}
 
-async function asSync(){const st=asState();if(!st.on||asBusy||!navigator.onLine)return;asBusy=!0;try{await asLoad();if(!asFb.auth.currentUser){asStatus("Signed out. Turn sync on again.");return}
+async function asSync(){return asSync2();const st=asState();if(!st.on||asBusy||!navigator.onLine)return;asBusy=!0;try{await asLoad();if(!asFb.auth.currentUser){asStatus("Signed out. Turn sync on again.");return}
 const s=await asFb.F.getDocFromServer(asRef()),m=s.exists()?s.data():null;
 if(st.hash==="reload")asSave({hash:asHash(asLib())});
 const cur=asState(),dirty=asHash(asLib())!==cur.hash||(cur.shd&&Date.now()-cur.shd>=6e4);
@@ -3016,14 +3016,14 @@ let asTouch=0,asShV=localStorage.getItem("markd_c_shelf_prefs_v1");
 ["pointerdown","pointerup"].forEach(n=>document.addEventListener(n,()=>{const e=document.getElementById("shelf-view");e&&e.style.display==="flex"&&(asTouch=Date.now())},!0));
 setInterval(()=>{const v=localStorage.getItem("markd_c_shelf_prefs_v1");if(v===asShV)return;asShV=v;asState().on&&Date.now()-asTouch<1e4&&asSave({shd:Date.now()})},1e3);
 
-async function asWatch(){if(!asState().on||asUnsub)return;await asLoad();if(!asFb.auth.currentUser)return;asUnsub=asFb.F.onSnapshot(asRef(),s=>{s.exists()&&s.data().rev!==asState().rev&&setTimeout(asSync,3e3)},()=>{asUnsub=null})}
+async function asWatch(){return;if(!asState().on||asUnsub)return;await asLoad();if(!asFb.auth.currentUser)return;asUnsub=asFb.F.onSnapshot(asRef(),s=>{s.exists()&&s.data().rev!==asState().rev&&setTimeout(asSync,3e3)},()=>{asUnsub=null})}
 
 async function asOn(){const lic=mkAnyLicense();if(!lic||!lic.code)return showToast("Activate your pass first.");
 if(!asFb){await asLoad();return showToast("Ready. Tap the button once more.")}
 try{const r=await asFb.U.signInWithPopup(asFb.auth,new asFb.U.GoogleAuthProvider),res=await mkPassCall({action:"link",code:lic.code,deviceId:mkDeviceId(),idToken:await r.user.getIdToken()});
-if(!res.ok)throw new Error(res.message||"Could not link this code");asSave({on:1,rev:"",hash:""});driveRefreshBadge();await asSync();asWatch();mpRenderSettings()}catch(e){console.warn(e);showToast(e.message||"Sign-in failed")}}
+if(!res.ok)throw new Error(res.message||"Could not link this code");asSave({on:1,rev:"",hash:"",v2:0});driveRefreshBadge();await asSync();asWatch();mpRenderSettings()}catch(e){console.warn(e);showToast(e.message||"Sign-in failed")}}
 
-async function asOff(){asUnsub&&asUnsub(),asUnsub=null;asSave({on:0,rev:"",hash:""});driveRefreshBadge();await asLoad();await asFb.U.signOut(asFb.auth);mpRenderSettings()}
+async function asOff(){asUnsub&&asUnsub(),asUnsub=null;asSave({on:0,rev:"",hash:"",v2:0});driveRefreshBadge();await asLoad();await asFb.U.signOut(asFb.auth);mpRenderSettings()}
 
 const asOldCloud=mkCloudPageHtml;
 mkCloudPageHtml=function(){const on=asState().on;asLoad().catch(()=>{});const box=document.createElement("template");box.innerHTML=asOldCloud();const q=box.content,ref=[...q.querySelectorAll("button")].find(x=>x.outerHTML.includes("drive-refresh"));if(!ref)return q.querySelector("h2")?box.innerHTML:asOldCloud();
@@ -3071,7 +3071,7 @@ mkCloudPageHtml=function(){
   asLoad().catch(()=>{});
   const row=(attr,title,sub)=>`<button type="button" class="mp-set-row" ${attr}><span><b>${title}</b><small>${sub}</small></span></button>`;
   if(!asBeta())return `<h2 class="mp-set-h">Cloud Sync</h2><div class="mp-glass dx-store"><div class="dx-eyebrow">AUTO SYNC</div><div class="dx-big" style="font-size:26px">Coming soon</div><div class="dx-meta">Your library is saved on this device</div></div><div class="mp-glass" style="margin-top:12px"><button type="button" class="mp-set-row" data-as-import><span><b>Get my Drive data</b><small>Only if you backed up to Google Drive before</small></span></button></div><div style="margin-top:14px">${mkPlanCardHtml()}</div>`;
-  return `<h2 class="mp-set-h">Cloud Sync</h2><div class="mp-glass dx-store"><div class="dx-eyebrow">AUTO SYNC</div><div class="dx-big" style="font-size:26px">${on?"On":"Off"}</div><div class="dx-meta" id="as-msg">${on?asMsg||"Your library saves by itself":"Your library is saved on this device only"}</div></div><div class="mp-glass" style="margin-top:12px">${on?row('data-as="off"',"Turn off","Stop syncing on this device"):row('data-as="on"',"Turn on with Google","Saves by itself and shows up on your other devices")}${row('data-as-import',"Get old Google Drive data","For backups made before Auto Sync")}${row('data-ms="drive-refresh"',"Refresh app","You're on v"+MK_VERSION)}</div><div style="margin-top:14px">${mkPlanCardHtml()}</div>`;
+  return `<h2 class="mp-set-h">Cloud Sync</h2><div class="mp-glass dx-store"><div class="dx-eyebrow">AUTO SYNC</div><div class="dx-big" style="font-size:26px">${on?"On":"Off"}</div><div class="dx-meta" id="as-msg">${on?asMsg||"Your library saves by itself":"Your library is saved on this device only"}</div></div><div class="mp-glass" style="margin-top:12px">${on?row('data-as="off"',"Turn off","Stop syncing on this device")+row('data-as-prev',"Previous versions","Text replaced by another device"):row('data-as="on"',"Turn on with Google","Saves by itself and shows up on your other devices")}${row('data-as-import',"Get old Google Drive data","For backups made before Auto Sync")}${row('data-ms="drive-refresh"',"Refresh app","You're on v"+MK_VERSION)}</div><div style="margin-top:14px">${mkPlanCardHtml()}</div>`;
 };
 document.addEventListener("click",e=>{e.target.closest&&e.target.closest("[data-as-import]")&&asImportDrive()});
 mkSignOutFlow=async function(){
@@ -3267,3 +3267,161 @@ function mdRecapNotif(){
   localStorage.setItem("markd_recap_notif",JSON.stringify(done.slice(-40)));
 }
 setTimeout(mdRecapNotif,6e3);
+
+;/* ===== Sync per item (v2) ===== */
+const MKI=(()=>{/* Pecah library jadi item per dokumen, dan rakit lagi. Belum disambung ke app. */
+const hash=s=>{let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=(a*33^c)>>>0;b=(b*31^c)>>>0}return a.toString(36)+b.toString(36)+s.length.toString(36)};
+const isImg=v=>typeof v==="string"&&v.startsWith("data:image/")&&!v.startsWith("data:image/svg");
+const walk=(v,f)=>Array.isArray(v)?v.map(x=>walk(x,f)):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).filter(([,x])=>x!==undefined).map(([k,x])=>[k,walk(x,f)])):f(v);
+const SUB={readLogs:"logs",quotes:"quotes"};
+function split(lib){
+  const items={},put=(path,data)=>{items[path]=walk(data,v=>{if(!isImg(v))return v;const h=hash(v);items["images/"+h]={src:v};return "img:"+h})};
+  const {booksData=[],updatedAt,...rest}=lib,order=[];
+  booksData.forEach(book=>{
+    const b={...book},id=String(b.id??hash(JSON.stringify(b)));order.push(id);
+    for(const [field,col] of Object.entries(SUB)){
+      if(!Array.isArray(b[field]))continue;
+      b[field]=b[field].map(x=>{const k=id+"_"+(x&&x.id!=null?x.id:hash(JSON.stringify(x)));put(col+"/"+k,{bookId:id,v:x});return k});
+    }
+    put("books/"+id,b);
+  });
+  put("prefs/bookOrder",{v:order});
+  Object.entries(rest).forEach(([k,v])=>v!==undefined&&put("prefs/"+k,{v}));
+  return items;
+}
+function join(items){
+  const img=v=>typeof v==="string"&&v.startsWith("img:")&&items["images/"+v.slice(4)]?items["images/"+v.slice(4)].src:v;
+  const get=p=>walk(items[p],img),lib={};
+  lib.booksData=(get("prefs/bookOrder")?.v||[]).concat(Object.keys(items).filter(p=>p.startsWith("books/")).map(p=>p.slice(6))).filter((id,n,a)=>a.indexOf(id)===n&&items["books/"+id]).map(id=>{
+    const b=get("books/"+id);
+    for(const [field,col] of Object.entries(SUB))if(Array.isArray(b[field]))b[field]=b[field].filter(k=>items[col+"/"+k]).map(k=>get(col+"/"+k).v);
+    return b;
+  });
+  Object.keys(items).filter(p=>p.startsWith("prefs/")&&p!=="prefs/bookOrder").forEach(p=>lib[p.slice(6)]=get(p).v);
+  return lib;
+}
+/* yang perlu dikirim: item baru/berubah, plus yang dihapus */
+function diff(before,after){
+  const set=Object.keys(after).filter(p=>JSON.stringify(before[p])!==JSON.stringify(after[p]));
+  const del=Object.keys(before).filter(p=>!(p in after)&&!p.startsWith("images/"));
+  return {set,del};
+}
+;return{split,join}})(),MKE=(()=>{/* Kirim/terima per item. Antrean offline = selisih base vs local, jadi nggak ada yang hilang kalau app ditutup.
+   cloud: {changes(since) -> [{path,rev,at,data,deleted,prev}], tx(path, fn(cur) -> doc|null)} */
+const S=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(i=>[i,x[i]])):x);
+const obj=v=>v&&typeof v==="object"&&!Array.isArray(v);
+const newRev=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+/* gabung per bagian; bagian yang sama diubah dua-duanya: cloud menang, dicatat bentrok */
+function merge(path,base,local,remote){
+  if(S(local)===S(remote)||S(local)===S(base))return{data:remote,clash:false};
+  if(S(remote)===S(base))return{data:local,clash:false};
+  if(Array.isArray(local)&&Array.isArray(remote)){
+    const key=x=>x&&x.id!=null?"id:"+x.id:S(x),m=a=>new Map((Array.isArray(a)?a:[]).map(x=>[key(x),x])),B=m(base),L=m(local),R=m(remote),out=[];let clash=false;
+    for(const k of new Set([...R.keys(),...L.keys()])){
+      if(L.has(k)&&R.has(k)){const r=merge("",B.get(k),L.get(k),R.get(k));clash=clash||r.clash;out.push(r.data)}
+      else{const v=L.has(k)?L.get(k):R.get(k);B.has(k)&&S(v)===S(B.get(k))||out.push(v)}
+    }
+    return{data:out,clash};
+  }
+  if(!obj(local)||!obj(remote))return{data:remote,clash:true};
+  const data={};let clash=false;
+  for(const k of new Set([...Object.keys(local),...Object.keys(remote)])){
+    const r=merge("",base?.[k],local[k],remote[k]);clash=clash||r.clash;
+    if(r.data!==undefined)data[k]=r.data;
+  }
+  return{data,clash};
+}
+/* state = {items, base:{path:{rev,data}}, since} ; disimpan di device */
+function apply(state,doc){
+  const d=structuredClone(doc); const copy=x=>x===undefined?x:structuredClone(x);
+  const p=d.path,b=state.base[p],l=state.items[p];
+  if(d.prev!=null)(state.prev||(state.prev={}))[p]=d.prev;
+  if(b&&b.rev===d.rev)return;
+  const edited=S(l)!==S(b?.data);
+  if(d.deleted){
+    if(edited&&l!==undefined)state.base[p]={rev:d.rev,data:undefined}; /* diedit vs dihapus: editan menang */
+    else{delete state.items[p];delete state.base[p]}
+    return;
+  }
+  if(l===undefined&&b){state.base[p]={rev:d.rev,data:copy(d.data)};if(S(d.data)!==S(b.data))state.items[p]=d.data;return}
+  if(l===undefined){state.items[p]=d.data;state.base[p]={rev:d.rev,data:copy(d.data)};return}
+  const m=merge(p,b?.data,l,d.data);
+  if(m.clash)(state.lost||(state.lost={}))[p]=l;
+  state.items[p]=m.data;state.base[p]={rev:d.rev,data:copy(d.data)};
+}
+async function sync(state,cloud){
+  for(const d of await cloud.changes(state.since||0)){apply(state,d);state.since=Math.max(state.since||0,d.at)}
+  const paths=new Set([...Object.keys(state.items),...Object.keys(state.base)]);
+  const order=[...paths].sort((a,b)=>b.startsWith("images/")-a.startsWith("images/"));
+  for(const p of order){
+    const l=state.items[p],b=state.base[p];
+    if(S(l)===S(b?.data)&&!state.lost?.[p])continue;
+    if(l===undefined&&p.startsWith("images/"))continue;
+    let again=false,out;
+    try{out=await cloud.tx(p,cur=>{
+      again=false;
+      if(cur&&cur.rev!==b?.rev){again=true;return null} /* cloud berubah duluan: tarik dulu */
+      return{path:p,rev:newRev(),data:l===undefined?null:l,deleted:l===undefined,prev:state.lost?.[p]??cur?.prev??null};
+    })}catch(x){state.failed=(state.failed||0)+1;console.warn("sync item",p,x);continue}
+    if(again||!out)continue;
+    if(l===undefined)delete state.base[p];else state.base[p]={rev:out.rev,data:structuredClone(l)};if(out.prev!=null)(state.prev||(state.prev={}))[p]=out.prev;
+    if(state.lost)delete state.lost[p];
+  }
+}
+/* adapter Firestore: semua item di satu koleksi users/{uid}/sync, sudah tercakup Rules sekarang */
+function firestoreCloud(F,db,uid){
+  const col=F.collection(db,"users",uid,"sync"),ref=p=>F.doc(col,encodeURIComponent(p));
+  return{
+    async changes(since){
+      const q=F.query(col,F.where("updatedAt",">",F.Timestamp.fromMillis(Math.max(0,since-6e4))),F.orderBy("updatedAt"));
+      return (await F.getDocsFromServer(q)).docs.map(s=>{const d=s.data();return{...d,data:d.data===null?undefined:JSON.parse(d.data),prev:d.prev&&JSON.parse(d.prev),at:d.updatedAt.toMillis()}});
+    },
+    tx:(p,fn)=>F.runTransaction(db,async t=>{
+      const s=await t.get(ref(p)),out=fn(s.exists()?{...s.data(),prev:s.data().prev&&JSON.parse(s.data().prev)}:null);
+      if(out)t.set(ref(p),{...out,data:out.data===null?null:JSON.stringify(out.data),prev:out.prev?JSON.stringify(out.prev):null,updatedAt:F.serverTimestamp()});
+      return out;
+    })
+  };
+}
+;return{sync,firestoreCloud}})();
+const asKV={async set(o){await(await caches.open("mkas-v2")).put("/mkas-v2",new Response(JSON.stringify(o)))},async get(){const r=await(await caches.open("mkas-v2")).match("/mkas-v2");return r?r.json():null},clear(){return caches.delete("mkas-v2")}};
+function asLocal(){
+  const lib=buildSerializableLibraryPayload(),ls=driveBuildBackup().localStorage;
+  Object.entries(ls).forEach(([k,v])=>{if(k==="markd_buddy_rooms")return;let j;try{/^[\[{]/.test(v)&&(j=JSON.parse(v))}catch{}lib["ls:"+k]=j?{j}:{s:v}});
+  return lib;
+}
+const asCanon=x=>JSON.stringify(x,(k,v)=>v&&typeof v=="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(i=>[i,v[i]])):v);
+let asLastAt=0,asSeenSig="";
+async function asSync2(){
+  const st=asState();if(!st.on||asBusy||!navigator.onLine)return;asBusy=!0;
+  try{
+    await asLoad();const u=asFb.auth.currentUser;if(!u){asStatus("Signed out. Turn sync on again.");return}
+    if(!st.v2){await asKV.clear();asSave({v2:1});asLastAt=0}
+    const saved=await asKV.get()||{base:{},since:0},items=MKI.split(asLocal()),before=MKI.join(items),sig=asHash(asCanon(before));
+    const dirty=sig!==saved.sig;
+    if(!dirty&&Date.now()-asLastAt<12e4)return;
+    if(dirty&&asLastAt&&sig!==asSeenSig){asSeenSig=sig;asStatus("Saving in a moment…");return} /* tunggu berhenti ngedit */
+    const state={...saved,items,failed:0};
+    await MKE.sync(state,MKE.firestoreCloud(asFb.F,asFb.db,u.uid));asLastAt=Date.now();
+    for(const[p,b]of Object.entries(state.base))p.startsWith("images/")&&!state.items[p]&&(state.items[p]=b.data);
+    const after=MKI.join(state.items),changed=asCanon(after)!==asCanon(before);
+    if(asHash(asCanon(MKI.join(MKI.split(asLocal()))))!==sig)return; /* diedit pas sync: ulang nanti */
+    const a=document.activeElement;if(changed&&a&&(a.isContentEditable||/INPUT|TEXTAREA/.test(a.tagName)))return;
+    const{items:_,failed,...keep}=state;keep.sig=asHash(asCanon(after));
+    if(changed){
+      const lib={updatedAt:Date.now()};
+      Object.entries(after).forEach(([k,v])=>{if(k.indexOf("ls:")!==0){lib[k]=v;return}const n=k.slice(3);n.indexOf("markd_")===0&&n!==MK_LIC_KEY&&n!==MK_DEV_KEY&&n.indexOf("markd_drive_")!==0&&lsSet(n,v.j?JSON.stringify(v.j):v.s)});
+      Object.keys(before).forEach(k=>k.indexOf("ls:")===0&&!(k in after)&&localStorage.removeItem(k.slice(3)));
+      await driveWriteLocalLibrary(lib);await asKV.set(keep);location.reload();return;
+    }
+    await asKV.set(keep);
+    asStatus(failed?failed+" item(s) couldn't sync yet":"Synced "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}));
+  }catch(e){console.warn("autosync",e);asStatus("Saved on this device. Will sync soon.")}finally{asBusy=!1}
+}
+/* Versi yang kalah saat bentrok: bisa dilihat dan disalin */
+document.addEventListener("click",async e=>{
+  if(!e.target.closest||!e.target.closest("[data-as-prev]"))return;
+  const s=await asKV.get(),rows=Object.entries(s&&s.prev||{}).map(([p,v])=>{const id=p.startsWith("books/")?p.slice(6):v&&v.bookId,b=booksData.find(x=>String(x.id)===String(id));return(b?b.title:p)+"\n"+JSON.stringify(v,(k,x)=>typeof x=="string"&&x.startsWith("data:")?"(photo)":x,1)});
+  const d=asEl('<div class="body"><h2>Previous versions</h2><p>Long-press to copy.</p><textarea readonly style="width:100%;height:45vh"></textarea></div><div><button>Close</button></div>');
+  d.querySelector("textarea").value=rows.join("\n\n")||"Nothing here yet.";d.querySelector("button").onclick=()=>d.remove();
+});
