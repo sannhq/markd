@@ -3008,8 +3008,7 @@ const s=await asFb.F.getDocFromServer(asRef()),m=s.exists()?s.data():null;
 if(st.hash==="reload")asSave({hash:asHash(asLib())});
 const cur=asState(),dirty=asHash(asLib())!==cur.hash;
 if(m&&m.rev!==cur.rev){if(dirty&&booksData.length){if(Date.now()-asAsked<6e5)return;asAsked=Date.now();
-if(await mdConfirm("Two different versions","This device and your cloud both have changes. Loading the cloud version replaces what is on this device.","Use cloud","Not yet"))await asPull(m);
-else if(await mdConfirm("Keep this device instead?","This replaces the cloud version with what is on this device.","Keep this device","Cancel",!0)){asSave({rev:m.rev});await asPush()}}else await asPull(m)}
+await asChoose(m)}else await asPull(m)}
 else if(!m){if(!booksData.length){asStatus("Nothing to upload yet");return}asSave({rev:""});await asPush()}else if(dirty)await asPush();
 asStatus("Synced "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))}
 catch(e){console.warn("autosync",e);asStatus("Sync failed: "+(e.code||e.message))}finally{asBusy=!1}}
@@ -3101,12 +3100,9 @@ async function asNag(){
     asLoad().catch(()=>{});
     const s=await asSeen(),known=s.synced||s.seen.includes("migrate");
     const mayHaveDrive=lsGet(K_DCON)==="1"||!booksData.length;
-    const title=known?"Connect this device":"Sync has moved";
-    let msg=known?"Auto Sync has replaced Google Drive, so your library now saves by itself. Sign in with the same Google account to get it on this device."
-      :"Markd. now uses Auto Sync instead of Google Drive.\n\nWhy: it saves by itself, so no more manual syncing or mismatched versions between devices, and you always have a cloud copy. Books on this device stay where they are.";
-    if(mayHaveDrive)msg+="\n\nMissing books here that you had on Google Drive? Get your Drive data. If this device is already up to date, just turn on Auto Sync.";
-    const pick=await mdConfirm(title,msg,"Turn on Auto Sync","Later",false,mayHaveDrive?"Get my Drive data":"");
+    const pick=await asSlides(known,mayHaveDrive);
     if(!known&&pick===true)asSeen(["migrate"]);
+    mkPopSet("sync",{st:pick===true?"turn_on":pick==="alt"?"get_drive":"later"});
     if(pick===true){openMpSettings("cloud");await asOn()}
     else if(pick==="alt")await asImportDrive();
   }finally{mkPromptBusy=false}
@@ -3129,3 +3125,76 @@ async function asRelink(){
 }
 const asOldSync=asSync;
 asSync=async function(){await asRelink();return asOldSync()};
+
+/* Usage log: screen and button names only, never book content. One record per session. */
+const AS_Q="mkas_sessions";
+let asSes=null,asLast="";
+const asNote=n=>{if(asSes&&n&&n!==asLast&&asSes.ev.length<80){asLast=n;asSes.ev.push(n)}};
+const asScreen=()=>{try{asNote(currentScreenName==="mpSettings"?"settings:"+mpS.page:currentScreenName)}catch{}};
+const asStart=()=>{if(!asSes){asSes={start:Date.now(),ev:[]};asLast="";asScreen()}};
+async function asFlush(){
+  const l=mkAnyLicense();if(!l||!l.code||!navigator.onLine)return;
+  let q=[];try{q=JSON.parse(localStorage.getItem(AS_Q))||[]}catch{}
+  if(!q.length)return;
+  localStorage.setItem(AS_Q,"[]");
+  try{await fetch(MK_SCRIPT_URL,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"session",code:l.code,deviceId:mkDeviceId(),deviceName:mkDeviceLabel(),appVersion:MK_VERSION,sessions:q,popups:mkPopGet()})})}
+  catch{localStorage.setItem(AS_Q,JSON.stringify(q))}
+}
+function asEnd(){
+  if(!asSes)return;
+  const s=Object.assign(asSes,{end:Date.now()});asSes=null;
+  try{const q=JSON.parse(localStorage.getItem(AS_Q))||[];q.push(s);localStorage.setItem(AS_Q,JSON.stringify(q.slice(-20)))}catch{}
+  asFlush();
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest('[data-dock],[id^="btn-launch-"],[data-ms],[data-as],[data-as-import]');
+  if(b)asNote("tap:"+(b.dataset.dock||b.dataset.ms||(b.dataset.as&&"sync-"+b.dataset.as)||(b.hasAttribute("data-as-import")?"drive-import":b.id.replace("btn-launch-",""))));
+},true);
+document.addEventListener("visibilitychange",()=>{document.visibilityState==="hidden"?asEnd():asStart()});
+setInterval(()=>{document.visibilityState==="visible"&&asScreen()},1000);
+asStart();setTimeout(asFlush,8000);
+
+/* Big paged intro + side-by-side version chooser */
+const asEl=(html)=>{if(!document.getElementById("asx-css")){const c=document.createElement("style");c.id="asx-css";c.textContent=`
+.asx{position:fixed;inset:0;z-index:2147483000;background:rgba(45,0,18,.55);color:#4e0222;display:flex;flex-direction:column;padding:16px;overflow-y:auto;font-family:inherit;text-align:center}
+.asx>div{width:100%;max-width:360px;margin:0 auto;background:#f9d9e2;box-sizing:border-box;padding:0 20px;flex:none}
+.asx>div:first-child{margin-top:auto;padding-top:22px;border-radius:26px 26px 0 0}.asx>div:last-child{margin-bottom:auto;padding-bottom:12px;border-radius:0 0 26px 26px}
+.asx .ico{font-size:44px;line-height:1;margin-bottom:10px}.asx h2{font-size:24px;line-height:1.2;margin:0 0 12px}
+.asx p{font-size:15.5px;line-height:1.5;margin:0 0 10px}.asx b{font-weight:700}
+.asx .dots{display:flex;gap:6px;justify-content:center;padding:6px 0 4px}.asx .dots i{width:7px;height:7px;border-radius:7px;background:#4e022240}.asx .dots i.on{width:22px;background:#4e0222}
+.asx button{display:block;width:100%;min-height:46px;border-radius:15px;border:2px solid #4e0222;background:#4e0222;color:#fff;font-family:inherit;font-weight:700;font-size:15.5px;margin-top:8px;cursor:pointer}
+.asx button.alt{background:transparent;color:#4e0222}.asx button.txt{background:transparent;border:0;color:#4e0222;min-height:40px;margin-top:2px;font-weight:600;text-decoration:underline}
+.asx .card{background:#fdf0f4;border-radius:16px;padding:12px;margin-bottom:8px}.asx .card h3{margin:0;font-size:15px}.asx .num{font-size:26px;font-weight:800;line-height:1.25}.asx .card p{margin:0;font-size:13.5px}`;document.head.appendChild(c)}
+const d=document.createElement("div");d.className="asx";d.setAttribute("role","dialog");d.innerHTML=html;document.body.appendChild(d);return d};
+
+function asSlides(known,drive){
+  const why=["☁️","Your library now saves by itself",["Google Drive sync is gone. <b>Auto Sync</b> replaces it.","No more tapping Sync, and no more old versions showing up on your other device."]];
+  const good=["📱","Same shelf on every device",["Sign in on a new phone, iPad or laptop and your books, progress, quotes and look appear there.","Changes follow within moments when you're online. A copy in the cloud helps if a phone is lost."]];
+  const first=["☝️","Start on your fullest device",["Turn it on first on the device with <b>the most up-to-date library</b>. Then do your other devices.",drive?"Books missing that you had on Drive? Get your Drive data before you turn it on.":"Use the same Google account everywhere."]];
+  const pages=known?[["📱","Connect this device",["Sign in with the <b>same Google account</b> to get your library here.","Google Drive sync has been replaced by Auto Sync."]]]:[why,good,first];
+  return new Promise(done=>{let i=0;const d=asEl("");
+    const draw=()=>{const [ico,t,ps]=pages[i],last=i===pages.length-1;
+      d.innerHTML=`<div class="body"><div class="ico">${ico}</div><h2>${t}</h2>${ps.map(p=>`<p>${p}</p>`).join("")}</div><div>${pages.length>1?`<div class="dots">${pages.map((_,n)=>`<i class="${n===i?"on":""}"></i>`).join("")}</div>`:""}<button data-v="${last?"on":"next"}">${last?"Turn on Auto Sync":"Next"}</button>${last&&drive?'<button class="alt" data-v="alt">Get my Drive data</button>':""}${i?'<button class="txt" data-v="back">Back</button>':'<button class="txt" data-v="later">Later</button>'}</div>`};
+    d.onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;const v=b.dataset.v;
+      if(v==="next"){i++;draw()}else if(v==="back"){i--;draw()}else{d.remove();done(v==="on"?true:v==="alt"?"alt":false)}};
+    draw()});
+}
+
+function asCompare(dev,cloud,when){
+  const count=l=>{const b=l.booksData||[];return{books:b.length,reads:b.reduce((n,x)=>n+(x.readLogs||[]).length,0),quotes:b.reduce((n,x)=>n+(x.quotes||[]).length,0)}};
+  const a=count(dev),c=count(cloud);
+  const card=(name,o,other,note)=>`<div class="card"><h3>${name}</h3><div class="num">${o.books} books</div><p>${o.reads} reads, ${o.quotes} quotes${note}</p>${o.books>other.books?"<p><b>Has more books</b></p>":""}</div>`;
+  return new Promise(done=>{const d=asEl("");let pick="";
+    const draw=()=>{d.innerHTML=pick?`<div class="body"><h2>${pick==="keep"?"Keep this device?":"Use the cloud copy?"}</h2><p>${pick==="keep"?`The cloud copy will be replaced with the <b>${a.books} books</b> on this device.`:`This device will be replaced with the <b>${c.books} books</b> from the cloud.`}</p></div><div><button data-v="yes">Yes, ${pick==="keep"?"keep this device":"use cloud"}</button><button class="txt" data-v="back">Back</button></div>`
+      :`<div class="body"><h2>Which library do you want to keep?</h2><p>They are different, and only one can stay.</p>${card("This device",a,c,"")}${card("Cloud",c,a,when?"<br>Saved "+new Date(when).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"")}</div><div><button data-v="keep">Keep this device</button><button class="alt" data-v="cloud">Use cloud</button><button class="txt" data-v="later">Decide later</button></div>`};
+    d.onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;const v=b.dataset.v;
+      if(v==="keep"||v==="cloud"){pick=v;draw()}else if(v==="back"){pick="";draw()}else{d.remove();done(v==="yes"?pick:"")}};
+    draw()});
+}
+
+async function asChoose(m){
+  let t="";for(let i=0;i<m.n;i++){const x=await asFb.F.getDoc(asRef("items",m.rev+"_"+i));if(!x.exists())throw new Error("Cloud data changed, trying again");t+=x.data().v}
+  const o=JSON.parse(await asUnpack(t));if(!o.library)throw new Error("Cloud data looks damaged");
+  const v=await asCompare(buildSerializableLibraryPayload(),o.library,m.at);
+  if(v==="cloud")await asPull(m);else if(v==="keep"){asSave({rev:m.rev});await asPush()}
+}
