@@ -3021,24 +3021,24 @@ async function asWatch(){return;if(!asState().on||asUnsub)return;await asLoad();
 async function asOn(){const lic=mkAnyLicense();if(!lic||!lic.code)return showToast("Activate your pass first.");
 if(!asFb){await asLoad();return showToast("Ready. Tap the button once more.")}
 try{const r=await asFb.U.signInWithPopup(asFb.auth,new asFb.U.GoogleAuthProvider),res=await mkPassCall({action:"link",code:lic.code,deviceId:mkDeviceId(),idToken:await r.user.getIdToken()});
-if(!res.ok)throw new Error(res.message||"Could not link this code");asSave({on:1,rev:"",hash:"",v2:0,stop:0});driveRefreshBadge();await asSync();asWatch();mpRenderSettings()}catch(e){console.warn(e);showToast(e.message||"Sign-in failed")}}
+if(!res.ok)throw new Error(res.message||"Could not link this code");asSave({on:1,rev:"",hash:"",v2:0,stop:0,fail:0,next:0});driveRefreshBadge();await asSync();asWatch();mpRenderSettings()}catch(e){console.warn(e);showToast(e.message||"Sign-in failed")}}
 
 async function asOff(){localStorage.setItem(AS_LATER,JSON.stringify({n:3,at:Date.now()}));asUnsub&&asUnsub(),asUnsub=null;asSave({on:0,rev:"",hash:"",v2:0});driveRefreshBadge();await asLoad();await asFb.U.signOut(asFb.auth);mpRenderSettings()}
 
 const asOldCloud=mkCloudPageHtml;
 mkCloudPageHtml=function(){const on=asState().on;asLoad().catch(()=>{});const box=document.createElement("template");box.innerHTML=asOldCloud();const q=box.content,ref=[...q.querySelectorAll("button")].find(x=>x.outerHTML.includes("drive-refresh"));if(!ref)return q.querySelector("h2")?box.innerHTML:asOldCloud();
 const row=(act,title,sub)=>{const c=ref.cloneNode(!0);[...c.attributes].forEach(t=>t.name.startsWith("data-")&&c.removeAttribute(t.name));c.dataset.as=act;const l=[...c.querySelectorAll("*")].filter(x=>!x.children.length&&!x.closest("svg")&&x.textContent.trim());l[0]&&(l[0].textContent=title);l[1]&&(l[1].textContent=sub);return c.outerHTML};
-const card=`<div class="mp-glass dx-store"><div class="dx-eyebrow">AUTO SYNC</div><div class="dx-big" style="font-size:26px">${on?"On":"Off"}</div><div class="dx-meta" id="as-msg">${on?asMsg||"Your library saves by itself":"Your library is saved on this device only"}</div></div><div class="mp-glass" style="margin-top:12px">${on?row("off","Turn off","Stop syncing on this device"):row("on","Turn on with Google","Saves by itself and shows up on your other devices")}${ref.outerHTML}</div>`;
+const card=`<div class="mp-glass dx-store"><div class="dx-eyebrow">AUTO SYNC</div><div class="dx-big" style="font-size:26px">${on?"On":"Off"}</div><div class="dx-meta" id="as-msg">${on?asMsg||"Your library saves by itself":"Your library is saved on this device only"}</div></div><div class="mp-glass" style="margin-top:12px">${on&&(asState().fail||asState().stop)?row("retry","Try again","Back up your library now"):""}${on?row("off","Turn off","Stop syncing on this device"):row("on","Turn on with Google","Saves by itself and shows up on your other devices")}${ref.outerHTML}</div>`;
 if(!on&&driveConnected())return card+box.innerHTML;
 return`<h2 class="mp-set-h">Cloud Sync</h2>${card}<div style="margin-top:14px">${mkPlanCardHtml()}</div>`};
 const asOldBadge=updateSyncBadge;
 updateSyncBadge=function(m,t){asState().on?asOldBadge(navigator.onLine?"synced":"syncing",navigator.onLine?"Auto Sync":"Offline"):asOldBadge(m,t)};
-document.addEventListener("click",e=>{asState().on&&e.target.closest&&e.target.closest("#sync-status-pill")&&(e.stopPropagation(),e.preventDefault(),showToast(asMsg||"Auto Sync is on"),asSync())},!0);
+document.addEventListener("click",e=>{asState().on&&e.target.closest&&e.target.closest("#sync-status-pill")&&(e.stopPropagation(),e.preventDefault(),showToast(asMsg||"Auto Sync is on"),asState().fail?asRetry():(asHold=0,asSync()))},!0);
 setTimeout(driveRefreshBadge,500);
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-as]");b&&(b.dataset.as==="on"?asOn():asOff())});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-as]");b&&(b.dataset.as==="on"?asOn():b.dataset.as==="retry"?asRetry():asOff())});
 setInterval(()=>{document.visibilityState==="visible"&&asSync()},2e4);
 document.addEventListener("visibilitychange",()=>{asSync()});
-window.addEventListener("online",asSync);
+window.addEventListener("online",()=>{asSave({next:0});asSync()});
 setTimeout(()=>{asSync().then(asWatch)},4e3);
 
 /* Drive sync retired. Only the one-time import for old users remains; remove it after the migration period. */
@@ -3340,6 +3340,7 @@ function merge(path,base,local,remote){
 function apply(state,doc){
   const d=structuredClone(doc); const copy=x=>x===undefined?x:structuredClone(x);
   const p=d.path,b=state.base[p],l=state.items[p];
+  if(/^prefs\/ls:markd_(license_strikes|ver_|upd_|snap_|c_snap|library_pane_width|mypage_pane_width|ping_at|errlog|covercache|pwa_card|c_push_sub|mp_zoom|last_backup|loan_notified_|loan_sent|pass_notif|streak_sent|import_draft)/.test(p))return;
   if(d.prev!=null)(state.prev||(state.prev={}))[p]=d.prev;
   if(b&&b.rev===d.rev)return;
   const edited=S(l)!==S(b?.data);
@@ -3356,24 +3357,39 @@ function apply(state,doc){
 }
 async function sync(state,cloud){
   const orig={...state.items};
-  for(const d of await cloud.changes(state.since||0)){apply(state,d);state.since=Math.max(state.since||0,d.at)}
+  const got=await cloud.changes(state.since||0);state.reads=(state.reads||0)+Math.max(1,got.length);
+  for(const d of got){apply(state,d);state.since=Math.max(state.since||0,d.at)}
   const paths=new Set([...Object.keys(state.items),...Object.keys(state.base)]);
-  const order=[...paths].sort((a,b)=>b.startsWith("images/")-a.startsWith("images/"));
+  const rank=p=>p.startsWith("images/")?0:p.startsWith("books/")?2:p.startsWith("prefs/")?3:1; /* isi dulu, baru induknya */
+  const order=[...paths].sort((a,b)=>rank(a)-rank(b));
+  /* induk cuma boleh nunjuk ke isi yang sudah ada di cloud, biar device lain nggak "menghapus" yang belum naik */
+  const ready=(p,v)=>{
+    if(v===undefined)return v;
+    if(p==="prefs/bookOrder")return{v:v.v.filter(id=>state.base["books/"+id])};
+    if(!p.startsWith("books/"))return v;
+    const o={...v};
+    for(const[f,c]of[["readLogs","logs"],["quotes","quotes"]])if(Array.isArray(o[f]))o[f]=o[f].filter(k=>state.base[c+"/"+k]);
+    return o;
+  };
+  const todo=order.filter(p=>S(state.items[p])!==S(state.base[p]?.data)).length;let done=0;
   for(const p of order){
-    const l=state.items[p],b=state.base[p];
+    const l=ready(p,state.items[p]),b=state.base[p];
     if(S(l)===S(b?.data)&&!state.lost?.[p])continue;
     if(l===undefined&&p.startsWith("images/"))continue;
+    if(l!==undefined&&new TextEncoder().encode(JSON.stringify(l)).length>1e6){state.big=(state.big||0)+1;continue} /* kegedean buat Firestore */
     if(state.budget<=0){state.more=true;break} /* rem darurat */
     let again=false,out;
+    state.reads++;
     try{out=await cloud.tx(p,cur=>{
       again=false;
       if(cur&&cur.rev!==b?.rev){again=true;return null} /* cloud berubah duluan: tarik dulu */
       if(state.budget<=0)return null;
       return{path:p,by:S(l)===S(orig[p])&&state.me||null,rev:newRev(),data:l===undefined?null:l,deleted:l===undefined,prev:state.lost?.[p]??cur?.prev??null};
     })}catch(x){if(x.code==="permission-denied"||x.code==="resource-exhausted")throw x; /* ditolak: berhenti, jangan lanjut */
-      state.failed=(state.failed||0)+1;console.warn("sync item",p,x);continue}
+      state.failed=(state.failed||0)+1;console.warn("sync item",p,x);if(state.failed>=5){state.more=!0;break}if(x.code==="unavailable"||x.code==="deadline-exceeded"){state.more=true;break}continue}
     if(again||!out)continue;
     state.budget--;if(S(l)===S(orig[p]))(state.sent||(state.sent={}))[p]={rev:out.rev,data:l===undefined?undefined:structuredClone(l)};
+    state.step&&state.step(++done,todo);
     if(l===undefined)delete state.base[p];else state.base[p]={rev:out.rev,data:structuredClone(l)};if(out.prev!=null)(state.prev||(state.prev={}))[p]=out.prev;
     if(state.lost)delete state.lost[p];
   }
@@ -3397,20 +3413,33 @@ function firestoreCloud(F,db,uid){
 const asKV={async set(o){await(await caches.open("mkas-v2")).put("/mkas-v2",new Response(JSON.stringify(o)))},async get(){const r=await(await caches.open("mkas-v2")).match("/mkas-v2");return r?r.json():null},clear(){return caches.delete("mkas-v2")}};
 function asLocal(){
   const lib=buildSerializableLibraryPayload(),ls=driveBuildBackup().localStorage;
-  Object.entries(ls).forEach(([k,v])=>{if(k==="markd_buddy_rooms")return;let j;try{/^[\[{]/.test(v)&&(j=JSON.parse(v))}catch{}lib["ls:"+k]=j?{j}:{s:v}});
+  Object.entries(ls).forEach(([k,v])=>{if(k==="markd_buddy_rooms"||AS_DEV.test(k))return;let j;try{/^[\[{]/.test(v)&&(j=JSON.parse(v))}catch{}lib["ls:"+k]=j?{j}:{s:v}});
   return lib;
 }
 const asCanon=x=>JSON.stringify(x,(k,v)=>v&&typeof v=="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(i=>[i,v[i]])):v);
 let asLastAt=0,asSeenSig="";
+const AS_WAIT=[1,5,15,60,60],AS_READS=1e4; /* jeda ulang (menit), batas read per device per hari */
+function asFail(){const n=(asState().fail||0)+1;asSave({fail:n,next:Date.now()+AS_WAIT[Math.min(n,AS_WAIT.length)-1]*6e4,fd:new Date().toDateString()})}
+const AS_DEV=/^markd_(license_strikes|ver_|upd_|snap_|c_snap|library_pane_width|mypage_pane_width|ping_at|errlog|covercache|pwa_card|c_push_sub|mp_zoom|last_backup|loan_notified_|loan_sent|pass_notif|streak_sent|import_draft)/; /* punya device ini aja, jangan di-sync */
+const asSkip=p=>p.indexOf("prefs/ls:")===0&&AS_DEV.test(p.slice(9));
+let asHold=0,asPend=!1,asOk=!1;
+async function asAsk(...a){mkPromptBusy=!0;try{return await mdConfirm(...a)}finally{mkPromptBusy=!1}}
+function asRetry(){asHold=0;asSave({fail:0,next:0,stop:0,fd:""});asLastAt=0;asSync()}
 async function asSync2(){
   const st=asState();if(!st.on||asBusy||!navigator.onLine)return;
   if(st.stop&&Date.now()-st.stop<216e5){asStatus("Sync paused: the cloud refused it. Saved on this device.");return}
+  const today=new Date().toDateString();
+  if(st.fd&&st.fd!==today){asSave({fail:0,next:0,fd:""});st.fail=0;st.next=0}
+  if(st.next&&Date.now()<st.next){asStatus("Saved on this device. Trying again soon.");return}
+  if(st.rd===today&&st.r>=AS_READS){asStatus("Backup paused until tomorrow. Saved on this device.");return}
+  if(asPend&&(Date.now()<asHold||!mkCalm()||mkPromptBusy))return; /* nunggu momen aman, nggak makan read */
   asBusy=!0;
   try{
     await asLoad();const u=asFb.auth.currentUser;if(!u){asStatus("Signed out. Turn sync on again.");return}
     let saved=await asKV.get();
     if(saved&&saved.uid&&saved.uid!==u.uid){await asKV.clear();saved=null;asLastAt=0}
     saved=saved||{base:{},since:0};
+    Object.keys(saved.base).forEach(p=>asSkip(p)&&delete saved.base[p]);
     const day=new Date().toDateString(),used=st.wd===day?st.w||0:0,slow=used>=5000;
     if(slow&&Date.now()-asLastAt<18e5)return;
     const items=MKI.split(asLocal()),before=MKI.join(items),sig=asHash(asCanon(before));
@@ -3418,27 +3447,45 @@ async function asSync2(){
     if(!dirty&&Date.now()-asLastAt<12e4)return;
     if(dirty&&asLastAt&&sig!==asSeenSig){asSeenSig=sig;asStatus("Saving in a moment…");return} /* tunggu berhenti ngedit */
     const had=Object.keys(saved.base).filter(p=>p.startsWith("books/")&&saved.base[p].data!==undefined),gone=had.filter(p=>!items[p]).length;
-    if(had.length&&(gone===had.length&&had.length>1||gone>20&&gone>had.length/2)){asStatus("Sync paused: many books are missing on this device");return}
-    const budget=slow?50:5000-used,state={...saved,items,failed:0,me:mkDeviceId(),budget,more:false,sent:{}};
+    if(had.length&&(gone===had.length&&had.length>1||gone>20&&gone>had.length/2)){
+      asStatus("Sync paused: "+gone+" books were removed here. Open Home to choose.");
+      if(Date.now()<asHold||!mkCalm()||mkPromptBusy)return;
+      const pick=await asAsk(gone+" books are missing here","They're still in your cloud backup. Bring them back, or delete them from the cloud and your other devices too?","Bring them back","Not now",!1,"Delete everywhere");
+      if(pick===!0){
+        had.filter(p=>!items[p]).forEach(p=>{const id=p.slice(6);Object.keys(saved.base).forEach(k=>(k===p||k.startsWith("logs/"+id+"_")||k.startsWith("quotes/"+id+"_"))&&delete saved.base[k])});
+        delete saved.base["prefs/bookOrder"];saved.since=0;saved.sig="";await asKV.set(saved);asLastAt=0;asOk=!0;setTimeout(asSync,500);return;
+      }
+      if(pick!=="alt"||!await asAsk("Delete "+gone+" books everywhere?","This can't be undone from the app.","Delete","Cancel",!0)){asHold=Date.now()+6e5;return}
+    }
+    /* quote/log yang naik duluan (bukunya belum) belum pernah tampil di sini: "nggak ada" bukan berarti dihapus */
+    Object.entries(saved.base).forEach(([p,b])=>{const c=p.split("/")[0];if(c!=="logs"&&c!=="quotes"||p in items||!b.data)return;const ref=saved.base["books/"+b.data.bookId]?.data?.[c==="logs"?"readLogs":"quotes"]||[];ref.includes(p.slice(c.length+1))||(items[p]=b.data)});
+    const budget=slow?50:5000-used,state={...saved,base:structuredClone(saved.base),items,failed:0,me:mkDeviceId(),budget,more:false,sent:{},big:0,step:(n,t)=>asStatus("Backing up "+n+" of "+t)};
     try{await MKE.sync(state,MKE.firestoreCloud(asFb.F,asFb.db,u.uid))}finally{
-      asSave({wd:day,w:used+budget-state.budget});
+      const a=asState();asSave({wd:day,w:used+budget-state.budget,rd:day,r:(a.rd===day?a.r||0:0)+(state.reads||0)});
       await asKV.set({...saved,uid:u.uid,base:{...saved.base,...state.sent}}); /* catat yang sudah terkirim */
     }
     asLastAt=Date.now();
+    state.failed?asFail():asSave({fail:0,next:0,fd:"",stop:0});
     for(const[p,b]of Object.entries(state.base))p.startsWith("images/")&&!state.items[p]&&(state.items[p]=b.data);
     const after=MKI.join(state.items),changed=asCanon(after)!==asCanon(before);
     if(asHash(asCanon(MKI.join(MKI.split(asLocal()))))!==sig)return; /* diedit pas sync: ulang nanti */
     const a=document.activeElement;if(changed&&a&&(a.isContentEditable||/INPUT|TEXTAREA/.test(a.tagName)))return;
-    const{items:_,failed,me,budget:__,more,sent,...keep}=state;keep.uid=u.uid;keep.sig=more?"":asHash(asCanon(after));
+    const{items:_,failed,me,budget:__,more,sent,reads,big,step,...keep}=state;keep.uid=u.uid;keep.sig=more?"":asHash(asCanon(after));
     if(changed){
+      if(!asOk&&performance.now()>2e4){ /* app lagi dipake: tanya dulu, jangan reload sendiri */
+        asPend=!0;
+        if(Date.now()<asHold||!mkCalm()||mkPromptBusy){asStatus("New changes from another device. Waiting for Home.");return}
+        if(!await asAsk("Changes from your other device","Refresh now to show them.","Refresh","Later")){asHold=Date.now()+6e5;return}
+        if(asHash(asCanon(MKI.join(MKI.split(asLocal()))))!==sig)return;
+      }
       const lib={updatedAt:Date.now()};
       Object.entries(after).forEach(([k,v])=>{if(k.indexOf("ls:")!==0){lib[k]=v;return}const n=k.slice(3);n.indexOf("markd_")===0&&n!==MK_LIC_KEY&&n!==MK_DEV_KEY&&n.indexOf("markd_drive_")!==0&&lsSet(n,v.j?JSON.stringify(v.j):v.s)});
       Object.keys(before).forEach(k=>k.indexOf("ls:")===0&&!(k in after)&&localStorage.removeItem(k.slice(3)));
       await driveWriteLocalLibrary(lib);await asKV.set(keep);location.reload();return;
     }
-    await asKV.set(keep);
-    asStatus(more?"Saved · syncing soon":failed?failed+" item(s) couldn't sync yet":"Synced "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}));
-  }catch(e){console.warn("autosync",e);const no=e.code==="permission-denied"||e.code==="resource-exhausted";no&&asSave({stop:Date.now()});asStatus(no?"Sync paused: the cloud refused it. Saved on this device.":"Saved on this device. Will sync soon.")}finally{asBusy=!1}
+    await asKV.set(keep);asPend=!1;asOk=!1;
+    asStatus(more?"Saved · syncing soon":failed||big?(failed+big)+" item(s) not backed up yet":"Synced "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}));
+  }catch(e){console.warn("autosync",e);const no=e.code==="permission-denied"||e.code==="resource-exhausted";no?asSave({stop:Date.now()}):asFail();asStatus(no?"Sync paused: the cloud refused it. Saved on this device.":"Saved on this device. Will sync soon.")}finally{asBusy=!1}
 }
 /* Versi yang kalah saat bentrok: bisa dilihat dan disalin */
 document.addEventListener("click",async e=>{
