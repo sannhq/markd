@@ -1,4 +1,4 @@
-import {initRecap,__RCS} from "./recap.js?v=rc40";
+import {initRecap,__RCS} from "./recap.js?v=rc40p";
 let userCustomAvatarDataUrl="",userBannerDataUrl="",currentDisplayName="Reader";function updateSyncBadge(e,t){const a=document.getElementById("sync-status-pill"),n=document.getElementById("sync-status-text");if(!a||!n)return;a.classList.remove("is-syncing","is-guest"),e==="syncing"||/offline/i.test(t||"")?a.classList.add("is-syncing"):e==="guest"&&a.classList.add("is-guest"),n.textContent=t,a.dataset.mode=e;const s=document.getElementById("sync-pop");s&&s.classList.contains("open")&&syncPopRender();try{mkRemMeta()}catch{}}function syncPopRender(){const e=document.getElementById("sync-status-pill"),t=document.getElementById("sync-pop");if(!e||!t)return;const a=(document.getElementById("sync-status-text").textContent||"").trim(),n=e.classList.contains("is-guest")?"#D2503F":e.classList.contains("is-syncing")?"#E3A82B":"#4CAF6A",s=e.classList.contains("is-guest")?/paused/i.test(a)?"Drive sync is waiting. Open Settings → Cloud Sync and tap Sync Now.":"Saved on this device only.":e.classList.contains("is-syncing")?/pending|tap to sync/i.test(a)?"Changes are waiting. Tap the badge to sync.":"Saving…":"Your library syncs by itself.";t.innerHTML=`<div class="sp-row"><i class="sp-dot" style="background:${n}"></i>${a||"Local Only"}</div><small>${s}</small><button type="button" id="sync-pop-go">Cloud Sync</button>`,document.getElementById("sync-pop-go").onclick=()=>{t.classList.remove("open"),openMpSettings("cloud")}}(function(){const e=document.createElement("div");e.id="sync-pop",document.body.appendChild(e);const t=document.getElementById("sync-status-pill");t.addEventListener("click",a=>{if(a.stopPropagation(),e.classList.contains("open")){e.classList.remove("open");return}if(driveConnected()&&!drv.busy&&lsGet(K_DDIRTY)==="1"&&!driveTokenOk()&&!(drv.err&&/^Drive has newer/.test(drv.err))){driveSyncNow();return}syncPopRender();const n=t.getBoundingClientRect();e.style.top=n.bottom+8+"px",e.style.right=Math.max(12,window.innerWidth-n.right)+"px",e.classList.add("open")}),document.addEventListener("click",a=>{e.contains(a.target)||e.classList.remove("open")})})();const loginView=document.getElementById("login-view"),homeView=document.getElementById("home-view"),STATUS_LABEL={"Currently Reading":"Reading","On Hold":"On Hold","Want to Read (WTR)":"Want to Read",Finished:"Finished",Wishlist:"Wishlist",DNF:"DNF"},statusLabel=e=>STATUS_LABEL[e]||e,searchView=document.getElementById("search-view"),seeAllView=document.getElementById("see-all-view"),bookDetailView=document.getElementById("book-detail-view"),addBookView=document.getElementById("add-book-view"),floatingDockWrap=document.getElementById("floating-dock-wrap");let viewHistoryStack=["home"],currentScreenName="home",bdIds=[],bdTabRet=[],libRet=[],lastEdgeBackAt=0,lastSwipeAt=0,lastPopAt=0;function edgeBack(){const e=Date.now();return e-lastEdgeBackAt<300||e-lastPopAt<700?!1:(lastEdgeBackAt=e,lastSwipeAt=e,navigateBackOneStep())}function bdCount(){return viewHistoryStack.filter(e=>e==="bookDetail").length}function bdRestore(){const e=booksData.find(t=>String(t.id)===String(bdIds[bdIds.length-1]));return e?(bdTabRet.length=0,activeBookId=e.id,activeDetailTab="about",showAllGenres=!1,showAllTropes=!1,showAllSessions=!1,bdSynOpen=!1,bdTagsAll=!1,bookDetailView.style.display="flex",renderBookDetailHeader(),renderBookDetailTab(),bookDetailView.scrollTop=0,!0):!1}function navRoot(e){let t=viewHistoryStack.filter(n=>n!=="bookDetail"&&n!=="addBook"&&n!=="logSession");const a=t.indexOf(e);a>0&&(t=t.slice(0,a)),(!t.length||t[0]!=="home")&&(t=["home"].concat(t.filter(n=>n!=="home"))),viewHistoryStack=t,currentScreenName=t[t.length-1],bdIds.length=0,libRet.length=0}function pushScreenHistory(e){currentScreenName!==e&&(viewHistoryStack.push(e),currentScreenName=e,armHistoryGuard())}let histGuard=!1,histExiting=!1,exitHintAt=0;
 /* Back button design: exactly ONE sentinel history entry sits above a "root" entry.
    Pressing back lands on root -> we close one in-app layer -> we push the sentinel again.
@@ -3340,7 +3340,7 @@ function merge(path,base,local,remote){
 function apply(state,doc){
   const d=structuredClone(doc); const copy=x=>x===undefined?x:structuredClone(x);
   const p=d.path,b=state.base[p],l=state.items[p];
-  if(/^prefs\/ls:markd_(license_strikes|ver_|upd_|snap_|c_snap|library_pane_width|mypage_pane_width|ping_at|errlog|covercache|pwa_card|c_push_sub|mp_zoom|last_backup|loan_notified_|loan_sent|pass_notif|streak_sent|import_draft)/.test(p))return;
+  if(/^prefs\/ls:markd_(license_strikes|ver_|upd_|snap_|c_snap|library_pane_width|mypage_pane_width|ping_at|errlog|covercache|pwa_card|c_push_sub|mp_zoom|last_backup|loan_notified_|loan_sent|pass_notif|streak_sent|import_draft|buddy_uid_|buddy_lp_|enr_sweep|copy_last_)/.test(p))return;
   if(d.prev!=null)(state.prev||(state.prev={}))[p]=d.prev;
   if(b&&b.rev===d.rev)return;
   const edited=S(l)!==S(b?.data);
@@ -3399,7 +3399,7 @@ function firestoreCloud(F,db,uid){
   const col=F.collection(db,"users",uid,"sync"),ref=p=>F.doc(col,encodeURIComponent(p));
   return{
     async changes(since){
-      const q=F.query(col,F.where("updatedAt",">",F.Timestamp.fromMillis(Math.max(0,since-6e4))),F.orderBy("updatedAt"));
+      const q=F.query(col,F.where("updatedAt",">",F.Timestamp.fromMillis(Math.max(0,since-2e3))),F.orderBy("updatedAt"));
       return (await F.getDocsFromServer(q)).docs.map(s=>{const d=s.data();return{...d,data:d.data===null?undefined:JSON.parse(d.data),prev:d.prev&&JSON.parse(d.prev),at:d.updatedAt.toMillis()}});
     },
     tx:(p,fn)=>F.runTransaction(db,async t=>{
@@ -3420,9 +3420,10 @@ const asCanon=x=>JSON.stringify(x,(k,v)=>v&&typeof v=="object"&&!Array.isArray(v
 let asLastAt=0,asSeenSig="";
 const AS_WAIT=[1,5,15,60,60],AS_READS=1e4; /* jeda ulang (menit), batas read per device per hari */
 function asFail(){const n=(asState().fail||0)+1;asSave({fail:n,next:Date.now()+AS_WAIT[Math.min(n,AS_WAIT.length)-1]*6e4,fd:new Date().toDateString()})}
-const AS_DEV=/^markd_(license_strikes|ver_|upd_|snap_|c_snap|library_pane_width|mypage_pane_width|ping_at|errlog|covercache|pwa_card|c_push_sub|mp_zoom|last_backup|loan_notified_|loan_sent|pass_notif|streak_sent|import_draft)/; /* punya device ini aja, jangan di-sync */
+const AS_DEV=/^markd_(license_strikes|ver_|upd_|snap_|c_snap|library_pane_width|mypage_pane_width|ping_at|errlog|covercache|pwa_card|c_push_sub|mp_zoom|last_backup|loan_notified_|loan_sent|pass_notif|streak_sent|import_draft|buddy_uid_|buddy_lp_|enr_sweep|copy_last_)/; /* punya device ini aja, jangan di-sync */
 const asSkip=p=>p.indexOf("prefs/ls:")===0&&AS_DEV.test(p.slice(9));
-let asHold=0,asPend=!1,asOk=!1;
+let asHold=0,asPend=!1,asOk=!1,asStuck=!1; /* asStuck: hasil cloud belum bisa dipasang, jangan tarik ulang selama masih ngetik */
+const asTyping=()=>{const a=document.activeElement;return!!a&&(a.isContentEditable||/INPUT|TEXTAREA/.test(a.tagName))&&a.getClientRects().length>0};
 async function asAsk(...a){mkPromptBusy=!0;try{return await mdConfirm(...a)}finally{mkPromptBusy=!1}}
 function asRetry(){asHold=0;asSave({fail:0,next:0,stop:0,fd:""});asLastAt=0;asSync()}
 async function asSync2(){
@@ -3433,6 +3434,7 @@ async function asSync2(){
   if(st.next&&Date.now()<st.next){asStatus("Saved on this device. Trying again soon.");return}
   if(st.rd===today&&st.r>=AS_READS){asStatus("Backup paused until tomorrow. Saved on this device.");return}
   if(asPend&&(Date.now()<asHold||!mkCalm()||mkPromptBusy))return; /* nunggu momen aman, nggak makan read */
+  if(asStuck&&asTyping())return;
   asBusy=!0;
   try{
     await asLoad();const u=asFb.auth.currentUser;if(!u){asStatus("Signed out. Turn sync on again.");return}
@@ -3468,8 +3470,9 @@ async function asSync2(){
     state.failed?asFail():asSave({fail:0,next:0,fd:"",stop:0});
     for(const[p,b]of Object.entries(state.base))p.startsWith("images/")&&!state.items[p]&&(state.items[p]=b.data);
     const after=MKI.join(state.items),changed=asCanon(after)!==asCanon(before);
-    if(asHash(asCanon(MKI.join(MKI.split(asLocal()))))!==sig)return; /* diedit pas sync: ulang nanti */
-    const a=document.activeElement;if(changed&&a&&(a.isContentEditable||/INPUT|TEXTAREA/.test(a.tagName)))return;
+    if(asHash(asCanon(MKI.join(MKI.split(asLocal()))))!==sig){asStuck=!0;return} /* diedit pas sync: ulang nanti */
+    if(changed&&asTyping()){asStuck=!0;return}
+    asStuck=!1;
     const{items:_,failed,me,budget:__,more,sent,reads,big,step,...keep}=state;keep.uid=u.uid;keep.sig=more?"":asHash(asCanon(after));
     if(changed){
       if(!asOk&&performance.now()>2e4){ /* app lagi dipake: tanya dulu, jangan reload sendiri */

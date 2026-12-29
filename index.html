@@ -2860,9 +2860,9 @@ document.querySelectorAll("img").forEach(f);
 new MutationObserver(function(ms){for(var a=0;a<ms.length;a++){var ns=ms[a].addedNodes;for(var b=0;b<ns.length;b++){var n=ns[b];if(n.nodeType!==1)continue;if(n.tagName==="IMG")f(n);else if(n.getElementsByTagName){var l=n.getElementsByTagName("img");for(var c=0;c<l.length;c++)f(l[c])}}}}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}})();
 </script>
 <script src="tour.js?v=ft2"></script>
-<link rel="modulepreload" href="recap.js?v=rc40ab">
+<link rel="modulepreload" href="recap.js?v=rc40abp">
 <link rel="modulepreload" href="recapslides.js?v=2">
-<script type="module" src="app.js?v=rd7sync26"></script>
+<script type="module" src="app.js?v=rd7sync28"></script>
 
 <script src="importext.js?v=imx10"></script>
 <script src="extra.js?v=f5831ada"></script>
@@ -3971,7 +3971,7 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
     if (!window.brFB || !window.brFB.peek) return;
     var sig = ids.map(function (r) { var x = find(by[r]); return by[r] + ":" + r + ":" + (x ? x.status + x.currentPage : ""); }).join("|");
     if (busy) { if (force || sig !== lastSig) pend = true; return; }
-    if (!force && sig === lastSig && Date.now() - last < 90000) return;
+    if (!force && sig === lastSig && Date.now() - last < 600000) return;
     busy = true; last = Date.now(); lastSig = sig;
     if (row.children.length < 2) paint(ids.map(function (r) { return offline(by[r], r, false); })); // tampil instan dari cache
     function done() { busy = false; if (pend) { pend = false; load(true); } }
@@ -4217,7 +4217,8 @@ html[data-dark] .mkbs-ov{--k-paper:color-mix(in srgb,var(--cream-bg) 7%,#FFFCF4)
   }
   var t; new MutationObserver(function () { clearTimeout(t); t = setTimeout(load, 400); }).observe(car, { childList: true });
   window.addEventListener("brfb", function () { load(true); });
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(Date.now() - last > 120000); });
+  window.addEventListener("online", function () { load(true); });
   setInterval(function () { if (!document.hidden && car.offsetParent) load(); }, 5000);
   load(true);
 })();
