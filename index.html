@@ -1671,7 +1671,8 @@ html,body{height:100%}
               <button type="button" class="section-link-btn" id="btn-add-challenge-top">+ New</button>
             </div>
           </div>
-          <div id="challenge-container"></div>
+          <div id="listen-card" hidden style="border:1px solid rgba(128,128,128,.3);border-radius:16px;padding:14px;margin:0 0 14px;font-size:13px"></div>
+<div id="challenge-container"></div>
         </section>
 
         <!-- SECTION 5: READING PASSES -->
@@ -1762,14 +1763,20 @@ html,body{height:100%}
               <button type="button" data-st="Give up">DNF</button>
             </div>
           </div>
+          <div class="ls-statuswrap">
+            <button type="button" class="ls-pill" id="ls-fmt-pill" aria-haspopup="true"><span id="ls-fmt-label">Physical</span><span class="ls-caret">▾</span></button>
+            <div class="ls-menu" id="ls-fmt-menu" hidden><button type="button" data-f="p">Physical</button><button type="button" data-f="e">E-book</button><button type="button" data-f="a">Audio</button></div>
+          </div>
         </div>
+        <style>#ls-len-row[hidden],#ls-spd[hidden]{display:none!important}</style>
         <div id="ls-main">
+          <label class="ls-row" id="ls-len-row" hidden><span>Total length (h:mm)</span><input type="text" inputmode="numeric" id="ls-len" placeholder="10:00" style="width:90px;min-height:40px;text-align:center" /></label>
           <div class="ls-row"><span class="ls-q">Where did you stop?</span>
             <div class="ls-seg" id="ls-unit-seg"><button type="button" data-u="pages" class="on" id="ls-unit-pages">Pages</button><button type="button" data-u="pct">%</button></div>
           </div>
           <div class="ls-stepper">
             <button type="button" id="ls-minus" aria-label="Minus one">−</button>
-            <input type="text" id="input-session-page" inputmode="numeric" pattern="[0-9]*" aria-label="Where did you stop?" />
+            <input type="text" id="input-session-page" inputmode="numeric" aria-label="Where did you stop?" />
             <button type="button" id="ls-plus" aria-label="Plus one">+</button>
           </div>
           <div class="log-readout" id="log-session-readout"></div>
@@ -1792,6 +1799,7 @@ html,body{height:100%}
         </div>
         <div class="ls-notewrap">
           <button type="button" class="ls-addnote" id="ls-note-btn">+ Add note or quote</button>
+          <button type="button" class="ls-addnote" id="ls-spd" hidden></button>
           <div class="mg-pad" id="ls-margin-card" hidden>
             <div class="mg-head"><span>Margin annotation</span><label class="mg-pg">p. <input type="number" inputmode="numeric" min="1" id="ls-note-page" aria-label="Page number" /></label></div>
             <textarea id="ls-note-text" rows="2" class="mg-quote" placeholder="Type or paste the line from the book (optional)..."></textarea>
@@ -2862,7 +2870,7 @@ new MutationObserver(function(ms){for(var a=0;a<ms.length;a++){var ns=ms[a].adde
 <script src="tour.js?v=ft2"></script>
 <link rel="modulepreload" href="recap.js?v=rc40abp">
 <link rel="modulepreload" href="recapslides.js?v=2">
-<script type="module" src="app.js?v=rd7sync28"></script>
+<script type="module" src="app.js?v=rd7aud8"></script>
 
 <script src="importext.js?v=imx10"></script>
 <script src="extra.js?v=f5831ada"></script>
@@ -3592,7 +3600,7 @@ html .bd-chip:not(.is-more){color:var(--choco-deep)}
 @keyframes mkPtrSpin{to{transform:rotate(360deg)}}
 </style>
 <link rel="stylesheet" href="br.css?v=walkie37" id="br-style">
-<script id="br-script" src="br.js?v=resep1"></script>
+<script id="br-script" src="br.js?v=resep2"></script>
 <script type="module" id="br-fb" src="br-firebase.js?v=walkie19"></script>
 <style>
 #brh{display:none}#brh.on{display:block}
