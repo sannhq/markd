@@ -1524,6 +1524,11 @@ html body .rd-card .rd-info{justify-content:center;gap:16px}
 html body [data-home-sec="reading"]:has(.rd-card){margin-bottom:4px!important;padding-bottom:0!important}
 .rd-card .rd-hero{padding-bottom:4px}
 .rd-card .rd-pager button{padding:6px 3px 2px}
+html body #latest-read-carousel .lrs{background:none!important;box-shadow:none!important;border:0;padding:0}
+#latest-read-carousel [data-lr-id]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.lr-pop{position:fixed;z-index:2147483647;max-width:200px;padding:10px 12px;border-radius:12px;background:var(--cream-surface,#fff);color:var(--choco-deep,#333);box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:2px;font:400 11.5px/1.35 var(--font-body)}
+.lr-pop b{font-size:13px}.lr-pop i{font-style:normal;letter-spacing:1px}.lr-pop small{opacity:.65;margin-top:4px}
+#latest-read-carousel.no-spt .lrs-b>span:not(.mk-as){display:none}
 .lrs .lrs-face::before{content:none}
 .lrs .lrs-face{border-radius:2px;box-shadow:none}
 /* auto spines */
@@ -2951,7 +2956,7 @@ new MutationObserver(function(ms){for(var a=0;a<ms.length;a++){var ns=ms[a].adde
 <script src="tour.js?v=ft2"></script>
 <link rel="modulepreload" href="recap.js?v=rc40abp">
 <link rel="modulepreload" href="recapslides.js?v=2">
-<script type="module" src="app.js?v=bd34"></script>
+<script type="module" src="app.js?v=bd37"></script>
 
 <script src="importext.js?v=imx10"></script>
 <script src="extra.js?v=f5831ada"></script>
