@@ -2810,7 +2810,7 @@ html body [data-home-sec="reading"]:has(.rd-card){margin-bottom:4px!important;pa
 #shelf-view.has-bg .sh-top{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 #shelf-view.has-bg .sh-top h1{text-shadow:0 0 18px color-mix(in srgb,var(--wall) 30%,transparent)}
 #shelf-view.has-bg .sh-tab,#shelf-view.has-bg .sh-seg{text-shadow:none}
-#shelf-view.no-spt .sh-book span,#shelf-view.no-spt .sh-slab span{display:none}
+#shelf-view.no-spt .sh-book span:not(.mk-as),#shelf-view.no-spt .sh-slab span:not(.mk-as){display:none}
 #sh-bsheet{height:auto;min-height:0;max-height:58%;padding-top:10px;gap:0}
 #shelf-view.bs-open{padding-bottom:calc(var(--safe-bottom,0px) + 56%)}
 .bs-seg{min-width:0;overflow-x:auto;scrollbar-width:none;gap:6px;padding:4px}
@@ -3067,7 +3067,7 @@ body:has(#book-detail-view[style*="display: flex"]) #sh-dice-fab{visibility:hidd
 }
 </style>
 <style id="markd-fixes-r3">
-.ss-nt-spine .sh-book:not(.sh-lie) span,.ss-nt-lie .sh-lie span{display:none!important}
+.ss-nt-spine .sh-book:not(.sh-lie) span:not(.mk-as),.ss-nt-lie .sh-lie span:not(.mk-as){display:none!important}
 </style>
 <style id="af2-css">
 /* ===== Add to Library redesign: sticky preview · 2-step form · action bar · unified tag picker ===== */
