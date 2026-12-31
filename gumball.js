@@ -264,14 +264,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>/* --- gumball machine v3 (
 @keyframes gm-drop { 0% { top: 80%; opacity: 0; transform: scale(.4); } 20% { opacity: 1; transform: scale(.9); } 58% { top: var(--by, 89%); transform: scale(1); } 74% { top: calc(var(--by, 89%) - 5%); } 90%,100% { top: var(--by, 89%); transform: scale(1); } }
 @keyframes gm-bob { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.08); } }
 @keyframes gm-open { 0% { transform: scale(1); opacity: 1; } 55% { transform: scale(1.9); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
-.gm-lbl { position: relative; text-align: center; font-size: 10px; font-weight: bold; letter-spacing: .5px; color: #fff; text-shadow: 0 1px 3px rgba(40,90,130,.55); margin: 8px 0 3px; text-transform: uppercase; }
+.gm-lbl { position: relative; text-align: center; font-size: 11px; font-weight: bold; letter-spacing: .5px; color: #fff; text-shadow: 0 1px 3px rgba(40,90,130,.55); margin: 8px 0 3px; text-transform: uppercase; }
 .gm-pill { position: relative; display: flex; justify-content: center; gap: 6px; padding: 6px 8px; border-radius: 99px; background: rgba(255,255,255,.42); box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .gm-chip { position: relative; width: 40px; height: 40px; flex: none; border-radius: 50%; border: none; padding: 0; background: #fff; color: #2f7aa6; font: bold 12px Tahoma, Verdana, sans-serif; cursor: pointer; box-shadow: 0 2px 6px rgba(40,90,130,.25); touch-action: manipulation; transition: transform .15s; }
-.gm-chip.gm-chip-t { font-size: 9.5px; letter-spacing: -.2px; }
+.gm-chip.gm-chip-t { font-size: 11px; letter-spacing: -.2px; }
 .gm-chip:active { transform: scale(.92); }
 .gm-chip.on { box-shadow: 0 0 0 3px #4dabf7, 0 2px 6px rgba(40,90,130,.3); color: #d6498f; }
-.gm-chip.on::after { content: '✓'; position: absolute; right: -4px; top: -4px; width: 15px; height: 15px; border-radius: 50%; background: #ff69b4; color: #fff; font-size: 9px; line-height: 15px; text-align: center; }
-.gm-note { position: relative; margin: 6px 4px 0; padding: 4px 8px; border-radius: 10px; background: rgba(255,255,255,.55); color: #2f6a8e; font-size: 10px; text-align: center; }
+.gm-chip.on::after { content: '✓'; position: absolute; right: -4px; top: -4px; width:16px; height:16px; border-radius: 50%; background: #ff69b4; color: #fff; font-size: 11px; line-height: 15px; text-align: center; }
+.gm-note { position: relative; margin: 6px 4px 0; padding: 4px 8px; border-radius: 10px; background: rgba(255,255,255,.55); color: #2f6a8e; font-size: 11px; text-align: center; }
 .gm-push { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; width: 70%; margin: 12px auto 0; padding: 9px 0; border: none; border-radius: 99px; background: linear-gradient(180deg, #ff9ccf, #ff69b4); color: #fff; font: bold 13px Tahoma, Verdana, sans-serif; letter-spacing: .6px; text-shadow: 0 1px 0 rgba(160,30,100,.5); box-shadow: 0 4px 0 #c2457f, 0 7px 12px rgba(40,90,130,.3), inset 0 1px 0 rgba(255,255,255,.55); cursor: pointer; touch-action: manipulation; }
 .gm-push:active { transform: translateY(3px); box-shadow: 0 1px 0 #c2457f, 0 3px 6px rgba(40,90,130,.3), inset 0 1px 0 rgba(255,255,255,.55); }
 .gm-push:disabled { filter: saturate(.5) brightness(1.05); cursor: default; }

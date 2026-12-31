@@ -30,11 +30,11 @@
 #search-results-list .see-all-row-card{gap:12px;padding:10px 12px 10px 10px;border-radius:18px}
 #search-results-list .see-all-row-card::after{content:"\203A";flex:none;color:var(--choco-deep);opacity:.8;font:600 22px/1 var(--font-body);padding:0 2px 2px 0}
 #search-results-list.selecting .see-all-row-card::after{display:none}
-#search-results-list .see-all-row-card .mini-cover{width:44px;height:64px;border-radius:7px;padding:5px;font-size:9.5px;box-shadow:0 3px 8px rgba(var(--shadow-rgb,0,0,0),.3)}
+#search-results-list .see-all-row-card .mini-cover{width:44px;height:64px;border-radius:7px;padding:5px;font-size:11px;box-shadow:0 3px 8px rgba(var(--shadow-rgb,0,0,0),.3)}
 #search-results-list .see-all-row-card .row-book-info{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 #search-results-list .see-all-row-card .row-book-stats{order:-1;margin:0 0 4px;gap:6px;align-items:center;max-width:100%;overflow:hidden;white-space:nowrap}
-#search-results-list .see-all-row-card .row-book-stats>span:first-child{padding:2px 9px;border-radius:999px;background:var(--choco-deep);color:var(--cream-bg);font:700 9.5px/1.5 var(--font-body)}
-#search-results-list .see-all-row-card .row-book-stats>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;color:var(--choco-muted)}
+#search-results-list .see-all-row-card .row-book-stats>span:first-child{padding:2px 9px;border-radius:999px;background:var(--choco-deep);color:var(--cream-bg);font:700 11px/1.5 var(--font-body)}
+#search-results-list .see-all-row-card .row-book-stats>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--choco-muted)}
 #search-results-list .see-all-row-card .row-book-title{max-width:100%;font-size:13.5px;font-weight:800;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #search-results-list .see-all-row-card .row-book-author{max-width:100%;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -43,7 +43,7 @@
 #search-results-list .sa-tile.card{gap:6px;padding:8px;border-radius:18px}
 #search-results-list .sa-tile.card .sa-cv{border-radius:11px}
 #search-results-list .sa-tile.card .sa-t{font-size:12.5px;font-weight:800;line-height:1.25;-webkit-line-clamp:1}
-#search-results-list .sa-tile.card .sa-a{font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#search-results-list .sa-tile.card .sa-a{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #search-results-list .sa-tile.card .sa-a strong{font-weight:700;color:var(--choco-deep)}
 
 /* ---- 3-column covers ---- */
@@ -55,7 +55,7 @@
 #search-results-list.v-compact:not(.v-authors) .lib-compact{background:transparent;border:0;border-radius:0;padding:10px 0}
 #search-results-list.v-compact:not(.v-authors) .lib-compact+.lib-compact{border-top:1px solid var(--ls-line)}
 #search-results-list.v-compact:not(.v-authors) .lib-compact b{font-size:12.5px;font-weight:800}
-#search-results-list.v-compact:not(.v-authors) .lib-badge{padding:3px 10px;font-size:10px;background:var(--ls-chip);border-color:transparent;color:var(--choco-deep)}
+#search-results-list.v-compact:not(.v-authors) .lib-badge{padding:3px 10px;font-size:11px;background:var(--ls-chip);border-color:transparent;color:var(--choco-deep)}
 
 /* ---- empty state = dashed "add it yourself" card ---- */
 #search-results-list .lib-empty{border:1px dashed color-mix(in srgb,var(--choco-deep) 26%,transparent);border-radius:18px;background:var(--ls-tint)}
